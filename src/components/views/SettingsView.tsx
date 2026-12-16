@@ -8,7 +8,9 @@ import {
   HelpCircle,
   Lock,
   MapPin,
+  Minus,
   Navigation,
+  Plus,
   RefreshCw,
   Settings,
   Trash2,
@@ -71,6 +73,26 @@ export const SettingsView = memo(function SettingsView() {
   const [downloadStepKey, setDownloadStepKey] = useState('');
   const [downloadPct, setDownloadPct] = useState(0);
   const [cachedPagesCount, setCachedPagesCount] = useState(0);
+  const [offsetDrafts, setOffsetDrafts] = useState<Partial<Record<PrayerKey, string>>>({});
+
+  const clampOffset = (val: number) => Math.max(-180, Math.min(180, val));
+
+  const clearOffsetDraft = (key: PrayerKey) => {
+    setOffsetDrafts((prev) => {
+      if (prev[key] === undefined) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const stepOffset = (key: PrayerKey, delta: number) => {
+    clearOffsetDraft(key);
+    updateSetting('offsets', {
+      ...settings.offsets,
+      [key]: clampOffset(settings.offsets[key] + delta)
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -450,40 +472,79 @@ export const SettingsView = memo(function SettingsView() {
           </h3>
           <button
             type="button"
-            onClick={() =>
-              updateSetting('offsets', { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 })
-            }
+            onClick={() => {
+              setOffsetDrafts({});
+              updateSetting('offsets', { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 });
+            }}
             className="text-[10px] text-emerald-600 dark:text-emerald-400 hover:underline"
             style={fs(0.65)}
           >
             {t('reset')}
           </button>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {OFFSET_KEYS.map((k) => (
-            <div key={k} className="flex flex-col">
-              <label
-                htmlFor={`offset-${k}`}
-                className="text-[9px] text-slate-500 dark:text-slate-400 mb-0.5 capitalize"
-                style={fs(0.65)}
-              >
-                {t(k)}
-              </label>
-              <input
-                id={`offset-${k}`}
-                type="number"
-                value={settings.offsets[k]}
-                onChange={(e) =>
-                  updateSetting('offsets', {
-                    ...settings.offsets,
-                    [k]: parseInt(e.target.value, 10) || 0
-                  })
-                }
-                className="w-full bg-slate-50 dark:bg-slate-900 border dark:border-slate-700 rounded px-1.5 py-1 text-xs text-center outline-none focus:border-emerald-500 text-slate-700 dark:text-slate-300"
-                style={fs(0.75)}
-              />
-            </div>
-          ))}
+        <div className="grid grid-cols-2 gap-2">
+          {OFFSET_KEYS.map((k) => {
+            const displayVal = offsetDrafts[k] !== undefined ? offsetDrafts[k] : String(settings.offsets[k]);
+            return (
+              <div key={k} className="flex flex-col">
+                <label
+                  htmlFor={`offset-${k}`}
+                  className="text-[9px] text-slate-500 dark:text-slate-400 mb-0.5 capitalize"
+                  style={fs(0.65)}
+                >
+                  {t(k)}
+                </label>
+                <div className="flex items-center bg-slate-50 dark:bg-slate-900 border dark:border-slate-700 rounded-lg overflow-hidden">
+                  <button
+                    type="button"
+                    aria-label={`${t(k)} -1`}
+                    onClick={() => stepOffset(k, -1)}
+                    className="px-2 py-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 active:scale-95 transition shrink-0"
+                  >
+                    <Minus size={12} />
+                  </button>
+                  <input
+                    id={`offset-${k}`}
+                    type="text"
+                    inputMode="text"
+                    value={displayVal}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (!/^-?\d*$/.test(raw)) return;
+                      setOffsetDrafts((prev) => ({ ...prev, [k]: raw }));
+                      if (/^-?\d+$/.test(raw)) {
+                        const parsed = clampOffset(parseInt(raw, 10));
+                        updateSetting('offsets', {
+                          ...settings.offsets,
+                          [k]: parsed
+                        });
+                      }
+                    }}
+                    onBlur={() => {
+                      const raw = offsetDrafts[k];
+                      if (raw === '' || raw === '-') {
+                        updateSetting('offsets', {
+                          ...settings.offsets,
+                          [k]: 0
+                        });
+                      }
+                      clearOffsetDraft(k);
+                    }}
+                    className="w-full min-w-0 bg-transparent px-1 py-1 text-xs font-mono text-center outline-none text-slate-700 dark:text-slate-300"
+                    style={fs(0.75)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`${t(k)} +1`}
+                    onClick={() => stepOffset(k, 1)}
+                    className="px-2 py-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 active:scale-95 transition shrink-0"
+                  >
+                    <Plus size={12} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
