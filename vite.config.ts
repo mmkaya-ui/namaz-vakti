@@ -56,9 +56,11 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webmanifest}'],
+        globIgnores: ['downloads/**'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/downloads\//],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/api\.alquran\.cloud\/.*/i,

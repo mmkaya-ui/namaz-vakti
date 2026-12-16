@@ -12,7 +12,8 @@ export const STORAGE_KEYS = {
   LAST_QURAN_PAGE: 'last_quran_page',
   LAST_PICKED_QURAN_PAGE: 'last_picked_quran_page',
   LAST_PICKED_ASR_PAGE: 'last_picked_asr_page',
-  MIGRATED_IDB_V3: 'migrated_to_idb_v3'
+  MIGRATED_IDB_V3: 'migrated_to_idb_v3',
+  APK_BANNER_DISMISSED: 'apkBannerDismissed'
 } as const;
 
 export const DEFAULTS: {
@@ -31,7 +32,10 @@ export const DEFAULTS: {
     fontSize: 1.35,
     soundEnabled: true,
     vibrationEnabled: true,
-    wakeLockEnabled: false
+    wakeLockEnabled: false,
+    volumeButtonZikr: true,
+    floatingOpacity: 0.85,
+    floatingColor: '#059669'
   }
 };
 
@@ -100,7 +104,17 @@ export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSe
     fontSize: typeof raw.fontSize === 'number' ? Math.min(2.0, Math.max(0.8, raw.fontSize)) : base.fontSize,
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : base.soundEnabled,
     vibrationEnabled: typeof raw.vibrationEnabled === 'boolean' ? raw.vibrationEnabled : base.vibrationEnabled,
-    wakeLockEnabled: typeof raw.wakeLockEnabled === 'boolean' ? raw.wakeLockEnabled : base.wakeLockEnabled
+    wakeLockEnabled: typeof raw.wakeLockEnabled === 'boolean' ? raw.wakeLockEnabled : base.wakeLockEnabled,
+    volumeButtonZikr:
+      typeof raw.volumeButtonZikr === 'boolean' ? raw.volumeButtonZikr : base.volumeButtonZikr,
+    floatingOpacity:
+      typeof raw.floatingOpacity === 'number'
+        ? Math.min(1.0, Math.max(0.15, raw.floatingOpacity))
+        : base.floatingOpacity,
+    floatingColor:
+      typeof raw.floatingColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.floatingColor)
+        ? raw.floatingColor
+        : base.floatingColor
   };
 }
 

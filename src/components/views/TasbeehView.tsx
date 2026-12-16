@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CheckCircle, ChevronRight, Plus, RotateCw, Trash2 } from 'lucide-react';
+import { BookOpen, CheckCircle, ChevronRight, Layers, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { LoadingView } from '@/components/LoadingView';
 import { AddZikrModal } from '@/components/tasbeeh/AddZikrModal';
 import { ChecklistCard } from '@/components/tasbeeh/ChecklistCard';
@@ -9,6 +9,14 @@ import { MultiAyahReadingCard } from '@/components/tasbeeh/MultiAyahReadingCard'
 import { useApp } from '@/context/AppContext';
 import { ZIKR_DB } from '@/data/translations';
 import { AudioService, triggerVibrate } from '@/services/audio';
+import {
+  addFloatingChangeListener,
+  addVolumeTapListener,
+  getFloatingState,
+  isNativeAndroid,
+  setVolumeCaptureActive,
+  toggleFloatingWidget
+} from '@/services/nativeBridge';
 import { sendNotification } from '@/services/notifications';
 import { STORAGE_KEYS, StorageService } from '@/services/storage';
 import type { AppSettings, CustomZikr, ZikrItem, ZikrMode } from '@/types';
@@ -82,10 +90,12 @@ function customZikrToItem(z: CustomZikr): ZikrItem {
 
 const TasbeehContent = memo(function TasbeehContent({
   mode,
-  setModeParent
+  setModeParent,
+  isActive
 }: {
   mode: ZikrMode;
   setModeParent: (mode: ZikrMode) => void;
+  isActive: boolean;
 }) {
   const { t, lang, settings, fs, localDateKey } = useApp();
 
@@ -121,6 +131,8 @@ const TasbeehContent = memo(function TasbeehContent({
   const [timerEpoch, setTimerEpoch] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [floatingRunning, setFloatingRunning] = useState(false);
+  const nativeAndroid = isNativeAndroid();
 
   const countRef = useRef(count);
   countRef.current = count;
@@ -523,6 +535,63 @@ const TasbeehContent = memo(function TasbeehContent({
     }
   }, [activePersonalId, cooldown, current, count, timeLeft, settings, personalNext]);
 
+  // Android Native: hardware volume keys -> increment active zikr counter
+  const volumeTapHandlerRef = useRef<() => void>(() => {});
+  volumeTapHandlerRef.current = mode === 'personal' ? personalTap : tap;
+
+  useEffect(() => {
+    if (!nativeAndroid) return;
+    const shouldCapture =
+      isActive &&
+      settings.volumeButtonZikr &&
+      mode !== 'ek' &&
+      !isFinishedToday &&
+      (mode !== 'personal' || activePersonalId !== null);
+    void setVolumeCaptureActive(shouldCapture);
+    if (!shouldCapture) return;
+
+    const unsub = addVolumeTapListener(() => {
+      volumeTapHandlerRef.current();
+    });
+    return () => {
+      unsub();
+      void setVolumeCaptureActive(false);
+    };
+  }, [nativeAndroid, isActive, settings.volumeButtonZikr, mode, isFinishedToday, activePersonalId]);
+
+  // Android Native: sync floating overlay running state
+  useEffect(() => {
+    if (!nativeAndroid) return;
+    const syncState = () => {
+      void getFloatingState().then((s) => {
+        if (s) setFloatingRunning(s.running);
+      });
+    };
+    syncState();
+    const unsub = addFloatingChangeListener((state) => {
+      setFloatingRunning(state.running);
+    });
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncState();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      unsub();
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [nativeAndroid]);
+
+  const handleToggleFloating = useCallback(async () => {
+    const running = await toggleFloatingWidget({
+      currentlyRunning: floatingRunning,
+      opacity: settings.floatingOpacity,
+      color: settings.floatingColor,
+      vibrationEnabled: settings.vibrationEnabled,
+      permissionHint: t('floatingPermissionHint')
+    });
+    setFloatingRunning(running);
+  }, [floatingRunning, settings.floatingOpacity, settings.floatingColor, settings.vibrationEnabled, t]);
+
   const today = localDateKey;
 
   return (
@@ -554,7 +623,7 @@ const TasbeehContent = memo(function TasbeehContent({
           ))}
         </div>
 
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center gap-2">
           {mode === 'personal' && (
             <button
               type="button"
@@ -563,6 +632,22 @@ const TasbeehContent = memo(function TasbeehContent({
             >
               <Plus size={14} />
               <span>{t('addZikr')}</span>
+            </button>
+          )}
+          {nativeAndroid && (
+            <button
+              type="button"
+              onClick={() => void handleToggleFloating()}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 border transition-colors ${
+                floatingRunning
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <Layers size={13} />
+              <span style={fs(0.7)}>
+                {floatingRunning ? t('floatingActive') : t('floatingOpen')}
+              </span>
             </button>
           )}
           <button
@@ -770,7 +855,7 @@ const TasbeehContent = memo(function TasbeehContent({
   );
 });
 
-export const TasbeehView = memo(function TasbeehView() {
+export const TasbeehView = memo(function TasbeehView({ isActive = true }: { isActive?: boolean }) {
   const { localDateKey } = useApp();
   const [mode, setMode] = useState<ZikrMode>(() => {
     const saved = StorageService.get<string>(STORAGE_KEYS.LAST_ZIKR_MODE, 'morning');
@@ -782,6 +867,7 @@ export const TasbeehView = memo(function TasbeehView() {
       key={`${mode}_${localDateKey}`}
       mode={mode}
       setModeParent={setMode}
+      isActive={isActive}
     />
   );
 });
