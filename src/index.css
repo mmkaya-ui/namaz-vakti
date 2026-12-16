@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* BASE RESET & PWA FIXES */
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #f8fafc;
+  -webkit-text-size-adjust: 100%;
+  transition: background-color 0.3s ease;
+}
+
+/* Dark mode global background fix — OLED pure black */
+html.dark,
+html.dark body,
+html.dark #root {
+  background-color: #000000 !important;
+  color: #f1f5f9;
+}
+
+/* OLED: Force dark backgrounds to true black */
+html.dark .dark\:bg-slate-700 {
+  background-color: #1a1a1a !important;
+}
+
+html.dark .dark\:bg-slate-800 {
+  background-color: #0f0f0f !important;
+}
+
+html.dark .dark\:bg-slate-850 {
+  background-color: #0a0a0a !important;
+}
+
+html.dark .dark\:bg-slate-900 {
+  background-color: #050505 !important;
+}
+
+html.dark .dark\:bg-slate-950 {
+  background-color: #000000 !important;
+}
+
+html.dark .dark\:from-slate-900 {
+  --tw-gradient-from: #000000 !important;
+}
+
+html.dark .dark\:via-slate-900\/80 {
+  --tw-gradient-stops: var(--tw-gradient-from), rgba(0, 0, 0, 0.8), var(--tw-gradient-to) !important;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* --- IOS SAFE AREA UTILITIES --- */
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.main-layout {
+  padding-top: calc(env(safe-area-inset-top) + 72px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 65px);
+}
+
+/* Utilities */
+.will-change-transform {
+  will-change: transform;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.dir-rtl {
+  direction: rtl;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.35s ease-out forwards;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='range'] {
+  touch-action: none;
+}
+
+/* Zikir Ripple Effect */
+.ripple-effect {
+  position: relative;
+  overflow: hidden;
+  transform: translateZ(0);
+}
+
+.ripple-effect::after {
+  content: '';
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, #10b981 10%, transparent 10.01%);
+  background-repeat: no-repeat;
+  background-position: 50%;
+  transform: scale(10, 10);
+  opacity: 0;
+  transition: transform 0.5s, opacity 1s;
+}
+
+.ripple-effect:active::after {
+  transform: scale(0, 0);
+  opacity: 0.3;
+  transition: 0s;
+}
+
+.text-xxs {
+  font-size: 0.65rem;
+}
+
+/* Modal Overlay */
+.modal-overlay {
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+}

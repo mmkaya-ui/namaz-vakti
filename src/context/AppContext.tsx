@@ -1,0 +1,445 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode
+} from 'react';
+import { TRANSLATIONS } from '@/data/translations';
+import { computePrayerTimes, isDaytimeForAutoTheme } from '@/services/prayerTimes';
+import {
+  cleanupLegacyStorageKeys,
+  DEFAULTS,
+  normalizeStoredSettings,
+  normalizeStoredTheme,
+  STORAGE_KEYS,
+  StorageService
+} from '@/services/storage';
+import type {
+  AppSettings,
+  ComputedPrayerTimes,
+  Coords,
+  Lang,
+  NominatimResult,
+  ThemeMode
+} from '@/types';
+import { getLocalDateKey } from '@/utils/date';
+
+const NOMINATIM_API = 'https://nominatim.openstreetmap.org';
+
+interface AppContextValue {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  themeMode: ThemeMode;
+  toggleTheme: () => void;
+  isOffline: boolean;
+  settings: AppSettings;
+  updateSetting: <K extends keyof AppSettings>(key: K, val: AppSettings[K]) => void;
+  t: (key: string, vars?: Record<string, string | number>) => string;
+  fs: (baseRem: number) => CSSProperties;
+  coords: Coords;
+  locationName: string;
+  locationLoading: boolean;
+  suggestions: NominatimResult[];
+  setSuggestions: (items: NominatimResult[]) => void;
+  getUserLocation: (isManual?: boolean) => Promise<void>;
+  searchLocation: (query: string) => Promise<void>;
+  liveSearch: (query: string) => Promise<void>;
+  selectSuggestion: (item: NominatimResult) => void;
+  localDateKey: string;
+  prayerTimes: ComputedPrayerTimes;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+function extractPlaceName(item: NominatimResult): string {
+  const addr = item.address;
+  if (addr) {
+    return (
+      addr.city ||
+      addr.town ||
+      addr.district ||
+      addr.county ||
+      addr.state ||
+      item.display_name.split(',')[0]
+    );
+  }
+  return item.display_name.split(',')[0] || DEFAULTS.LOC_NAME;
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(() => {
+    const raw = StorageService.get<string>(STORAGE_KEYS.LANG, DEFAULTS.LANG);
+    return raw === 'en' || raw === 'de' || raw === 'tr' ? raw : DEFAULTS.LANG;
+  });
+
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
+    normalizeStoredTheme(StorageService.getNullable<unknown>(STORAGE_KEYS.THEME))
+  );
+
+  const [isOffline, setIsOffline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  const [settings, setSettings] = useState<AppSettings>(() =>
+    normalizeStoredSettings(StorageService.getNullable<Partial<AppSettings>>(STORAGE_KEYS.SETTINGS))
+  );
+
+  const hadSavedCoords = useRef<boolean>(
+    StorageService.getNullable<Coords>(STORAGE_KEYS.COORDS) !== null
+  );
+
+  const [coords, setCoords] = useState<Coords>(
+    () => StorageService.getNullable<Coords>(STORAGE_KEYS.COORDS) ?? DEFAULTS.COORDS
+  );
+  const [locationName, setLocationName] = useState<string>(() =>
+    StorageService.get<string>(STORAGE_KEYS.LOC_NAME, DEFAULTS.LOC_NAME)
+  );
+  const [locationLoading, setLocationLoading] = useState<boolean>(false);
+  const [suggestions, setSuggestions] = useState<NominatimResult[]>([]);
+  const [localDateKey, setLocalDateKey] = useState<string>(() => getLocalDateKey());
+
+  // One-time cleanup of legacy v2 localStorage entries
+  useEffect(() => {
+    cleanupLegacyStorageKeys();
+  }, []);
+
+  // Midnight local-date rollover check (without causing 1s global re-renders)
+  useEffect(() => {
+    const syncDate = () => {
+      const nextKey = getLocalDateKey();
+      setLocalDateKey((prev) => (prev === nextKey ? prev : nextKey));
+    };
+    const timer = window.setInterval(syncDate, 15_000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncDate();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  // Offline status listeners (properly cleaned up on unmount)
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        setIsOffline(!navigator.onLine);
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
+  // Persist settings
+  useEffect(() => {
+    StorageService.set(STORAGE_KEYS.SETTINGS, settings);
+  }, [settings]);
+
+  // Screen Wake Lock management when enabled
+  useEffect(() => {
+    let sentinel: WakeLockSentinel | null = null;
+    let cancelled = false;
+
+    const requestLock = async () => {
+      if (!settings.wakeLockEnabled || typeof navigator === 'undefined' || !('wakeLock' in navigator)) {
+        return;
+      }
+      if (document.visibilityState !== 'visible') return;
+      try {
+        sentinel = await navigator.wakeLock.request('screen');
+        if (cancelled && sentinel) {
+          void sentinel.release();
+          sentinel = null;
+        }
+      } catch {
+        // Ignore browser permission/battery-saver rejections
+      }
+    };
+
+    const handleVis = () => {
+      if (document.visibilityState === 'visible' && settings.wakeLockEnabled) {
+        void requestLock();
+      }
+    };
+
+    void requestLock();
+    document.addEventListener('visibilitychange', handleVis);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVis);
+      if (sentinel) {
+        void sentinel.release();
+      }
+    };
+  }, [settings.wakeLockEnabled]);
+
+  const setLang = useCallback((nextLang: Lang) => {
+    setLangState(nextLang);
+    StorageService.set(STORAGE_KEYS.LANG, nextLang);
+  }, []);
+
+  // Document language & title sync (never injects base64 manifest)
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = TRANSLATIONS[lang]?.appName ?? 'Namaz ve Zikir';
+  }, [lang]);
+
+  // Computed offline astronomical prayer times (recalculates instantly & accurately)
+  const prayerTimes = useMemo<ComputedPrayerTimes>(() => {
+    const [y, m, d] = localDateKey.split('-').map(Number);
+    const refDate = new Date(y, m - 1, d);
+    return computePrayerTimes(coords, settings.methodId, settings.asrMethod, settings.offsets, refDate);
+  }, [coords, settings.methodId, settings.asrMethod, settings.offsets, localDateKey]);
+
+  // Theme cycling & DOM application
+  const toggleTheme = useCallback(() => {
+    setThemeMode((prev) => {
+      const next: ThemeMode = prev === 'light' ? 'dark' : prev === 'dark' ? 'auto' : 'light';
+      StorageService.set(STORAGE_KEYS.THEME, next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const apply = (isDark: boolean) => {
+      document.documentElement.classList.toggle('dark', isDark);
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', isDark ? '#000000' : '#f8fafc');
+      document
+        .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+        ?.setAttribute('content', isDark ? 'black-translucent' : 'default');
+    };
+
+    if (themeMode === 'light') {
+      apply(false);
+      return;
+    }
+    if (themeMode === 'dark') {
+      apply(true);
+      return;
+    }
+
+    const syncAutoTheme = () => {
+      const isDark = !isDaytimeForAutoTheme(new Date(), prayerTimes);
+      StorageService.set(STORAGE_KEYS.LAST_AUTO_DARK, isDark);
+      apply(isDark);
+    };
+
+    syncAutoTheme();
+    const timer = window.setInterval(syncAutoTheme, 60_000);
+    return () => window.clearInterval(timer);
+  }, [themeMode, prayerTimes]);
+
+  // Geolocation actions
+  const getUserLocation = useCallback(async (isManual = false) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      if (isManual) window.alert(`${TRANSLATIONS[lang].error}: GPS`);
+      return;
+    }
+    setLocationLoading(true);
+    try {
+      const pos = await new Promise<GeolocationPosition | null>((resolve) => {
+        try {
+          navigator.geolocation.getCurrentPosition(
+            (p) => resolve(p),
+            () => resolve(null),
+            { timeout: 10_000 }
+          );
+        } catch {
+          resolve(null);
+        }
+      });
+
+      if (pos) {
+        const nextCoords: Coords = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude
+        };
+        setCoords(nextCoords);
+        StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
+
+        let name = `${nextCoords.lat.toFixed(2)}, ${nextCoords.lng.toFixed(2)}`;
+        try {
+          const res = await fetch(
+            `${NOMINATIM_API}/reverse?format=json&lat=${encodeURIComponent(nextCoords.lat)}&lon=${encodeURIComponent(nextCoords.lng)}`
+          );
+          if (res.ok) {
+            const data = (await res.json()) as NominatimResult;
+            name = extractPlaceName(data);
+          }
+        } catch {
+          // Keep coordinate fallback name when reverse geocode is offline
+        }
+        setLocationName(name);
+        StorageService.set(STORAGE_KEYS.LOC_NAME, name);
+      } else if (isManual) {
+        window.alert(`${TRANSLATIONS[lang].error}: GPS`);
+      }
+    } finally {
+      setLocationLoading(false);
+    }
+  }, [lang]);
+
+  useEffect(() => {
+    if (!hadSavedCoords.current && typeof navigator !== 'undefined' && navigator.onLine) {
+      void getUserLocation(false);
+    }
+  }, [getUserLocation]);
+
+  const searchLocation = useCallback(async (query: string) => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setLocationLoading(true);
+    try {
+      const res = await fetch(
+        `${NOMINATIM_API}/search?format=json&addressdetails=1&q=${encodeURIComponent(trimmed)}`
+      );
+      if (res.ok) {
+        const data = (await res.json()) as NominatimResult[];
+        if (data.length > 0) {
+          const first = data[0];
+          const nextCoords: Coords = {
+            lat: parseFloat(first.lat),
+            lng: parseFloat(first.lon)
+          };
+          const name = first.display_name.split(',')[0];
+          setCoords(nextCoords);
+          setLocationName(name);
+          StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
+          StorageService.set(STORAGE_KEYS.LOC_NAME, name);
+          setSuggestions([]);
+        }
+      }
+    } catch {
+      // Ignore search failures offline
+    } finally {
+      setLocationLoading(false);
+    }
+  }, []);
+
+  const liveSearch = useCallback(async (query: string) => {
+    const trimmed = query.trim();
+    if (trimmed.length < 3) {
+      setSuggestions([]);
+      return;
+    }
+    try {
+      const res = await fetch(
+        `${NOMINATIM_API}/search?format=json&limit=5&q=${encodeURIComponent(trimmed)}`
+      );
+      if (res.ok) {
+        const data = (await res.json()) as NominatimResult[];
+        setSuggestions(data);
+      }
+    } catch {
+      // Ignore live search failures offline
+    }
+  }, []);
+
+  const selectSuggestion = useCallback((item: NominatimResult) => {
+    const nextCoords: Coords = {
+      lat: parseFloat(item.lat),
+      lng: parseFloat(item.lon)
+    };
+    const name = item.display_name.split(',')[0];
+    setCoords(nextCoords);
+    setLocationName(name);
+    StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
+    StorageService.set(STORAGE_KEYS.LOC_NAME, name);
+    setSuggestions([]);
+  }, []);
+
+  const updateSetting = useCallback(<K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
+    setSettings((prev) => ({ ...prev, [key]: val }));
+  }, []);
+
+  const t = useCallback(
+    (key: string, vars?: Record<string, string | number>): string => {
+      let text = TRANSLATIONS[lang]?.[key] ?? key;
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          text = text.replace(`{${k}}`, String(v));
+        }
+      }
+      return text;
+    },
+    [lang]
+  );
+
+  const fs = useCallback(
+    (baseRem: number): CSSProperties => ({
+      fontSize: `${baseRem * settings.fontSize}rem`,
+      lineHeight: '1.4'
+    }),
+    [settings.fontSize]
+  );
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      lang,
+      setLang,
+      themeMode,
+      toggleTheme,
+      isOffline,
+      settings,
+      updateSetting,
+      t,
+      fs,
+      coords,
+      locationName,
+      locationLoading,
+      suggestions,
+      setSuggestions,
+      getUserLocation,
+      searchLocation,
+      liveSearch,
+      selectSuggestion,
+      localDateKey,
+      prayerTimes
+    }),
+    [
+      lang,
+      setLang,
+      themeMode,
+      toggleTheme,
+      isOffline,
+      settings,
+      updateSetting,
+      t,
+      fs,
+      coords,
+      locationName,
+      locationLoading,
+      suggestions,
+      getUserLocation,
+      searchLocation,
+      liveSearch,
+      selectSuggestion,
+      localDateKey,
+      prayerTimes
+    ]
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used within AppProvider');
+  return ctx;
+}

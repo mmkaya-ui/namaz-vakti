@@ -1,0 +1,166 @@
+export type Lang = 'tr' | 'en' | 'de';
+
+export type ThemeMode = 'light' | 'dark' | 'auto';
+
+export type AsrMethod = 0 | 1;
+
+export type CalcMethodId = 13 | 3 | 2 | 5 | 4 | 1;
+
+export type PrayerKey = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+
+export type TimeOffsets = Record<PrayerKey, number>;
+
+export interface AppSettings {
+  methodId: CalcMethodId;
+  asrMethod: AsrMethod;
+  offsets: TimeOffsets;
+  fontSize: number;
+  soundEnabled: boolean;
+  vibrationEnabled: boolean;
+  wakeLockEnabled: boolean;
+}
+
+export interface Coords {
+  lat: number;
+  lng: number;
+}
+
+export interface NominatimResult {
+  lat: string;
+  lon: string;
+  display_name: string;
+  address?: {
+    city?: string;
+    town?: string;
+    district?: string;
+    county?: string;
+    state?: string;
+  };
+}
+
+export interface ComputedPrayerTimes {
+  dateKey: string;
+  times: Record<PrayerKey, Date>;
+  tomorrowFajr: Date;
+  yesterdayMaghrib: Date;
+  kerahat: {
+    ishraqEnd: Date;
+    istiwaStart: Date;
+    isfirarStart: Date;
+  };
+}
+
+export type ZikrMode = 'morning' | 'ikindi' | 'night' | 'ek' | 'personal';
+
+export type SpecialReadingType =
+  | 'kehf_first_10'
+  | 'kehf_last_10'
+  | 'qaf_first_10'
+  | 'qaf_last_10'
+  | 'amenarresulu';
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  sub?: string;
+  arabic?: string;
+}
+
+export interface CustomZikr {
+  id: string;
+  title: string;
+  type: 'standard' | 'infinite' | 'timer' | 'min_timer';
+  target: number;
+  duration: number;
+  minTarget: number;
+  text: string;
+  arabic?: string;
+}
+
+export type ZikrItem =
+  | {
+      kind: 'standard';
+      id?: string;
+      title: string;
+      text?: string;
+      arabic?: string;
+      target: number;
+      skippable?: boolean;
+      isCustom?: boolean;
+    }
+  | {
+      kind: 'timer';
+      id: string;
+      title: string;
+      text?: string;
+      arabic?: string;
+      duration: number;
+      isCustom?: boolean;
+    }
+  | {
+      kind: 'infinite';
+      id?: string;
+      title: string;
+      text?: string;
+      arabic?: string;
+      minTarget?: number;
+      isCustom?: boolean;
+    }
+  | {
+      kind: 'min_timer';
+      id: string;
+      title: string;
+      text?: string;
+      arabic?: string;
+      duration: number;
+      minTarget: number;
+      isCustom?: boolean;
+    }
+  | {
+      kind: 'reading_special';
+      id: SpecialReadingType;
+      title: string;
+      target: number;
+      readingType: SpecialReadingType;
+    }
+  | {
+      kind: 'reading_page';
+      id: 'random15';
+      title: string;
+      target: 1;
+    }
+  | {
+      kind: 'checklist';
+      id: 'ek_tasks';
+      title: string;
+      list: ChecklistItem[];
+    };
+
+export interface QuranAyah {
+  arabic: string;
+  trans: string;
+  text: string;
+  info: string;
+  surahNumber: number;
+  numberInSurah: number;
+}
+
+export interface SpecialAyah {
+  arabic: string;
+  trans: string;
+  mean: string;
+  number: number;
+}
+
+export interface StoredAyahEntry {
+  numberInSurah: number;
+  surahNumber: number;
+  text: string;
+}
+
+export interface EditionStatus {
+  edition: string;
+  downloadedAt: number;
+  pageCount: number;
+  isFull: boolean;
+}

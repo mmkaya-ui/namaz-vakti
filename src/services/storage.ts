@@ -1,0 +1,130 @@
+import type { AppSettings, Coords, Lang, ThemeMode } from '@/types';
+
+export const STORAGE_KEYS = {
+  LANG: 'appLang',
+  COORDS: 'coords',
+  LOC_NAME: 'locName',
+  THEME: 'isDarkMode',
+  LAST_AUTO_DARK: 'lastAutoDark',
+  SETTINGS: 'appSettings',
+  CUSTOM_ZIKRS: 'customZikrs',
+  LAST_ZIKR_MODE: 'lastZikrMode',
+  LAST_QURAN_PAGE: 'last_quran_page',
+  LAST_PICKED_QURAN_PAGE: 'last_picked_quran_page',
+  LAST_PICKED_ASR_PAGE: 'last_picked_asr_page',
+  MIGRATED_IDB_V3: 'migrated_to_idb_v3'
+} as const;
+
+export const DEFAULTS: {
+  COORDS: Coords;
+  LOC_NAME: string;
+  LANG: Lang;
+  SETTINGS: AppSettings;
+} = {
+  COORDS: { lat: 41.0082, lng: 28.9784 },
+  LOC_NAME: 'İstanbul',
+  LANG: 'tr',
+  SETTINGS: {
+    methodId: 13,
+    asrMethod: 0,
+    offsets: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
+    fontSize: 1.35,
+    soundEnabled: true,
+    vibrationEnabled: true,
+    wakeLockEnabled: false
+  }
+};
+
+export class StorageService {
+  static get<T>(key: string, fallback: T): T {
+    try {
+      const item = localStorage.getItem(key);
+      if (item === null) return fallback;
+      return JSON.parse(item) as T;
+    } catch {
+      return fallback;
+    }
+  }
+
+  static getNullable<T>(key: string): T | null {
+    try {
+      const item = localStorage.getItem(key);
+      if (item === null) return null;
+      return JSON.parse(item) as T;
+    } catch {
+      return null;
+    }
+  }
+
+  static set<T>(key: string, value: T): void {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Ignore quota / private browsing errors safely
+    }
+  }
+
+  static remove(key: string): void {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+export function normalizeStoredTheme(raw: unknown): ThemeMode {
+  if (raw === 'dark' || raw === true) return 'dark';
+  if (raw === 'light' || raw === false) return 'light';
+  return 'auto';
+}
+
+export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSettings {
+  const base = DEFAULTS.SETTINGS;
+  if (!raw || typeof raw !== 'object') return { ...base, offsets: { ...base.offsets } };
+  const methodId = [13, 3, 2, 5, 4, 1].includes(Number(raw.methodId))
+    ? (Number(raw.methodId) as AppSettings['methodId'])
+    : base.methodId;
+  const asrMethod = raw.asrMethod === 1 ? 1 : 0;
+  return {
+    methodId,
+    asrMethod,
+    offsets: {
+      fajr: Number(raw.offsets?.fajr) || 0,
+      sunrise: Number(raw.offsets?.sunrise) || 0,
+      dhuhr: Number(raw.offsets?.dhuhr) || 0,
+      asr: Number(raw.offsets?.asr) || 0,
+      maghrib: Number(raw.offsets?.maghrib) || 0,
+      isha: Number(raw.offsets?.isha) || 0
+    },
+    fontSize: typeof raw.fontSize === 'number' ? Math.min(2.0, Math.max(0.8, raw.fontSize)) : base.fontSize,
+    soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : base.soundEnabled,
+    vibrationEnabled: typeof raw.vibrationEnabled === 'boolean' ? raw.vibrationEnabled : base.vibrationEnabled,
+    wakeLockEnabled: typeof raw.wakeLockEnabled === 'boolean' ? raw.wakeLockEnabled : base.wakeLockEnabled
+  };
+}
+
+export function cleanupLegacyStorageKeys(): void {
+  try {
+    if (StorageService.get(STORAGE_KEYS.MIGRATED_IDB_V3, false)) return;
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (
+        k &&
+        (k.startsWith('page_') ||
+          k.startsWith('prayer_calendar_') ||
+          k.startsWith('zikr_data_') ||
+          k === 'offlineQuranPool' ||
+          k === 'offlinePoolLastUpdate' ||
+          k === 'migrated_to_sw_v2')
+      ) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+    StorageService.set(STORAGE_KEYS.MIGRATED_IDB_V3, true);
+  } catch {
+    // Ignore storage cleanup failures
+  }
+}
