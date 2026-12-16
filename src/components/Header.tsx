@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import { Moon, Sparkles, Sun, WifiOff } from 'lucide-react';
+import { Moon, Sun, SunMoon, WifiOff } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { formatClockTime } from '@/utils/date';
 
@@ -70,11 +70,18 @@ export const Header = memo(function Header() {
             onClick={toggleTheme}
             aria-label={`${t('themeToggle')}: ${themeMode}`}
             title={themeMode.toUpperCase()}
-            className="text-slate-500 dark:text-slate-400 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors relative"
+            className="text-slate-500 dark:text-slate-400 px-1.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors relative flex items-center gap-1"
           >
-            {themeMode === 'light' && <Moon size={18} />}
-            {themeMode === 'dark' && <Sparkles size={18} />}
-            {themeMode === 'auto' && <Sun size={18} />}
+            {themeMode === 'light' && <Sun size={17} />}
+            {themeMode === 'dark' && <Moon size={17} />}
+            {themeMode === 'auto' && (
+              <>
+                <SunMoon size={16} className="text-emerald-600 dark:text-emerald-400" />
+                <span className="text-[9px] font-bold uppercase tracking-tight leading-none">
+                  AUTO
+                </span>
+              </>
+            )}
           </button>
         </div>
       </div>

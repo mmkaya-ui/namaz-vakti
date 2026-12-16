@@ -1,0 +1,10 @@
+{
+  "version": "3.1.0",
+  "versionCode": 2,
+  "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
+  "notes": {
+    "tr": "Güneş doğuşu-batışı otomatik tema, kilit ekranı/cepte zikir modu ve uygulama içi otomatik güncelleme.",
+    "en": "Sunrise-sunset auto theme, lock-screen/pocket dhikr mode, and native in-app updater.",
+    "de": "Sonnenaufgang/-untergang Auto-Design, Sperrbildschirm-/Taschen-Dhikr und In-App-Updater."
+  }
+}

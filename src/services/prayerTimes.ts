@@ -133,7 +133,5 @@ export function getActiveTeheccudWindow(
 
 export function isDaytimeForAutoTheme(now: Date, computed: ComputedPrayerTimes): boolean {
   const nowMs = now.getTime();
-  const dayStart = computed.times.fajr.getTime() + 60 * 60_000;
-  const nightStart = computed.times.maghrib.getTime() + 2 * 60 * 60_000;
-  return nowMs >= dayStart && nowMs < nightStart;
+  return nowMs >= computed.times.sunrise.getTime() && nowMs < computed.times.maghrib.getTime();
 }

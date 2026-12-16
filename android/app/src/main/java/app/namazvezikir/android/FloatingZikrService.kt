@@ -17,9 +17,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -451,32 +448,11 @@ class FloatingZikrService : Service() {
     }
 
     private fun vibrateShort() {
-        if (!vibrationEnabled) return
-        vibrateInternal(35L)
+        if (vibrationEnabled) ZikrVibrator.oneShot(this, 35L)
     }
 
     private fun vibrateReset() {
-        if (!vibrationEnabled) return
-        vibrateInternal(90L)
-    }
-
-    private fun vibrateInternal(durationMs: Long) {
-        try {
-            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-            if (vibrator?.hasVibrator() != true) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(durationMs)
-            }
-        } catch (_: Throwable) {
-        }
+        if (vibrationEnabled) ZikrVibrator.oneShot(this, 90L)
     }
 
     private fun dp(value: Int): Int {

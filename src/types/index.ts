@@ -19,6 +19,7 @@ export interface AppSettings {
   vibrationEnabled: boolean;
   wakeLockEnabled: boolean;
   volumeButtonZikr: boolean;
+  lockscreenVolumeKeys: boolean;
   floatingOpacity: number;
   floatingColor: string;
 }

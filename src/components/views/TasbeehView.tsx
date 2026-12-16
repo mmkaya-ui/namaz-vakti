@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CheckCircle, ChevronRight, Layers, Plus, RotateCw, Trash2 } from 'lucide-react';
+import { BookOpen, CheckCircle, ChevronRight, Layers, Lock, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { LoadingView } from '@/components/LoadingView';
 import { AddZikrModal } from '@/components/tasbeeh/AddZikrModal';
 import { ChecklistCard } from '@/components/tasbeeh/ChecklistCard';
@@ -11,11 +11,18 @@ import { ZIKR_DB } from '@/data/translations';
 import { AudioService, triggerVibrate } from '@/services/audio';
 import {
   addFloatingChangeListener,
+  addLockscreenChangeListener,
   addVolumeTapListener,
   getFloatingState,
+  getLockscreenZikrState,
   isNativeAndroid,
   setVolumeCaptureActive,
-  toggleFloatingWidget
+  startLockscreenZikr,
+  stopLockscreenZikr,
+  syncLockscreenZikr,
+  toggleFloatingWidget,
+  type LockscreenQueueStep,
+  type LockscreenStateResult
 } from '@/services/nativeBridge';
 import { sendNotification } from '@/services/notifications';
 import { STORAGE_KEYS, StorageService } from '@/services/storage';
@@ -40,6 +47,18 @@ function provideTapFeedback(
 
 function getPersonalProgressKey(id: string): string {
   return `tasbeeh_progress_personal_id_${id}`;
+}
+
+function buildLockscreenQueue(items: ZikrItem[]): LockscreenQueueStep[] {
+  return items.map((item) => {
+    if (item.kind === 'standard' || item.kind === 'reading_special' || item.kind === 'reading_page') {
+      return { title: item.title, target: item.target };
+    }
+    if (item.kind === 'min_timer') {
+      return { title: item.title, target: item.minTarget };
+    }
+    return { title: item.title, target: 0 };
+  });
 }
 
 function customZikrToItem(z: CustomZikr): ZikrItem {
@@ -132,6 +151,8 @@ const TasbeehContent = memo(function TasbeehContent({
   const [timeLeft, setTimeLeft] = useState(0);
   const [showAddModal, setShowAddModal] = useState(false);
   const [floatingRunning, setFloatingRunning] = useState(false);
+  const [lockscreenRunning, setLockscreenRunning] = useState(false);
+  const fromLockscreenRef = useRef(false);
   const nativeAndroid = isNativeAndroid();
 
   const countRef = useRef(count);
@@ -592,6 +613,136 @@ const TasbeehContent = memo(function TasbeehContent({
     setFloatingRunning(running);
   }, [floatingRunning, settings.floatingOpacity, settings.floatingColor, settings.vibrationEnabled, t]);
 
+  // Android Native: Lockscreen & Pocket Volume Key Service Sync
+  const activePersonalIdRef = useRef(activePersonalId);
+  activePersonalIdRef.current = activePersonalId;
+  const applyLockscreenState = useCallback(
+    (state: LockscreenStateResult) => {
+      const matchesMode = state.mode === mode;
+      setLockscreenRunning(state.running && matchesMode);
+      if (!matchesMode) return;
+
+      fromLockscreenRef.current = true;
+      if (mode === 'personal') {
+        const pid = activePersonalIdRef.current;
+        if (pid) {
+          setCount(state.count);
+          StorageService.set(getPersonalProgressKey(pid), {
+            date: getLocalDateKey(),
+            cnt: state.count
+          });
+        }
+        return;
+      }
+
+      setIndex(state.index);
+      setCount(state.count);
+      const todayKey = getLocalDateKey();
+      if (state.finished) {
+        setIsFinishedToday(true);
+        StorageService.set(`tasbeeh_status_${mode}`, { date: todayKey, finished: true });
+        StorageService.remove(`tasbeeh_progress_${mode}`);
+      } else {
+        setIsFinishedToday(false);
+        StorageService.set(`tasbeeh_progress_${mode}`, {
+          date: todayKey,
+          idx: state.index,
+          cnt: state.count
+        });
+      }
+    },
+    [mode]
+  );
+
+  useEffect(() => {
+    if (!nativeAndroid) return;
+    const syncState = () => {
+      void getLockscreenZikrState().then((s) => {
+        if (s) applyLockscreenState(s);
+      });
+    };
+    syncState();
+    const unsub = addLockscreenChangeListener(applyLockscreenState);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncState();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      unsub();
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [nativeAndroid, applyLockscreenState]);
+
+  useEffect(() => {
+    if (!nativeAndroid || !lockscreenRunning) return;
+    if (fromLockscreenRef.current) {
+      fromLockscreenRef.current = false;
+      return;
+    }
+    const queue = buildLockscreenQueue(
+      mode === 'personal' && current ? [current] : zikrList
+    );
+    void syncLockscreenZikr({
+      mode,
+      queue,
+      index: mode === 'personal' ? 0 : index,
+      count,
+      finished: isFinishedToday,
+      vibrationEnabled: settings.vibrationEnabled,
+      volumeKeysEnabled: settings.lockscreenVolumeKeys,
+      lang
+    });
+  }, [
+    nativeAndroid,
+    lockscreenRunning,
+    mode,
+    current,
+    zikrList,
+    index,
+    count,
+    isFinishedToday,
+    settings.vibrationEnabled,
+    settings.lockscreenVolumeKeys,
+    lang
+  ]);
+
+  const handleToggleLockscreen = useCallback(async () => {
+    if (lockscreenRunning) {
+      await stopLockscreenZikr();
+      setLockscreenRunning(false);
+      return;
+    }
+    const itemsToSend = mode === 'personal' ? (current ? [current] : zikrList.slice(0, 1)) : zikrList;
+    if (itemsToSend.length === 0) return;
+    try {
+      const res = await startLockscreenZikr({
+        mode,
+        queue: buildLockscreenQueue(itemsToSend),
+        index: mode === 'personal' ? 0 : index,
+        count,
+        finished: isFinishedToday,
+        vibrationEnabled: settings.vibrationEnabled,
+        volumeKeysEnabled: settings.lockscreenVolumeKeys,
+        lang
+      });
+      setLockscreenRunning(Boolean(res?.running));
+    } catch {
+      globalThis.alert?.(t('lockscreenPermissionHint'));
+    }
+  }, [
+    lockscreenRunning,
+    mode,
+    current,
+    zikrList,
+    index,
+    count,
+    isFinishedToday,
+    settings.vibrationEnabled,
+    settings.lockscreenVolumeKeys,
+    lang,
+    t
+  ]);
+
   const today = localDateKey;
 
   return (
@@ -634,11 +785,27 @@ const TasbeehContent = memo(function TasbeehContent({
               <span>{t('addZikr')}</span>
             </button>
           )}
+          {nativeAndroid && mode !== 'ek' && (
+            <button
+              type="button"
+              onClick={() => void handleToggleLockscreen()}
+              className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 border transition-colors ${
+                lockscreenRunning
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <Lock size={13} />
+              <span style={fs(0.7)}>
+                {lockscreenRunning ? t('lockscreenZikrActive') : t('lockscreenZikr')}
+              </span>
+            </button>
+          )}
           {nativeAndroid && (
             <button
               type="button"
               onClick={() => void handleToggleFloating()}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 border transition-colors ${
+              className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 border transition-colors ${
                 floatingRunning
                   ? 'bg-emerald-600 text-white border-emerald-600'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'

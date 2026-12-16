@@ -35,6 +35,7 @@ interface AppContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
   themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
   toggleTheme: () => void;
   isOffline: boolean;
   settings: AppSettings;
@@ -77,7 +78,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return raw === 'en' || raw === 'de' || raw === 'tr' ? raw : DEFAULTS.LANG;
   });
 
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(() =>
     normalizeStoredTheme(StorageService.getNullable<unknown>(STORAGE_KEYS.THEME))
   );
 
@@ -205,9 +206,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return computePrayerTimes(coords, settings.methodId, settings.asrMethod, settings.offsets, refDate);
   }, [coords, settings.methodId, settings.asrMethod, settings.offsets, localDateKey]);
 
-  // Theme cycling & DOM application
+  // Theme selection, cycling & DOM application
+  const setThemeMode = useCallback((mode: ThemeMode) => {
+    setThemeModeState(mode);
+    StorageService.set(STORAGE_KEYS.THEME, mode);
+  }, []);
+
   const toggleTheme = useCallback(() => {
-    setThemeMode((prev) => {
+    setThemeModeState((prev) => {
       const next: ThemeMode = prev === 'light' ? 'dark' : prev === 'dark' ? 'auto' : 'light';
       StorageService.set(STORAGE_KEYS.THEME, next);
       return next;
@@ -234,15 +240,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    let boundaryTimer: number | null = null;
+
     const syncAutoTheme = () => {
-      const isDark = !isDaytimeForAutoTheme(new Date(), prayerTimes);
+      const now = new Date();
+      const isDark = !isDaytimeForAutoTheme(now, prayerTimes);
       StorageService.set(STORAGE_KEYS.LAST_AUTO_DARK, isDark);
       apply(isDark);
+
+      if (boundaryTimer !== null) window.clearTimeout(boundaryTimer);
+      const nowMs = now.getTime();
+      const sunriseMs = prayerTimes.times.sunrise.getTime();
+      const maghribMs = prayerTimes.times.maghrib.getTime();
+      let nextBoundaryMs: number | null = null;
+      if (nowMs < sunriseMs) nextBoundaryMs = sunriseMs;
+      else if (nowMs < maghribMs) nextBoundaryMs = maghribMs;
+
+      if (nextBoundaryMs !== null) {
+        const waitMs = Math.min(Math.max(1000, nextBoundaryMs - nowMs + 1000), 2_147_000_000);
+        boundaryTimer = window.setTimeout(syncAutoTheme, waitMs);
+      }
+    };
+
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncAutoTheme();
     };
 
     syncAutoTheme();
-    const timer = window.setInterval(syncAutoTheme, 60_000);
-    return () => window.clearInterval(timer);
+    const intervalId = window.setInterval(syncAutoTheme, 30_000);
+    document.addEventListener('visibilitychange', onVis);
+
+    return () => {
+      if (boundaryTimer !== null) window.clearTimeout(boundaryTimer);
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [themeMode, prayerTimes]);
 
   // Geolocation actions
@@ -394,6 +426,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       lang,
       setLang,
       themeMode,
+      setThemeMode,
       toggleTheme,
       isOffline,
       settings,
@@ -416,6 +449,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       lang,
       setLang,
       themeMode,
+      setThemeMode,
       toggleTheme,
       isOffline,
       settings,

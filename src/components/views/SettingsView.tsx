@@ -4,17 +4,21 @@ import {
   ChevronRight,
   Download,
   Edit,
+  ExternalLink,
   Globe,
   HelpCircle,
   Layers,
   Lock,
   MapPin,
   Minus,
+  Moon,
   Navigation,
   Plus,
   RefreshCw,
   Settings,
   Smartphone,
+  Sun,
+  SunMoon,
   Trash2,
   Type,
   Vibrate,
@@ -22,12 +26,15 @@ import {
 } from 'lucide-react';
 import { HelpModal } from '@/components/HelpModal';
 import { useApp } from '@/context/AppContext';
+import { useAndroidAppUpdate } from '@/hooks/useAndroidAppUpdate';
 import {
   ANDROID_APK_DOWNLOAD_URL,
   addFloatingChangeListener,
   getFloatingState,
   isAndroidWebVisitor,
   isNativeAndroid,
+  openAppDetailsSettings,
+  syncLockscreenZikr,
   toggleFloatingWidget,
   updateFloatingConfig
 } from '@/services/nativeBridge';
@@ -38,7 +45,8 @@ import {
   getDownloadedPageCountForLang,
   TOTAL_QURAN_PAGES
 } from '@/services/quranDb';
-import type { CalcMethodId, Lang, PrayerKey } from '@/types';
+import type { CalcMethodId, Lang, PrayerKey, ThemeMode } from '@/types';
+import { formatClockTime } from '@/utils/date';
 
 const CALC_METHODS: { id: CalcMethodId; name: string }[] = [
   { id: 13, name: 'Diyanet' },
@@ -58,6 +66,9 @@ export const SettingsView = memo(function SettingsView() {
     t,
     lang,
     setLang,
+    themeMode,
+    setThemeMode,
+    prayerTimes,
     settings,
     updateSetting,
     fs,
@@ -90,6 +101,15 @@ export const SettingsView = memo(function SettingsView() {
 
   const nativeAndroid = isNativeAndroid();
   const androidWebVisitor = isAndroidWebVisitor();
+  const {
+    updateInfo: androidUpdateInfo,
+    status: androidUpdateStatus,
+    errorKind: androidUpdateErrorKind,
+    progress: androidUpdateProgress,
+    checkForUpdates: checkAndroidUpdates,
+    startUpdate: startAndroidUpdate,
+    openInstallPermissionSettings
+  } = useAndroidAppUpdate();
 
   const clampOffset = (val: number) => Math.max(-180, Math.min(180, val));
 
@@ -400,7 +420,10 @@ export const SettingsView = memo(function SettingsView() {
             onClick={() => {
               const nextVal = !settings.vibrationEnabled;
               updateSetting('vibrationEnabled', nextVal);
-              if (nativeAndroid) void updateFloatingConfig({ vibrationEnabled: nextVal });
+              if (nativeAndroid) {
+                void updateFloatingConfig({ vibrationEnabled: nextVal });
+                void syncLockscreenZikr({ vibrationEnabled: nextVal });
+              }
             }}
             className={`w-8 h-4 rounded-full p-0.5 transition-colors ${
               settings.vibrationEnabled ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
@@ -635,7 +658,49 @@ export const SettingsView = memo(function SettingsView() {
         </div>
       </div>
 
-      {/* Android Native Features (Volume Keys + Floating Overlay Config) */}
+      {/* Theme Mode Selector (Light / OLED Dark / Sunrise-Sunset Auto) */}
+      <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-1.5">
+        <div className="flex justify-between items-center gap-2">
+          <h3 className="font-semibold text-slate-700 dark:text-slate-300 flex items-center text-xs" style={fs(0.75)}>
+            <SunMoon size={14} className="mr-1.5 text-emerald-500" />
+            {t('themeTitle')}
+          </h3>
+          <div className="flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg">
+            {(
+              [
+                { id: 'light' as ThemeMode, label: t('themeLight'), Icon: Sun },
+                { id: 'dark' as ThemeMode, label: t('themeDark'), Icon: Moon },
+                { id: 'auto' as ThemeMode, label: t('themeAuto'), Icon: SunMoon }
+              ]
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setThemeMode(id)}
+                className={`px-2 py-1 rounded-md text-[10px] font-medium transition flex items-center gap-1 ${
+                  themeMode === id
+                    ? 'bg-white dark:bg-slate-600 shadow text-emerald-600 dark:text-emerald-400'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+                style={fs(0.65)}
+              >
+                <Icon size={11} />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {themeMode === 'auto' && (
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug" style={fs(0.65)}>
+            {t('themeAutoDesc', {
+              sunrise: formatClockTime(prayerTimes.times.sunrise),
+              maghrib: formatClockTime(prayerTimes.times.maghrib)
+            })}
+          </p>
+        )}
+      </div>
+
+      {/* Android Native Features (Volume Keys + Lockscreen + Floating Overlay Config) */}
       {nativeAndroid && (
         <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-2.5">
           <h3 className="font-semibold text-slate-700 dark:text-slate-300 flex items-center text-xs" style={fs(0.75)}>
@@ -663,6 +728,37 @@ export const SettingsView = memo(function SettingsView() {
                 }`}
               />
             </button>
+          </div>
+
+          <div>
+            <div className="flex justify-between items-center">
+              <span className="text-xs text-slate-700 dark:text-slate-300" style={fs(0.75)}>
+                {t('lockscreenVolumeKeys')}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.lockscreenVolumeKeys}
+                aria-label={t('lockscreenVolumeKeys')}
+                onClick={() => {
+                  const nextVal = !settings.lockscreenVolumeKeys;
+                  updateSetting('lockscreenVolumeKeys', nextVal);
+                  void syncLockscreenZikr({ volumeKeysEnabled: nextVal });
+                }}
+                className={`w-8 h-4 rounded-full p-0.5 transition-colors ${
+                  settings.lockscreenVolumeKeys ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
+                }`}
+              >
+                <div
+                  className={`w-3 h-3 bg-white rounded-full shadow transition-transform ${
+                    settings.lockscreenVolumeKeys ? 'translate-x-4' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+              {t('lockscreenVolumeKeysHint')}
+            </p>
           </div>
 
           <div className="h-px bg-slate-100 dark:bg-slate-800" />
@@ -696,6 +792,21 @@ export const SettingsView = memo(function SettingsView() {
                 }`}
               />
             </button>
+          </div>
+
+          {/* Pixel / Android 13+ Restricted Settings Unlock Shortcut */}
+          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-lg p-2 space-y-1">
+            <button
+              type="button"
+              onClick={() => void openAppDetailsSettings()}
+              className="w-full flex items-center justify-between text-xs font-semibold text-amber-800 dark:text-amber-200"
+            >
+              <span>{t('openAppSettings')}</span>
+              <ExternalLink size={12} />
+            </button>
+            <p className="text-[10px] text-amber-700/90 dark:text-amber-300/80 leading-snug">
+              {t('floatingRestrictedHelp')}
+            </p>
           </div>
 
           <div>
@@ -761,6 +872,79 @@ export const SettingsView = memo(function SettingsView() {
                 className="w-6 h-6 p-0 border-0 rounded-full overflow-hidden cursor-pointer bg-transparent"
               />
             </div>
+          </div>
+
+          <div className="h-px bg-slate-100 dark:bg-slate-800" />
+
+          {/* In-App APK Update Checker (Option B) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <Download size={13} className="text-emerald-500 shrink-0" />
+                  <span className="text-xs font-medium text-slate-700 dark:text-slate-300" style={fs(0.75)}>
+                    {t('appUpdateTitle')}
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">v{__APP_VERSION__}</span>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                  {androidUpdateStatus === 'checking' && t('checkingUpdate')}
+                  {androidUpdateStatus === 'up_to_date' && t('appUpToDate')}
+                  {androidUpdateStatus === 'downloading' &&
+                    t('downloadingUpdate', { pct: androidUpdateProgress })}
+                  {androidUpdateStatus === 'permission_needed' && t('installPermissionNeeded')}
+                  {androidUpdateStatus === 'error' &&
+                    (androidUpdateErrorKind === 'install'
+                      ? t('updateInstallFailed')
+                      : t('updateCheckFailed'))}
+                  {(androidUpdateStatus === 'available' ||
+                    (androidUpdateStatus === 'idle' && androidUpdateInfo?.hasUpdate)) &&
+                    androidUpdateInfo &&
+                    t('newVersionAvailable', { version: androidUpdateInfo.latestVersion })}
+                </p>
+              </div>
+
+              {androidUpdateStatus === 'permission_needed' ? (
+                <button
+                  type="button"
+                  onClick={() => void openInstallPermissionSettings()}
+                  className="bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shrink-0 transition"
+                >
+                  {t('openInstallPermission')}
+                </button>
+              ) : androidUpdateInfo?.hasUpdate && androidUpdateStatus !== 'downloading' ? (
+                <button
+                  type="button"
+                  onClick={() => void startAndroidUpdate()}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 shrink-0 transition"
+                >
+                  <Download size={12} />
+                  <span>{t('updateNow')}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={androidUpdateStatus === 'checking' || androidUpdateStatus === 'downloading'}
+                  onClick={() => void checkAndroidUpdates(true)}
+                  className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-60 text-slate-700 dark:text-slate-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 shrink-0 transition"
+                >
+                  <RefreshCw
+                    size={12}
+                    className={androidUpdateStatus === 'checking' ? 'animate-spin' : ''}
+                  />
+                  <span>{t('checkForUpdate')}</span>
+                </button>
+              )}
+            </div>
+
+            {androidUpdateStatus === 'downloading' && (
+              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="bg-emerald-600 h-1.5 rounded-full transition-all duration-150"
+                  style={{ width: `${androidUpdateProgress}%` }}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}

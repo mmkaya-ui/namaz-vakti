@@ -34,6 +34,7 @@ export const DEFAULTS: {
     vibrationEnabled: true,
     wakeLockEnabled: false,
     volumeButtonZikr: true,
+    lockscreenVolumeKeys: true,
     floatingOpacity: 0.85,
     floatingColor: '#059669'
   }
@@ -107,6 +108,10 @@ export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSe
     wakeLockEnabled: typeof raw.wakeLockEnabled === 'boolean' ? raw.wakeLockEnabled : base.wakeLockEnabled,
     volumeButtonZikr:
       typeof raw.volumeButtonZikr === 'boolean' ? raw.volumeButtonZikr : base.volumeButtonZikr,
+    lockscreenVolumeKeys:
+      typeof raw.lockscreenVolumeKeys === 'boolean'
+        ? raw.lockscreenVolumeKeys
+        : base.lockscreenVolumeKeys,
     floatingOpacity:
       typeof raw.floatingOpacity === 'number'
         ? Math.min(1.0, Math.max(0.15, raw.floatingOpacity))

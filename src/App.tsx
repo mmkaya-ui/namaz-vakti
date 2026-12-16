@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AndroidApkBanner } from '@/components/AndroidApkBanner';
+import { AndroidUpdateToast } from '@/components/AndroidUpdateToast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Header } from '@/components/Header';
 import { Navbar, type TabId } from '@/components/Navbar';
@@ -11,6 +12,7 @@ import { TasbeehView } from '@/components/views/TasbeehView';
 import { useApp } from '@/context/AppContext';
 import { usePwaUpdate } from '@/hooks/usePwaUpdate';
 import { useZikrReminder } from '@/hooks/useZikrReminder';
+import { isNativeAndroid } from '@/services/nativeBridge';
 
 const VALID_TABS: TabId[] = ['times', 'tasbeeh', 'quran', 'settings'];
 
@@ -73,7 +75,8 @@ export function App() {
         </ErrorBoundary>
       </main>
       <AndroidApkBanner />
-      <PwaUpdateToast visible={needRefresh} onUpdate={applyUpdate} onClose={close} />
+      <AndroidUpdateToast />
+      <PwaUpdateToast visible={!isNativeAndroid() && needRefresh} onUpdate={applyUpdate} onClose={close} />
       <Navbar active={activeTab} setActive={setActiveTab} />
     </div>
   );

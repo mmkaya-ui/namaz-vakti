@@ -137,7 +137,30 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     androidAppInstallHint:
       'Doğrudan Android kurulum dosyası indirilir. İlk kurulumda tarayıcının "Yine de indir" ve "Bu kaynaktan izin ver" adımlarını onaylamanız yeterlidir.',
     downloadApk: 'Uygulamayı İndir',
-    downloadApkShort: 'İndir'
+    downloadApkShort: 'İndir',
+    themeTitle: 'Tema',
+    themeLight: 'Aydınlık',
+    themeDark: 'Karanlık',
+    themeAuto: 'Otomatik',
+    themeAutoDesc: 'Gündüz (Güneş: {sunrise}) aydınlık, akşam (Akşam: {maghrib}) OLED karanlık mod.',
+    lockscreenZikr: 'Kilit Ekranı',
+    lockscreenZikrActive: 'Kilit Ekranı Açık',
+    lockscreenVolumeKeys: 'Kilitli / Cepte Ses Tuşuyla Zikir',
+    lockscreenVolumeKeysHint: 'Kilit ekranı zikri açıkken ekran kapalıysa bile ses tuşları +1 artırır.',
+    lockscreenPermissionHint: 'Kilit ekranı zikri için bildirim izni gereklidir.',
+    openAppSettings: 'Kısıtlı Ayar İzni (Uygulama Bilgileri)',
+    floatingRestrictedHelp:
+      'Pixel / Android 13+ cihazda izin anahtarı kilitliyse yukarıya basıp sağ üstteki ⋮ menüsünden "Kısıtlı ayarlara izin ver"i açın.',
+    appUpdateTitle: 'Uygulama Güncellemesi',
+    checkForUpdate: 'Kontrol Et',
+    checkingUpdate: 'Kontrol ediliyor...',
+    appUpToDate: 'Uygulamanız güncel',
+    newVersionAvailable: 'Yeni sürüm v{version} hazır',
+    downloadingUpdate: 'İndiriliyor... %{pct}',
+    installPermissionNeeded: 'Güncellemeyi kurmak için "Bu kaynaktan izin ver" ayarını açıp geri dönün.',
+    openInstallPermission: 'Kurulum İzni Ver',
+    updateCheckFailed: 'Güncelleme kontrol edilemedi',
+    updateInstallFailed: 'İndirme başarısız oldu, tekrar deneyin'
   },
   en: {
     appName: 'Prayer & Dhikr',
@@ -270,7 +293,30 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     androidAppInstallHint:
       'Downloads the official Android installer directly. On first install, simply confirm "Download anyway" and "Allow from this source".',
     downloadApk: 'Download App',
-    downloadApkShort: 'Get App'
+    downloadApkShort: 'Get App',
+    themeTitle: 'Theme',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    themeAuto: 'Auto',
+    themeAutoDesc: 'Light from Sunrise ({sunrise}) to Sunset ({maghrib}), OLED dark at night.',
+    lockscreenZikr: 'Lock Screen',
+    lockscreenZikrActive: 'Lock Screen On',
+    lockscreenVolumeKeys: 'Pocket / Screen-Off Volume Counter',
+    lockscreenVolumeKeysHint: 'While Lock Screen dhikr is active, volume keys still count +1.',
+    lockscreenPermissionHint: 'Notification permission is required for Lock Screen dhikr.',
+    openAppSettings: 'Unlock Restricted Settings (App Info)',
+    floatingRestrictedHelp:
+      'If the overlay toggle is greyed out on Pixel / Android 13+, tap above → top-right ⋮ menu → "Allow restricted settings".',
+    appUpdateTitle: 'App Update',
+    checkForUpdate: 'Check',
+    checkingUpdate: 'Checking...',
+    appUpToDate: 'Your app is up to date',
+    newVersionAvailable: 'New version v{version} available',
+    downloadingUpdate: 'Downloading... {pct}%',
+    installPermissionNeeded: 'Enable "Allow from this source" to install the update, then return and tap Update.',
+    openInstallPermission: 'Allow Install',
+    updateCheckFailed: 'Could not check for updates',
+    updateInstallFailed: 'Download failed, please try again'
   },
   de: {
     appName: 'Gebet & Dhikr',
@@ -404,7 +450,30 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     androidAppInstallHint:
       'Lädt die Android-Installationsdatei direkt herunter. Bei der ersten Installation einfach „Trotzdem herunterladen“ und „Aus dieser Quelle zulassen“ bestätigen.',
     downloadApk: 'App laden',
-    downloadApkShort: 'Laden'
+    downloadApkShort: 'Laden',
+    themeTitle: 'Design',
+    themeLight: 'Hell',
+    themeDark: 'Dunkel',
+    themeAuto: 'Auto',
+    themeAutoDesc: 'Hell zwischen Sonnenaufgang ({sunrise}) und Sonnenuntergang ({maghrib}), nachts OLED-dunkel.',
+    lockscreenZikr: 'Sperrbildschirm',
+    lockscreenZikrActive: 'Sperrbildschirm An',
+    lockscreenVolumeKeys: 'Taschenmodus (Lautstärketasten)',
+    lockscreenVolumeKeysHint: 'Bei aktivem Sperrbildschirm-Dhikr zählen Lautstärketasten auch bei aus-geschaltetem Display +1.',
+    lockscreenPermissionHint: 'Für Sperrbildschirm-Dhikr wird die Benachrichtigungsberechtigung benötigt.',
+    openAppSettings: 'Eingeschränkte Einstellungen (App-Info)',
+    floatingRestrictedHelp:
+      'Falls der Schalter auf Pixel / Android 13+ gesperrt ist: oben tippen → Menü ⋮ oben rechts → "Eingeschränkte Einstellungen zulassen".',
+    appUpdateTitle: 'App-Update',
+    checkForUpdate: 'Prüfen',
+    checkingUpdate: 'Prüfe...',
+    appUpToDate: 'App ist aktuell',
+    newVersionAvailable: 'Neue Version v{version} verfügbar',
+    downloadingUpdate: 'Wird heruntergeladen... {pct}%',
+    installPermissionNeeded: 'Bitte "Aus dieser Quelle zulassen" aktivieren, zurückkehren und erneut auf Aktualisieren tippen.',
+    openInstallPermission: 'Installation erlauben',
+    updateCheckFailed: 'Update-Prüfung fehlgeschlagen',
+    updateInstallFailed: 'Download fehlgeschlagen, erneut versuchen'
   }
 };
 

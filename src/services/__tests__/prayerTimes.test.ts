@@ -86,12 +86,14 @@ describe('prayerTimes service', () => {
     expect(shifted.times.dhuhr.getTime() - shifted.kerahat.istiwaStart.getTime()).toBe(45 * 60_000);
     expect(shifted.times.maghrib.getTime() - shifted.kerahat.isfirarStart.getTime()).toBe(45 * 60_000);
 
-    const beforeDayStart = new Date(shifted.times.fajr.getTime() + 59 * 60_000);
-    const afterDayStart = new Date(shifted.times.fajr.getTime() + 61 * 60_000);
-    const afterNightStart = new Date(shifted.times.maghrib.getTime() + 121 * 60_000);
-    expect(isDaytimeForAutoTheme(beforeDayStart, shifted)).toBe(false);
-    expect(isDaytimeForAutoTheme(afterDayStart, shifted)).toBe(true);
-    expect(isDaytimeForAutoTheme(afterNightStart, shifted)).toBe(false);
+    const beforeSunrise = new Date(shifted.times.sunrise.getTime() - 60_000);
+    const atSunrise = new Date(shifted.times.sunrise.getTime());
+    const beforeSunset = new Date(shifted.times.maghrib.getTime() - 60_000);
+    const atSunset = new Date(shifted.times.maghrib.getTime());
+    expect(isDaytimeForAutoTheme(beforeSunrise, shifted)).toBe(false);
+    expect(isDaytimeForAutoTheme(atSunrise, shifted)).toBe(true);
+    expect(isDaytimeForAutoTheme(beforeSunset, shifted)).toBe(true);
+    expect(isDaytimeForAutoTheme(atSunset, shifted)).toBe(false);
   });
 
   it('produces valid non-NaN Date objects at high latitudes in summer', () => {
