@@ -27,6 +27,7 @@ import {
 import { HelpModal } from '@/components/HelpModal';
 import { useApp } from '@/context/AppContext';
 import { useAndroidAppUpdate } from '@/hooks/useAndroidAppUpdate';
+import { usePwaUpdateState } from '@/hooks/usePwaUpdate';
 import {
   ANDROID_APK_DOWNLOAD_URL,
   addFloatingChangeListener,
@@ -110,6 +111,12 @@ export const SettingsView = memo(function SettingsView() {
     startUpdate: startAndroidUpdate,
     openInstallPermissionSettings
   } = useAndroidAppUpdate();
+  const {
+    needRefresh: pwaNeedRefresh,
+    checkStatus: pwaCheckStatus,
+    checkForPwaUpdate,
+    applyUpdate: applyPwaUpdate
+  } = usePwaUpdateState();
 
   const clampOffset = (val: number) => Math.max(-180, Math.min(180, val));
 
@@ -976,6 +983,53 @@ export const SettingsView = memo(function SettingsView() {
           <p className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80 leading-snug">
             {t('androidAppInstallHint')}
           </p>
+        </div>
+      )}
+
+      {/* PWA Update Check Card (Web / iOS / Android Browser) */}
+      {!nativeAndroid && (
+        <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <RefreshCw size={14} className="text-emerald-500 shrink-0" />
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300" style={fs(0.75)}>
+                  {t('appUpdateTitle')}
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">v{__APP_VERSION__}</span>
+              </div>
+              {pwaCheckStatus !== 'idle' && (
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                  {pwaCheckStatus === 'checking' && t('checkingUpdate')}
+                  {(pwaCheckStatus === 'up_to_date' || pwaCheckStatus === 'unsupported') && t('appUpToDate')}
+                  {pwaCheckStatus === 'update_ready' && t('updateAvailable')}
+                  {pwaCheckStatus === 'offline' && t('offlineMode')}
+                </p>
+              )}
+            </div>
+            {pwaNeedRefresh ? (
+              <button
+                type="button"
+                onClick={applyPwaUpdate}
+                className="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shrink-0 transition"
+              >
+                {t('updateNow')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={pwaCheckStatus === 'checking'}
+                onClick={() => void checkForPwaUpdate()}
+                className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-60 text-slate-700 dark:text-slate-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 shrink-0 transition"
+              >
+                <RefreshCw
+                  size={12}
+                  className={pwaCheckStatus === 'checking' ? 'animate-spin' : ''}
+                />
+                <span>{t('checkForUpdate')}</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

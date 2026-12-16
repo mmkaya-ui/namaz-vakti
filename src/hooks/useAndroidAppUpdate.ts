@@ -56,16 +56,21 @@ function getSnapshot(): AndroidUpdateState {
   return state;
 }
 
-export async function checkForUpdates(manual = false): Promise<void> {
-  if (!isNativeAndroid()) return;
-  if (state.status === 'checking' || state.status === 'downloading') return;
+export async function checkForUpdates(
+  manual = false
+): Promise<'available' | 'up_to_date' | 'offline' | 'error'> {
+  if (!isNativeAndroid()) return 'up_to_date';
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return 'offline';
+  if (state.status === 'checking' || state.status === 'downloading') {
+    return state.updateInfo?.hasUpdate ? 'available' : 'up_to_date';
+  }
 
   setState({ status: 'checking', errorKind: null });
   try {
     const result = await checkForAndroidAppUpdate();
     if (!result) {
       setState(manual ? { status: 'error', errorKind: 'check' } : { status: 'idle', errorKind: null });
-      return;
+      return 'error';
     }
     if (result.hasUpdate) {
       setState({
@@ -74,15 +79,18 @@ export async function checkForUpdates(manual = false): Promise<void> {
         errorKind: null,
         dismissed: false
       });
+      return 'available';
     } else {
       setState({
         updateInfo: result,
         status: 'up_to_date',
         errorKind: null
       });
+      return 'up_to_date';
     }
   } catch {
     setState(manual ? { status: 'error', errorKind: 'check' } : { status: 'idle', errorKind: null });
+    return 'error';
   }
 }
 

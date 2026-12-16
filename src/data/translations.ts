@@ -160,7 +160,11 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     installPermissionNeeded: 'Güncellemeyi kurmak için "Bu kaynaktan izin ver" ayarını açıp geri dönün.',
     openInstallPermission: 'Kurulum İzni Ver',
     updateCheckFailed: 'Güncelleme kontrol edilemedi',
-    updateInstallFailed: 'İndirme başarısız oldu, tekrar deneyin'
+    updateInstallFailed: 'İndirme başarısız oldu, tekrar deneyin',
+    pullToRefresh: 'Yenilemek için çekin',
+    releaseToRefresh: 'Yenilemek için bırakın',
+    refreshing: 'Güncelleniyor...',
+    refreshed: 'Güncel'
   },
   en: {
     appName: 'Prayer & Dhikr',
@@ -316,7 +320,11 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     installPermissionNeeded: 'Enable "Allow from this source" to install the update, then return and tap Update.',
     openInstallPermission: 'Allow Install',
     updateCheckFailed: 'Could not check for updates',
-    updateInstallFailed: 'Download failed, please try again'
+    updateInstallFailed: 'Download failed, please try again',
+    pullToRefresh: 'Pull to refresh',
+    releaseToRefresh: 'Release to refresh',
+    refreshing: 'Refreshing...',
+    refreshed: 'Up to date'
   },
   de: {
     appName: 'Gebet & Dhikr',
@@ -473,7 +481,11 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     installPermissionNeeded: 'Bitte "Aus dieser Quelle zulassen" aktivieren, zurückkehren und erneut auf Aktualisieren tippen.',
     openInstallPermission: 'Installation erlauben',
     updateCheckFailed: 'Update-Prüfung fehlgeschlagen',
-    updateInstallFailed: 'Download fehlgeschlagen, erneut versuchen'
+    updateInstallFailed: 'Download fehlgeschlagen, erneut versuchen',
+    pullToRefresh: 'Zum Aktualisieren ziehen',
+    releaseToRefresh: 'Zum Aktualisieren loslassen',
+    refreshing: 'Wird aktualisiert...',
+    refreshed: 'Aktuell'
   }
 };
 

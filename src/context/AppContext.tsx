@@ -53,6 +53,7 @@ interface AppContextValue {
   selectSuggestion: (item: NominatimResult) => void;
   localDateKey: string;
   prayerTimes: ComputedPrayerTimes;
+  refreshAppState: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -421,6 +422,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [settings.fontSize]
   );
 
+  const refreshAppState = useCallback(() => {
+    const nextKey = getLocalDateKey();
+    setLocalDateKey((prev) => (prev === nextKey ? prev : nextKey));
+    if (typeof navigator !== 'undefined') {
+      setIsOffline(!navigator.onLine);
+    }
+  }, []);
+
   const value = useMemo<AppContextValue>(
     () => ({
       lang,
@@ -443,7 +452,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       liveSearch,
       selectSuggestion,
       localDateKey,
-      prayerTimes
+      prayerTimes,
+      refreshAppState
     }),
     [
       lang,
@@ -465,7 +475,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       liveSearch,
       selectSuggestion,
       localDateKey,
-      prayerTimes
+      prayerTimes,
+      refreshAppState
     ]
   );
 

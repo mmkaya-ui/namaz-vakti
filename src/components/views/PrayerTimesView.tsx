@@ -1,10 +1,20 @@
-import { memo, useEffect, useState } from 'react';
-import { AlertTriangle, MapPin, Moon, Sun } from 'lucide-react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, MapPin, Moon, RefreshCw, Sun } from 'lucide-react';
 import { LoadingView } from '@/components/LoadingView';
 import { useApp } from '@/context/AppContext';
+import { checkForUpdates } from '@/hooks/useAndroidAppUpdate';
+import { checkForPwaUpdate } from '@/hooks/usePwaUpdate';
+import { isNativeAndroid } from '@/services/nativeBridge';
 import { getActiveTeheccudWindow, getNextPrayer } from '@/services/prayerTimes';
 import type { ComputedPrayerTimes, PrayerKey } from '@/types';
 import { formatClockTime, formatCountdown } from '@/utils/date';
+
+const PULL_THRESHOLD = 56;
+
+export function computePullDistance(deltaY: number): number {
+  if (deltaY <= 0) return 0;
+  return Math.min(92, Math.round(Math.pow(deltaY, 0.85)));
+}
 
 const NextPrayerHero = memo(function NextPrayerHero({
   prayerTimes,
@@ -76,19 +86,197 @@ const PRAYER_ROWS: { key: PrayerKey; isSun: boolean }[] = [
 ];
 
 export const PrayerTimesView = memo(function PrayerTimesView() {
-  const { t, fs, prayerTimes, locationName, locationLoading } = useApp();
+  const { t, fs, prayerTimes, locationName, locationLoading, refreshAppState } = useApp();
   const [nextKey, setNextKey] = useState<PrayerKey>(() =>
     getNextPrayer(prayerTimes, new Date()).key
   );
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
+
+  const refreshingRef = useRef(false);
+  const collapseTimerRef = useRef<number | null>(null);
+  const touchStateRef = useRef({
+    tracking: false,
+    startX: 0,
+    startY: 0,
+    distance: 0
+  });
+
+  const triggerRefresh = useCallback(async () => {
+    if (refreshingRef.current) return;
+    if (collapseTimerRef.current !== null) {
+      window.clearTimeout(collapseTimerRef.current);
+      collapseTimerRef.current = null;
+    }
+
+    refreshingRef.current = true;
+    setRefreshing(true);
+    setFeedbackKey(null);
+    setPullDistance(48);
+
+    refreshAppState();
+    setNextKey(getNextPrayer(prayerTimes, new Date()).key);
+
+    const minSpinner = new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 450);
+    });
+
+    let nextFeedbackKey = 'refreshed';
+    try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        nextFeedbackKey = 'offlineMode';
+      } else if (isNativeAndroid()) {
+        const res = await checkForUpdates(true);
+        if (res === 'available') nextFeedbackKey = 'updateAvailable';
+        else if (res === 'offline') nextFeedbackKey = 'offlineMode';
+        else nextFeedbackKey = 'refreshed';
+      } else {
+        const res = await checkForPwaUpdate();
+        if (res === 'update_ready') nextFeedbackKey = 'updateAvailable';
+        else if (res === 'offline') nextFeedbackKey = 'offlineMode';
+        else nextFeedbackKey = 'refreshed';
+      }
+    } catch {
+      nextFeedbackKey = typeof navigator !== 'undefined' && !navigator.onLine ? 'offlineMode' : 'refreshed';
+    }
+
+    await minSpinner;
+    refreshingRef.current = false;
+    setRefreshing(false);
+    setFeedbackKey(nextFeedbackKey);
+    setPullDistance(40);
+
+    collapseTimerRef.current = window.setTimeout(() => {
+      setPullDistance(0);
+      setFeedbackKey(null);
+      collapseTimerRef.current = null;
+    }, 1600);
+  }, [prayerTimes, refreshAppState]);
+
+  const triggerRefreshRef = useRef(triggerRefresh);
+  triggerRefreshRef.current = triggerRefresh;
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (el.scrollTop > 0 || e.touches.length !== 1 || refreshingRef.current) return;
+      if (collapseTimerRef.current !== null) {
+        window.clearTimeout(collapseTimerRef.current);
+        collapseTimerRef.current = null;
+        setFeedbackKey(null);
+      }
+      touchStateRef.current = {
+        tracking: true,
+        startX: e.touches[0].clientX,
+        startY: e.touches[0].clientY,
+        distance: 0
+      };
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!touchStateRef.current.tracking || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - touchStateRef.current.startX;
+      const dy = e.touches[0].clientY - touchStateRef.current.startY;
+
+      if (el.scrollTop > 0 || dy <= 0 || (Math.abs(dx) > Math.abs(dy) && touchStateRef.current.distance === 0)) {
+        touchStateRef.current.tracking = false;
+        if (touchStateRef.current.distance > 0) {
+          touchStateRef.current.distance = 0;
+          setPullDistance(0);
+        }
+        return;
+      }
+
+      const nextDist = computePullDistance(dy);
+      if (nextDist > 6 && e.cancelable) {
+        e.preventDefault();
+      }
+      touchStateRef.current.distance = nextDist;
+      setPullDistance(nextDist);
+    };
+
+    const handleTouchEnd = () => {
+      if (!touchStateRef.current.tracking) return;
+      const released = touchStateRef.current.distance;
+      touchStateRef.current.tracking = false;
+      touchStateRef.current.distance = 0;
+      if (released >= PULL_THRESHOLD) {
+        void triggerRefreshRef.current();
+      } else {
+        setPullDistance(0);
+      }
+    };
+
+    el.addEventListener('touchstart', handleTouchStart, { passive: true });
+    el.addEventListener('touchmove', handleTouchMove, { passive: false });
+    el.addEventListener('touchend', handleTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
+    return () => {
+      el.removeEventListener('touchstart', handleTouchStart);
+      el.removeEventListener('touchmove', handleTouchMove);
+      el.removeEventListener('touchend', handleTouchEnd);
+      el.removeEventListener('touchcancel', handleTouchEnd);
+    };
+  }, [locationLoading, prayerTimes]);
+
+  useEffect(() => {
+    return () => {
+      if (collapseTimerRef.current !== null) {
+        window.clearTimeout(collapseTimerRef.current);
+      }
+    };
+  }, []);
 
   if (locationLoading && !prayerTimes) {
     return <LoadingView />;
   }
 
   const teheccud = getActiveTeheccudWindow(prayerTimes, new Date());
+  const isActivelyPulling = pullDistance > 0 && !refreshing && !feedbackKey;
+  const pullProgress = Math.min(1, pullDistance / PULL_THRESHOLD);
+  const pullLabel = refreshing
+    ? t('refreshing')
+    : feedbackKey
+      ? t(feedbackKey)
+      : pullDistance >= PULL_THRESHOLD
+        ? t('releaseToRefresh')
+        : t('pullToRefresh');
 
   return (
-    <div className="h-full overflow-y-auto no-scrollbar space-y-1.5 pb-4 animate-fade-in">
+    <div
+      ref={scrollRef}
+      className="h-full overflow-y-auto no-scrollbar space-y-1.5 pb-4 animate-fade-in"
+    >
+      <div
+        aria-live="polite"
+        style={{
+          height: `${pullDistance}px`,
+          transition: isActivelyPulling ? 'none' : 'height 200ms ease-out'
+        }}
+        className="overflow-hidden flex items-center justify-center"
+      >
+        {pullDistance > 12 && (
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-slate-850/90 border border-slate-200 dark:border-slate-700 shadow-sm text-[11px] font-medium text-slate-600 dark:text-slate-300">
+            {feedbackKey === 'refreshed' || feedbackKey === 'updateAvailable' ? (
+              <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
+            ) : (
+              <RefreshCw
+                size={13}
+                className={`text-emerald-500 shrink-0 ${refreshing ? 'animate-spin' : ''}`}
+                style={!refreshing ? { transform: `rotate(${Math.round(pullProgress * 180)}deg)` } : undefined}
+              />
+            )}
+            <span>{pullLabel}</span>
+          </div>
+        )}
+      </div>
+
       <NextPrayerHero
         prayerTimes={prayerTimes}
         locationName={locationName}
