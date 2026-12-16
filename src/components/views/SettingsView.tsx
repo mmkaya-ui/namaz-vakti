@@ -6,6 +6,7 @@ import {
   Edit,
   Globe,
   HelpCircle,
+  Layers,
   Lock,
   MapPin,
   Minus,
@@ -13,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  Smartphone,
   Trash2,
   Type,
   Vibrate,
@@ -20,6 +22,15 @@ import {
 } from 'lucide-react';
 import { HelpModal } from '@/components/HelpModal';
 import { useApp } from '@/context/AppContext';
+import {
+  ANDROID_APK_DOWNLOAD_URL,
+  addFloatingChangeListener,
+  getFloatingState,
+  isAndroidWebVisitor,
+  isNativeAndroid,
+  toggleFloatingWidget,
+  updateFloatingConfig
+} from '@/services/nativeBridge';
 import { sendNotification } from '@/services/notifications';
 import {
   clearQuranDb,
@@ -40,6 +51,7 @@ const CALC_METHODS: { id: CalcMethodId; name: string }[] = [
 
 const OFFSET_KEYS: PrayerKey[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const LANGUAGES: Lang[] = ['tr', 'en', 'de'];
+const FLOATING_COLOR_SWATCHES = ['#059669', '#000000', '#1E293B', '#0D9488', '#4F46E5', '#D97706', '#E11D48'];
 
 export const SettingsView = memo(function SettingsView() {
   const {
@@ -74,6 +86,10 @@ export const SettingsView = memo(function SettingsView() {
   const [downloadPct, setDownloadPct] = useState(0);
   const [cachedPagesCount, setCachedPagesCount] = useState(0);
   const [offsetDrafts, setOffsetDrafts] = useState<Partial<Record<PrayerKey, string>>>({});
+  const [floatingRunning, setFloatingRunning] = useState(false);
+
+  const nativeAndroid = isNativeAndroid();
+  const androidWebVisitor = isAndroidWebVisitor();
 
   const clampOffset = (val: number) => Math.max(-180, Math.min(180, val));
 
@@ -103,6 +119,25 @@ export const SettingsView = memo(function SettingsView() {
       cancelled = true;
     };
   }, [lang, downloading]);
+
+  useEffect(() => {
+    if (!nativeAndroid) return;
+    const syncState = () => {
+      void getFloatingState().then((s) => {
+        if (s) setFloatingRunning(s.running);
+      });
+    };
+    syncState();
+    const unsub = addFloatingChangeListener((s) => setFloatingRunning(s.running));
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncState();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      unsub();
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [nativeAndroid]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -362,7 +397,11 @@ export const SettingsView = memo(function SettingsView() {
             role="switch"
             aria-checked={settings.vibrationEnabled}
             aria-label={t('vibration')}
-            onClick={() => updateSetting('vibrationEnabled', !settings.vibrationEnabled)}
+            onClick={() => {
+              const nextVal = !settings.vibrationEnabled;
+              updateSetting('vibrationEnabled', nextVal);
+              if (nativeAndroid) void updateFloatingConfig({ vibrationEnabled: nextVal });
+            }}
             className={`w-8 h-4 rounded-full p-0.5 transition-colors ${
               settings.vibrationEnabled ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
             }`}
@@ -595,6 +634,166 @@ export const SettingsView = memo(function SettingsView() {
           />
         </div>
       </div>
+
+      {/* Android Native Features (Volume Keys + Floating Overlay Config) */}
+      {nativeAndroid && (
+        <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-2.5">
+          <h3 className="font-semibold text-slate-700 dark:text-slate-300 flex items-center text-xs" style={fs(0.75)}>
+            <Smartphone size={14} className="mr-1.5 text-emerald-500" />
+            {t('androidNativeFeatures')}
+          </h3>
+
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-slate-700 dark:text-slate-300" style={fs(0.75)}>
+              {t('volumeButtonZikr')}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.volumeButtonZikr}
+              aria-label={t('volumeButtonZikr')}
+              onClick={() => updateSetting('volumeButtonZikr', !settings.volumeButtonZikr)}
+              className={`w-8 h-4 rounded-full p-0.5 transition-colors ${
+                settings.volumeButtonZikr ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
+              }`}
+            >
+              <div
+                className={`w-3 h-3 bg-white rounded-full shadow transition-transform ${
+                  settings.volumeButtonZikr ? 'translate-x-4' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="h-px bg-slate-100 dark:bg-slate-800" />
+
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1.5" style={fs(0.75)}>
+              <Layers size={13} className="text-emerald-500" />
+              {t('floatingWidget')}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={floatingRunning}
+              aria-label={t('floatingWidget')}
+              onClick={() => {
+                void toggleFloatingWidget({
+                  currentlyRunning: floatingRunning,
+                  opacity: settings.floatingOpacity,
+                  color: settings.floatingColor,
+                  vibrationEnabled: settings.vibrationEnabled,
+                  permissionHint: t('floatingPermissionHint')
+                }).then((running) => setFloatingRunning(running));
+              }}
+              className={`w-8 h-4 rounded-full p-0.5 transition-colors ${
+                floatingRunning ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
+              }`}
+            >
+              <div
+                className={`w-3 h-3 bg-white rounded-full shadow transition-transform ${
+                  floatingRunning ? 'translate-x-4' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div>
+            <div className="flex justify-between items-center mb-1">
+              <label
+                htmlFor="floating-opacity-range"
+                className="text-[11px] text-slate-600 dark:text-slate-400"
+                style={fs(0.7)}
+              >
+                {t('floatingOpacity')}
+              </label>
+              <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                {Math.round(settings.floatingOpacity * 100)}%
+              </span>
+            </div>
+            <input
+              id="floating-opacity-range"
+              type="range"
+              min="0.15"
+              max="1.0"
+              step="0.05"
+              value={settings.floatingOpacity}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value);
+                updateSetting('floatingOpacity', val);
+                void updateFloatingConfig({ opacity: val });
+              }}
+              className="w-full accent-emerald-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer"
+            />
+          </div>
+
+          <div>
+            <span className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1.5" style={fs(0.7)}>
+              {t('floatingColor')}
+            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              {FLOATING_COLOR_SWATCHES.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  aria-label={`${t('floatingColor')} ${hex}`}
+                  onClick={() => {
+                    updateSetting('floatingColor', hex);
+                    void updateFloatingConfig({ color: hex });
+                  }}
+                  className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                    settings.floatingColor.toLowerCase() === hex.toLowerCase()
+                      ? 'border-emerald-500 scale-110 ring-2 ring-emerald-400/50'
+                      : 'border-slate-300 dark:border-slate-600'
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+              <input
+                type="color"
+                aria-label={t('floatingColor')}
+                value={settings.floatingColor}
+                onChange={(e) => {
+                  const hex = e.target.value;
+                  updateSetting('floatingColor', hex);
+                  void updateFloatingConfig({ color: hex });
+                }}
+                className="w-6 h-6 p-0 border-0 rounded-full overflow-hidden cursor-pointer bg-transparent"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Android Web/PWA Visitor APK Download Card */}
+      {androidWebVisitor && (
+        <div className="bg-emerald-50 dark:bg-emerald-950/40 p-2.5 rounded-xl shadow-sm border border-emerald-200 dark:border-emerald-800 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Smartphone size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <div className="min-w-0">
+                <h3 className="font-semibold text-emerald-900 dark:text-emerald-200 text-xs" style={fs(0.75)}>
+                  {t('androidAppTitle')}
+                </h3>
+                <p className="text-[10px] text-emerald-700 dark:text-emerald-400 leading-tight">
+                  {t('androidAppDesc')}
+                </p>
+              </div>
+            </div>
+            <a
+              href={ANDROID_APK_DOWNLOAD_URL}
+              download="namaz-ve-zikir.apk"
+              className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 shrink-0 transition"
+            >
+              <Download size={13} />
+              <span>{t('downloadApk')}</span>
+            </a>
+          </div>
+          <p className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80 leading-snug">
+            {t('androidAppInstallHint')}
+          </p>
+        </div>
+      )}
 
       {/* Help */}
       <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">

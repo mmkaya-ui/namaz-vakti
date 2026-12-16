@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Namaz ve Zikir</string>
+    <string name="title_activity_main">Namaz ve Zikir</string>
+    <string name="package_name">app.namazvezikir.android</string>
+    <string name="custom_url_scheme">app.namazvezikir.android</string>
+</resources>

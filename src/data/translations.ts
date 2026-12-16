@@ -122,7 +122,22 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     nextPage: 'Sonraki sayfa',
     randomPage: 'Rastgele sayfa',
     themeToggle: 'Tema değiştir',
-    minRemainingHint: 'Minimum sayıya ulaşınca ve süre bitince tamamlanır'
+    minRemainingHint: 'Minimum sayıya ulaşınca ve süre bitince tamamlanır',
+    androidNativeFeatures: 'Android Özel Özellikler',
+    volumeButtonZikr: 'Ses Tuşlarıyla Zikir (+1)',
+    floatingWidget: 'Yüzen Şeffaf Zikir İkonu',
+    floatingActive: 'Yüzen Zikir Açık',
+    floatingOpen: 'Yüzen Zikir',
+    floatingOpacity: 'Şeffaflık',
+    floatingColor: 'Renk',
+    floatingPermissionHint:
+      'Yüzen zikir ikonu için açılan ekrandan "Diğer uygulamaların üzerinde göster" iznini açıp geri dönün.',
+    androidAppTitle: 'Android Uygulaması',
+    androidAppDesc: 'Ses tuşlarıyla zikir ve ekran üstü yüzen sayaç için uygulamayı kurun.',
+    androidAppInstallHint:
+      'Doğrudan Android kurulum dosyası indirilir. İlk kurulumda tarayıcının "Yine de indir" ve "Bu kaynaktan izin ver" adımlarını onaylamanız yeterlidir.',
+    downloadApk: 'Uygulamayı İndir',
+    downloadApkShort: 'İndir'
   },
   en: {
     appName: 'Prayer & Dhikr',
@@ -240,7 +255,22 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     nextPage: 'Next page',
     randomPage: 'Random page',
     themeToggle: 'Toggle theme',
-    minRemainingHint: 'Completes when timer ends and minimum count is reached'
+    minRemainingHint: 'Completes when timer ends and minimum count is reached',
+    androidNativeFeatures: 'Android Native Features',
+    volumeButtonZikr: 'Volume Keys to Count (+1)',
+    floatingWidget: 'Floating Transparent Dhikr',
+    floatingActive: 'Floating Active',
+    floatingOpen: 'Floating Icon',
+    floatingOpacity: 'Opacity',
+    floatingColor: 'Color',
+    floatingPermissionHint:
+      'Enable "Display over other apps" on the next screen, then return and toggle again.',
+    androidAppTitle: 'Android App',
+    androidAppDesc: 'Install the app for volume-key counting & floating dhikr widget.',
+    androidAppInstallHint:
+      'Downloads the official Android installer directly. On first install, simply confirm "Download anyway" and "Allow from this source".',
+    downloadApk: 'Download App',
+    downloadApkShort: 'Get App'
   },
   de: {
     appName: 'Gebet & Dhikr',
@@ -359,7 +389,22 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     nextPage: 'Nächste Seite',
     randomPage: 'Zufällige Seite',
     themeToggle: 'Design wechseln',
-    minRemainingHint: 'Wird abgeschlossen, wenn Zeit und Mindestanzahl erreicht sind'
+    minRemainingHint: 'Wird abgeschlossen, wenn Zeit und Mindestanzahl erreicht sind',
+    androidNativeFeatures: 'Android-Funktionen',
+    volumeButtonZikr: 'Lautstärketasten als Zähler (+1)',
+    floatingWidget: 'Schwebendes transparentes Dhikr',
+    floatingActive: 'Schwebend Aktiv',
+    floatingOpen: 'Schwebend',
+    floatingOpacity: 'Transparenz',
+    floatingColor: 'Farbe',
+    floatingPermissionHint:
+      'Bitte "Über anderen Apps einblenden" im nächsten Menü erlauben und zurückkehren.',
+    androidAppTitle: 'Android-App',
+    androidAppDesc: 'Für Lautstärketasten-Zähler & schwebendes Dhikr installieren.',
+    androidAppInstallHint:
+      'Lädt die Android-Installationsdatei direkt herunter. Bei der ersten Installation einfach „Trotzdem herunterladen“ und „Aus dieser Quelle zulassen“ bestätigen.',
+    downloadApk: 'App laden',
+    downloadApkShort: 'Laden'
   }
 };
 

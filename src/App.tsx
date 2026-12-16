@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AndroidApkBanner } from '@/components/AndroidApkBanner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Header } from '@/components/Header';
 import { Navbar, type TabId } from '@/components/Navbar';
@@ -54,7 +55,7 @@ export function App() {
               style={{ display: activeTab === 'tasbeeh' ? 'flex' : 'none' }}
               className="flex-1 h-full overflow-hidden w-full flex-col"
             >
-              <TasbeehView />
+              <TasbeehView isActive={activeTab === 'tasbeeh'} />
             </div>
             <div
               style={{ display: activeTab === 'quran' ? 'flex' : 'none' }}
@@ -71,6 +72,7 @@ export function App() {
           </div>
         </ErrorBoundary>
       </main>
+      <AndroidApkBanner />
       <PwaUpdateToast visible={needRefresh} onUpdate={applyUpdate} onClose={close} />
       <Navbar active={activeTab} setActive={setActiveTab} />
     </div>

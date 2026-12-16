@@ -18,6 +18,9 @@ export interface AppSettings {
   soundEnabled: boolean;
   vibrationEnabled: boolean;
   wakeLockEnabled: boolean;
+  volumeButtonZikr: boolean;
+  floatingOpacity: number;
+  floatingColor: string;
 }
 
 export interface Coords {
