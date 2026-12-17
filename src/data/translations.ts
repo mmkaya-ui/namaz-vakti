@@ -120,7 +120,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     dismiss: 'Kapat',
     prevPage: 'Önceki sayfa',
     nextPage: 'Sonraki sayfa',
-    randomPage: 'Rastgele sayfa',
+    randomPage: "Kur'an'dan başka bir sayfa",
     themeToggle: 'Tema değiştir',
     minRemainingHint: 'Minimum sayıya ulaşınca ve süre bitince tamamlanır',
     androidNativeFeatures: 'Android Özel Özellikler',
@@ -169,7 +169,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     screenAodDesc: 'Zikir, her zaman açık ekranda ve kilit ekranında canlı bildirim olarak görünür.',
     screenAodOld: 'Bu telefonda Android {v} var. Canlı bildirim Android 16 ile geliyor; şimdilik yalnızca kilit ekranında görünür.',
     screenBlack: 'Siyah ekran',
-    screenBlackDesc: 'Ekran kapanınca kısık ışıklı, büyük rakamlı siyah bir ekran açılır. Daha çok pil harcar.',
+    screenBlackDesc: 'Ekran kapanınca büyük rakamlı siyah bir ekran açılır. Parlaklığı telefonunkine uyar: karanlıkta kısılır, aydınlıkta artar. Daha çok pil harcar.',
     screenLock: 'Yalnızca kilit ekranı',
     screenLockDesc: 'Ekran kapalıyken bir şey görünmez, ekranı açınca bildirim kilit ekranındadır.',
     tryIt: 'Dene',
@@ -190,7 +190,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     widgetsDesc: 'Renkleri, yazı tipini, boyutu ve opaklığı seç, sonra ana ekrana ekle. Ekledikten sonra üzerine uzun basıp boyutunu değiştirebilirsin; yazılar yeni boyuta uyar.',
     widgetPrayer: 'Namaz Vakitleri',
     widgetNext: 'Şimdiki ve Sonraki Vakit',
-    widgetAyah: 'Rastgele Ayet',
+    widgetAyah: "Kur'an'dan Bir Ayet",
     widgetTasks: 'Günlük Ödevler',
     widgetDesign: 'Tasarla ve ekle',
     widgetsPlaced: 'Ana ekranındakiler',
@@ -321,7 +321,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     dismiss: 'Close',
     prevPage: 'Previous page',
     nextPage: 'Next page',
-    randomPage: 'Random page',
+    randomPage: 'Another page from the Quran',
     themeToggle: 'Toggle theme',
     minRemainingHint: 'Completes when timer ends and minimum count is reached',
     androidNativeFeatures: 'Android Native Features',
@@ -370,7 +370,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     screenAodDesc: 'The dhikr shows as a live notification on the always-on display and the lock screen.',
     screenAodOld: 'This phone runs Android {v}. Live notifications need Android 16, so for now it shows on the lock screen only.',
     screenBlack: 'Black screen',
-    screenBlackDesc: 'When the screen turns off, a dim black screen with large numbers opens. Uses more battery.',
+    screenBlackDesc: 'When the screen turns off, a black screen with large numbers opens. It follows your phone\'s brightness: dimmer in the dark, brighter in daylight. Uses more battery.',
     screenLock: 'Lock screen only',
     screenLockDesc: 'Nothing shows while the screen is off. Wake the phone to see the notification.',
     tryIt: 'Try it',
@@ -391,7 +391,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     widgetsDesc: 'Choose colours, font, text size and opacity, then add it to the home screen. Long-press it there to resize; the text adapts.',
     widgetPrayer: 'Prayer Times',
     widgetNext: 'Current and Next Prayer',
-    widgetAyah: 'Random Verse',
+    widgetAyah: 'A Verse from the Quran',
     widgetTasks: 'Daily Tasks',
     widgetDesign: 'Design and add',
     widgetsPlaced: 'On your home screen',
@@ -523,7 +523,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     dismiss: 'Schließen',
     prevPage: 'Vorherige Seite',
     nextPage: 'Nächste Seite',
-    randomPage: 'Zufällige Seite',
+    randomPage: 'Eine andere Seite aus dem Koran',
     themeToggle: 'Design wechseln',
     minRemainingHint: 'Wird abgeschlossen, wenn Zeit und Mindestanzahl erreicht sind',
     androidNativeFeatures: 'Android-Funktionen',
@@ -572,7 +572,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     screenAodDesc: 'Der Dhikr erscheint als Live-Benachrichtigung auf dem Always-on-Display und dem Sperrbildschirm.',
     screenAodOld: 'Dieses Gerät hat Android {v}. Live-Benachrichtigungen gibt es ab Android 16; bis dahin nur auf dem Sperrbildschirm.',
     screenBlack: 'Schwarzer Bildschirm',
-    screenBlackDesc: 'Beim Ausschalten öffnet sich ein dunkler Bildschirm mit großen Zahlen. Braucht mehr Akku.',
+    screenBlackDesc: 'Beim Ausschalten öffnet sich ein schwarzer Bildschirm mit großen Zahlen. Er folgt der Helligkeit des Handys: im Dunkeln dunkler, bei Tageslicht heller. Braucht mehr Akku.',
     screenLock: 'Nur Sperrbildschirm',
     screenLockDesc: 'Bei ausgeschaltetem Display ist nichts zu sehen; nach dem Aufwecken steht die Benachrichtigung auf dem Sperrbildschirm.',
     tryIt: 'Testen',
@@ -593,7 +593,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     widgetsDesc: 'Farben, Schriftart, Schriftgröße und Deckkraft wählen und zum Startbildschirm hinzufügen. Dort lange drücken, um die Größe zu ändern; die Schrift passt sich an.',
     widgetPrayer: 'Gebetszeiten',
     widgetNext: 'Aktuelles und nächstes Gebet',
-    widgetAyah: 'Zufälliger Vers',
+    widgetAyah: 'Ein Vers aus dem Koran',
     widgetTasks: 'Tägliche Aufgaben',
     widgetDesign: 'Gestalten',
     widgetsPlaced: 'Auf deinem Startbildschirm',
@@ -745,7 +745,7 @@ export const HELP_CONTENT: Record<Lang, HelpSection[]> = {
       items: [
         {
           label: 'Sayfa Okuma',
-          text: 'Her açılışta rastgele bir Kur’an sayfası (Arapça, Okunuş ve Meal) getirir; önceki/sonraki ve rastgele sayfa butonlarıyla gezinebilirsiniz.'
+          text: 'Her açılışta Kur’an’dan bir sayfa (Arapça, Okunuş ve Meal) getirir; önceki/sonraki ve yenile butonlarıyla başka sayfalara geçebilirsiniz.'
         }
       ]
     },
@@ -820,7 +820,7 @@ export const HELP_CONTENT: Record<Lang, HelpSection[]> = {
       items: [
         {
           label: 'Page Reader',
-          text: 'Displays Arabic text, transliteration, and translation with previous, next, and random page navigation.'
+          text: 'Displays Arabic text, transliteration, and translation of a page from the Quran. Move with the previous and next buttons, or refresh for another page.'
         }
       ]
     },
@@ -874,7 +874,7 @@ export const HELP_CONTENT: Record<Lang, HelpSection[]> = {
       items: [
         {
           label: 'Seitenleser',
-          text: 'Zeigt Arabisch, Aussprache und Bedeutung mit Navigation für vorherige, nächste und zufällige Seiten.'
+          text: 'Zeigt Arabisch, Aussprache und Bedeutung einer Seite aus dem Koran. Mit Vor, Zurück oder Aktualisieren zu anderen Seiten wechseln.'
         }
       ]
     },

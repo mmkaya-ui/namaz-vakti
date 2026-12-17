@@ -3,8 +3,8 @@
   "versionCode": 3,
   "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
   "notes": {
-    "tr": "Kilit ekranında zikir adı, sayı ve ilerleme; ses tuşuyla sayan yeni yüzen sayaç; siyah zikir ekranı; ana ekran widget'ları (namaz vakitleri, kalan süre, rastgele ayet, günlük ödevler); her widget'ın rengi, yazı tipi, yazı boyutu ve opaklığı ayrı ayrı ayarlanır. Sayıların sıfırlanması düzeltildi.",
-    "en": "Dhikr name, count and progress on the lock screen; new floating counter with volume keys; black dhikr screen; home screen widgets (prayer times, countdown, random verse, daily tasks), each with its own colours, font, text size and opacity. Fixed counts being reset.",
-    "de": "Dhikr-Name, Zahl und Fortschritt auf dem Sperrbildschirm; neuer schwebender Zähler mit Lautstärketasten; schwarzer Dhikr-Bildschirm; Widgets (Gebetszeiten, Countdown, zufälliger Vers, tägliche Aufgaben) mit eigenen Farben, Schriftart, Schriftgröße und Deckkraft. Zurückgesetzte Zahlen behoben."
+    "tr": "Kilit ekranında zikir adı, sayı ve ilerleme; ses tuşuyla sayan yeni yüzen sayaç; siyah zikir ekranı; ana ekran widget'ları (namaz vakitleri, kalan süre, Kur'an'dan bir ayet, günlük ödevler); her widget'ın rengi, yazı tipi, yazı boyutu ve opaklığı ayrı ayrı ayarlanır. Sayıların sıfırlanması düzeltildi.",
+    "en": "Dhikr name, count and progress on the lock screen; new floating counter with volume keys; black dhikr screen; home screen widgets (prayer times, countdown, a verse from the Quran, daily tasks), each with its own colours, font, text size and opacity. Fixed counts being reset.",
+    "de": "Dhikr-Name, Zahl und Fortschritt auf dem Sperrbildschirm; neuer schwebender Zähler mit Lautstärketasten; schwarzer Dhikr-Bildschirm; Widgets (Gebetszeiten, Countdown, ein Vers aus dem Koran, tägliche Aufgaben) mit eigenen Farben, Schriftart, Schriftgröße und Deckkraft. Zurückgesetzte Zahlen behoben."
   }
 }

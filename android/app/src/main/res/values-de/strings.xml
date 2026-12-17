@@ -4,7 +4,7 @@
     <string name="widget_prayer_desc">Fünf Gebete, das aktuelle hervorgehoben</string>
     <string name="widget_next_label">Aktuelles und nächstes Gebet</string>
     <string name="widget_next_desc">Live-Countdown bis zum nächsten Gebet</string>
-    <string name="widget_ayah_label">Zufälliger Vers</string>
+    <string name="widget_ayah_label">Ein Vers aus dem Koran</string>
     <string name="widget_ayah_desc">Arabisch, Umschrift und Übersetzung nach Wahl</string>
     <string name="widget_tasks_label">Tägliche Aufgaben</string>
     <string name="widget_tasks_desc">Tagesliste, auf dem Startbildschirm abhaken</string>

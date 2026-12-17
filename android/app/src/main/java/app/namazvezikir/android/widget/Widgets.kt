@@ -548,7 +548,7 @@ class TasksWidget : BaseWidget() {
     }
 }
 
-// ---- 4A: Rastgele Ayet ------------------------------------------------------
+// ---- 4A: Kur'an'dan Bir Ayet ------------------------------------------------------
 
 class AyahWidget : BaseWidget() {
     override fun onReceive(context: Context, intent: Intent) {

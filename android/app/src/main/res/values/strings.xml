@@ -9,7 +9,7 @@
     <string name="widget_prayer_desc">Beş vakit; içinde olunan vakit vurgulu</string>
     <string name="widget_next_label">Şimdiki ve Sonraki Vakit</string>
     <string name="widget_next_desc">Sonraki vakte kalan süre, canlı geri sayım</string>
-    <string name="widget_ayah_label">Rastgele Ayet</string>
+    <string name="widget_ayah_label">Kur\'an\'dan Bir Ayet</string>
     <string name="widget_ayah_desc">Arapça, okunuş ve meal; hangilerini istersen</string>
     <string name="widget_tasks_label">Günlük Ödevler</string>
     <string name="widget_tasks_desc">Ana ekrandan işaretlenen günlük liste</string>

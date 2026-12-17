@@ -82,7 +82,7 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
             if (fromScreenOff) window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        window.attributes = window.attributes.apply { screenBrightness = 0.12f }
+        // Sabit parlaklık verilmez: telefonun otomatik parlaklığı karanlıkta kısar, gün ışığında artırır.
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
         @Suppress("DEPRECATION")
