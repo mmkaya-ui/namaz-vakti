@@ -1,10 +1,10 @@
 {
-  "version": "3.1.0",
-  "versionCode": 2,
+  "version": "3.2.0",
+  "versionCode": 3,
   "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
   "notes": {
-    "tr": "Güneş doğuşu-batışı otomatik tema, kilit ekranı/cepte zikir modu ve uygulama içi otomatik güncelleme.",
-    "en": "Sunrise-sunset auto theme, lock-screen/pocket dhikr mode, and native in-app updater.",
-    "de": "Sonnenaufgang/-untergang Auto-Design, Sperrbildschirm-/Taschen-Dhikr und In-App-Updater."
+    "tr": "Kilit ekranında zikir adı, sayı ve ilerleme; ses tuşuyla sayan yeni yüzen sayaç; siyah zikir ekranı; ana ekran widget'ları (namaz vakitleri, kalan süre, rastgele ayet, günlük ödevler); her widget'ın rengi, yazı tipi, yazı boyutu ve opaklığı ayrı ayrı ayarlanır. Sayıların sıfırlanması düzeltildi.",
+    "en": "Dhikr name, count and progress on the lock screen; new floating counter with volume keys; black dhikr screen; home screen widgets (prayer times, countdown, random verse, daily tasks), each with its own colours, font, text size and opacity. Fixed counts being reset.",
+    "de": "Dhikr-Name, Zahl und Fortschritt auf dem Sperrbildschirm; neuer schwebender Zähler mit Lautstärketasten; schwarzer Dhikr-Bildschirm; Widgets (Gebetszeiten, Countdown, zufälliger Vers, tägliche Aufgaben) mit eigenen Farben, Schriftart, Schriftgröße und Deckkraft. Zurückgesetzte Zahlen behoben."
   }
 }
