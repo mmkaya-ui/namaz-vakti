@@ -1,6 +1,7 @@
 package app.namazvezikir.android
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,9 +10,16 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
+import app.namazvezikir.android.widget.BaseWidget
+import app.namazvezikir.android.widget.TasksWidget
+import app.namazvezikir.android.widget.WidgetConfig
+import app.namazvezikir.android.widget.WidgetConfigActivity
+import app.namazvezikir.android.widget.WidgetStore
+import app.namazvezikir.android.widget.WidgetStyle
+import app.namazvezikir.android.widget.WidgetUpdater
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -27,6 +35,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONArray
+import org.json.JSONObject
 
 @CapacitorPlugin(
     name = "ZikrNative",
@@ -274,207 +284,313 @@ class ZikrNativePlugin : Plugin() {
         }
     }
 
+    // ---- Zikir oturumu ------------------------------------------------------
+
+    /** surface: "lock" (kilit ekranı bildirimi) veya "floating" (yüzen sayaç). */
     @PluginMethod
-    fun startFloating(call: PluginCall) {
-        if (!canDrawOverlays(context)) {
+    fun startSession(call: PluginCall) {
+        val floating = call.getString("surface") == SURFACE_FLOATING
+        if (floating && !canDrawOverlays(context)) {
             call.reject("PERMISSION_REQUIRED")
             return
         }
-
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val editor = prefs.edit()
-
-        val opacity = (call.getFloat("opacity") ?: prefs.getFloat(KEY_OPACITY, 0.85f)).coerceIn(0.15f, 1.0f)
-        val color = call.getString("color") ?: prefs.getString(KEY_COLOR, "#059669") ?: "#059669"
-        val vibration = call.getBoolean("vibrationEnabled") ?: prefs.getBoolean(KEY_VIBRATION, true)
-        val hasCount = call.data.has("count")
-        val count = if (hasCount) (call.getInt("count") ?: 0).coerceAtLeast(0) else prefs.getInt(KEY_COUNT, 0)
-
-        editor.putFloat(KEY_OPACITY, opacity)
-        editor.putString(KEY_COLOR, color)
-        editor.putBoolean(KEY_VIBRATION, vibration)
-        if (hasCount) {
-            editor.putInt(KEY_COUNT, count)
-        }
-        editor.apply()
-
-        val intent = Intent(context, FloatingZikrService::class.java).apply {
-            action = FloatingZikrService.ACTION_START_OR_UPDATE
-        }
-        ContextCompat.startForegroundService(context, intent)
-
-        call.resolve(
-            JSObject()
-                .put("running", true)
-                .put("count", count)
-        )
-    }
-
-    @PluginMethod
-    fun updateFloatingConfig(call: PluginCall) {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val editor = prefs.edit()
-
-        if (call.data.has("opacity")) {
-            val opacity = (call.getFloat("opacity") ?: 0.85f).coerceIn(0.15f, 1.0f)
-            editor.putFloat(KEY_OPACITY, opacity)
-        }
-        if (call.data.has("color")) {
-            val color = call.getString("color") ?: "#059669"
-            editor.putString(KEY_COLOR, color)
-        }
-        if (call.data.has("vibrationEnabled")) {
-            editor.putBoolean(KEY_VIBRATION, call.getBoolean("vibrationEnabled", true) ?: true)
-        }
-        if (call.data.has("count")) {
-            editor.putInt(KEY_COUNT, (call.getInt("count") ?: 0).coerceAtLeast(0))
-        }
-        editor.apply()
-
-        if (FloatingZikrService.isRunning) {
-            val intent = Intent(context, FloatingZikrService::class.java).apply {
-                action = FloatingZikrService.ACTION_UPDATE_CONFIG
-            }
-            ContextCompat.startForegroundService(context, intent)
-        }
-
-        val currentCount = prefs.getInt(KEY_COUNT, 0)
-        call.resolve(
-            JSObject()
-                .put("running", FloatingZikrService.isRunning)
-                .put("count", currentCount)
-        )
-    }
-
-    @PluginMethod
-    fun stopFloating(call: PluginCall) {
-        context.stopService(Intent(context, FloatingZikrService::class.java))
-        call.resolve(JSObject().put("running", false))
-    }
-
-    @PluginMethod
-    fun getFloatingState(call: PluginCall) {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val result = JSObject()
-            .put("running", FloatingZikrService.isRunning)
-            .put("count", prefs.getInt(KEY_COUNT, 0))
-            .put("opacity", prefs.getFloat(KEY_OPACITY, 0.85f).toDouble())
-            .put("color", prefs.getString(KEY_COLOR, "#059669") ?: "#059669")
-            .put("hasPermission", canDrawOverlays(context))
-        call.resolve(result)
-    }
-
-    @PluginMethod
-    fun startLockscreenZikr(call: PluginCall) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             getPermissionState("notifications") != PermissionState.GRANTED
         ) {
             requestPermissionForAlias("notifications", call, "notificationsPermsCallback")
             return
         }
-        startLockscreenInternal(call)
+        startSessionInternal(call)
     }
 
     @PermissionCallback
     private fun notificationsPermsCallback(call: PluginCall) {
-        if (getPermissionState("notifications") == PermissionState.GRANTED) {
-            startLockscreenInternal(call)
+        val floating = call.getString("surface") == SURFACE_FLOATING
+        // Yüzen sayaç bildirim izni olmadan da çalışır; kilit ekranı çalışmaz.
+        if (floating || getPermissionState("notifications") == PermissionState.GRANTED) {
+            startSessionInternal(call)
         } else {
             call.reject("NOTIFICATION_PERMISSION_REQUIRED")
         }
     }
 
-    private fun startLockscreenInternal(call: PluginCall) {
-        val prefs = context.getSharedPreferences(ZikrLockscreenService.PREFS_NAME, Context.MODE_PRIVATE)
-        val mode = call.getString("mode") ?: "morning"
-        val lang = call.getString("lang") ?: "tr"
-        val index = (call.getInt("index") ?: 0).coerceAtLeast(0)
-        val count = (call.getInt("count") ?: 0).coerceAtLeast(0)
-        val finished = call.getBoolean("finished", false) ?: false
-        val vibration = call.getBoolean("vibrationEnabled", true) ?: true
-        val volumeKeys = call.getBoolean("volumeKeysEnabled", true) ?: true
-        val queueJson = call.getArray("queue")?.toString() ?: "[]"
-
-        prefs.edit()
-            .putString(ZikrLockscreenService.KEY_MODE, mode)
-            .putString(ZikrLockscreenService.KEY_LANG, lang)
-            .putString(ZikrLockscreenService.KEY_QUEUE_JSON, queueJson)
-            .putInt(ZikrLockscreenService.KEY_INDEX, index)
-            .putInt(ZikrLockscreenService.KEY_COUNT, count)
-            .putBoolean(ZikrLockscreenService.KEY_FINISHED, finished)
-            .putBoolean(ZikrLockscreenService.KEY_VIBRATION, vibration)
-            .putBoolean(ZikrLockscreenService.KEY_VOLUME_KEYS, volumeKeys)
-            .apply()
-
-        val intent = Intent(context, ZikrLockscreenService::class.java).apply {
-            action = ZikrLockscreenService.ACTION_START_OR_SYNC
+    private fun startSessionInternal(call: PluginCall) {
+        val session = sessionFrom(call.data, null)
+        if (session == null) {
+            call.reject("EMPTY_SESSION")
+            return
         }
-        ContextCompat.startForegroundService(context, intent)
+        saveSettings(call.data.optJSONObject("settings"))
+        val edit = ZikrSettings.prefs(context).edit()
+        if (!ZikrSessionService.isRunning) {
+            // Önceki çalışmadan kalan yüzeyler kendiliğinden açılmasın.
+            edit.putBoolean(ZikrSettings.KEY_LOCK_ON, false).putBoolean(ZikrSettings.KEY_FLOATING_ON, false)
+        }
+        val floating = call.getString("surface") == SURFACE_FLOATING
+        edit.putBoolean(if (floating) ZikrSettings.KEY_FLOATING_ON else ZikrSettings.KEY_LOCK_ON, true).apply()
+        ZikrSessionController.replaceFromApp(context, session)
+        try {
+            ZikrSessionService.sync(context)
+        } catch (e: Exception) {
+            call.reject("START_FAILED", e.message ?: "Service could not start")
+            return
+        }
+        call.resolve(stateJson(context, running = true))
+    }
 
-        call.resolve(
-            JSObject()
-                .put("running", true)
-                .put("mode", mode)
-                .put("index", index)
-                .put("count", count)
-                .put("finished", finished)
+    /** Uygulama ekranındaki değişiklik. Android tarafı daha yeniyse reddeder ve kendi durumunu döner. */
+    @PluginMethod
+    fun syncSession(call: PluginCall) {
+        if (!ZikrSessionService.isRunning) {
+            call.resolve(stateJson(context).put("applied", false))
+            return
+        }
+        val native = ZikrSessionStore.load(context)
+        val next = sessionFrom(call.data, native)
+        val baseRev = call.data.optLong("baseRev", -1L)
+        val stale = native != null && next != null &&
+            native.mode == next.mode && native.date == next.date && baseRev < native.rev
+        if (next == null || stale) {
+            call.resolve(stateJson(context).put("applied", false))
+            return
+        }
+        ZikrSessionController.replaceFromApp(context, next)
+        call.resolve(stateJson(context).put("applied", true))
+    }
+
+    @PluginMethod
+    fun updateZikrSettings(call: PluginCall) {
+        saveSettings(call.data)
+        syncService()
+        call.resolve(stateJson(context))
+    }
+
+    @PluginMethod
+    fun stopSurface(call: PluginCall) {
+        val floating = call.getString("surface") == SURFACE_FLOATING
+        ZikrSettings.prefs(context).edit()
+            .putBoolean(if (floating) ZikrSettings.KEY_FLOATING_ON else ZikrSettings.KEY_LOCK_ON, false)
+            .apply()
+        val settings = ZikrSettings.load(context)
+        val keep = ZikrSessionService.isRunning && (settings.lockOn || settings.floatingOn)
+        if (keep) syncService() else context.stopService(Intent(context, ZikrSessionService::class.java))
+        call.resolve(stateJson(context, running = keep))
+    }
+
+    @PluginMethod
+    fun getSession(call: PluginCall) {
+        call.resolve(stateJson(context))
+    }
+
+    @PluginMethod
+    fun ackSession(call: PluginCall) {
+        ZikrSessionController.acknowledge(context, call.data.optLong("rev", -1L))
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun openZikrScreen(call: PluginCall) {
+        if (ZikrSessionStore.load(context) == null) {
+            call.reject("EMPTY_SESSION")
+            return
+        }
+        context.startActivity(ZikrScreenActivity.intent(context, false))
+        call.resolve()
+    }
+
+    private fun syncService() {
+        if (!ZikrSessionService.isRunning) return
+        try {
+            ZikrSessionService.sync(context)
+        } catch (_: Exception) {
+            // Uygulama o anda arka plana geçtiyse ayar bir sonraki değişimde uygulanır.
+        }
+    }
+
+    private fun sessionFrom(data: JSONObject, previous: ZikrSession?): ZikrSession? {
+        val queue = ZikrSessionStore.parseQueue(data.optJSONArray("queue"))
+        if (queue.isEmpty()) return null
+        val now = System.currentTimeMillis()
+        val mode = data.optString("mode", "morning")
+        val index = data.optInt("index", 0).coerceIn(0, queue.size - 1)
+        val count = data.optInt("count", 0).coerceAtLeast(0)
+        val finished = data.optBoolean("finished", false)
+        val step = queue[index]
+        var endAt = 0L
+        if (step.kind.hasTimer && !finished) {
+            val remaining = if (step.savedRemainingSec >= 0) step.savedRemainingSec else step.durationSec
+            endAt = now + remaining * 1000L
+            // Her dokunuşta süre birkaç yüz milisaniye kaymasın.
+            val old = previous?.takeIf { it.mode == mode && it.current?.id == step.id }?.timerEndAt ?: 0L
+            if (old > 0L && Math.abs(old - endAt) < 2500L) endAt = old
+        }
+        return ZikrSession(
+            mode = mode,
+            lang = data.optString("lang", "tr"),
+            queue = queue,
+            index = index,
+            count = count,
+            finished = finished,
+            date = data.optString("date", "").ifEmpty { ZikrSessionStore.todayKey(now) },
+            counts = List(queue.size) { i -> if (i == index) count else queue[i].savedCount },
+            timerEndAt = endAt
         )
     }
 
+    private fun saveSettings(o: JSONObject?) {
+        if (o == null) return
+        val edit = ZikrSettings.prefs(context).edit()
+        fun text(key: String, pref: String) {
+            if (o.has(key)) edit.putString(pref, o.optString(key))
+        }
+        fun flag(key: String, pref: String) {
+            if (o.has(key)) edit.putBoolean(pref, o.optBoolean(key, true))
+        }
+        fun number(key: String, pref: String) {
+            if (o.has(key)) edit.putFloat(pref, o.optDouble(key, 1.0).toFloat().coerceIn(0f, 1f))
+        }
+        text("shape", ZikrSettings.KEY_SHAPE)
+        text("bgColor", ZikrSettings.KEY_BG_COLOR)
+        number("bgOpacity", ZikrSettings.KEY_BG_OPACITY)
+        text("textColor", ZikrSettings.KEY_TEXT_COLOR)
+        number("textOpacity", ZikrSettings.KEY_TEXT_OPACITY)
+        flag("vibration", ZikrSettings.KEY_VIBRATION)
+        flag("floatingVolumeKeys", ZikrSettings.KEY_FLOATING_VOLUME)
+        flag("lockVolumeKeys", ZikrSettings.KEY_LOCK_VOLUME)
+        text("screenMode", ZikrSettings.KEY_SCREEN_MODE)
+        edit.apply()
+    }
+
+    // ---- Telefon durumu -----------------------------------------------------
+
     @PluginMethod
-    fun syncLockscreenZikr(call: PluginCall) {
-        if (!ZikrLockscreenService.isRunning) {
-            call.resolve(JSObject().put("running", false))
-            return
-        }
+    fun getDeviceStatus(call: PluginCall) {
+        val prefs = ZikrSettings.prefs(context)
+        call.resolve(
+            JSObject()
+                .put("sdk", Build.VERSION.SDK_INT)
+                .put("release", Build.VERSION.RELEASE ?: "")
+                .put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
+                .put("overlay", canDrawOverlays(context))
+                .put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled())
+                .put("exactAlarm", Alarms.canBeExact(context))
+                .put("liveSupported", ZikrNotifications.supportsLiveUpdates)
+                .put("liveAllowed", ZikrNotifications.canPostLiveUpdates(context))
+                .put("livePromoted", ZikrNotifications.isPromoted(context))
+                .put("volumeScreenOn", prefs.getInt(ZikrSettings.KEY_VOL_SCREEN_ON, 0))
+                .put("volumeScreenOff", prefs.getInt(ZikrSettings.KEY_VOL_SCREEN_OFF, 0))
+        )
+    }
 
-        val prefs = context.getSharedPreferences(ZikrLockscreenService.PREFS_NAME, Context.MODE_PRIVATE)
-        val editor = prefs.edit()
+    /** Canlı bildirim izni ekranı; telefonda yoksa uygulamanın bildirim ayarları. */
+    @PluginMethod
+    fun openLiveUpdateSettings(call: PluginCall) {
+        val actions = ArrayList<String>()
+        if (ZikrNotifications.supportsLiveUpdates) actions.add(ACTION_LIVE_UPDATE_SETTINGS)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) actions.add(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        for (action in actions) {
+            try {
+                context.startActivity(
+                    Intent(action)
+                        .putExtra(EXTRA_APP_PACKAGE, context.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                call.resolve()
+                return
+            } catch (_: Exception) {
+                // Sıradaki ekranı dene.
+            }
+        }
+        openAppDetailsSettings(call)
+    }
 
-        call.getString("mode")?.let { editor.putString(ZikrLockscreenService.KEY_MODE, it) }
-        call.getString("lang")?.let { editor.putString(ZikrLockscreenService.KEY_LANG, it) }
-        call.getArray("queue")?.let { editor.putString(ZikrLockscreenService.KEY_QUEUE_JSON, it.toString()) }
-        if (call.data.has("index")) {
-            editor.putInt(ZikrLockscreenService.KEY_INDEX, (call.getInt("index") ?: 0).coerceAtLeast(0))
-        }
-        if (call.data.has("count")) {
-            editor.putInt(ZikrLockscreenService.KEY_COUNT, (call.getInt("count") ?: 0).coerceAtLeast(0))
-        }
-        if (call.data.has("finished")) {
-            editor.putBoolean(ZikrLockscreenService.KEY_FINISHED, call.getBoolean("finished", false) ?: false)
-        }
-        if (call.data.has("vibrationEnabled")) {
-            editor.putBoolean(ZikrLockscreenService.KEY_VIBRATION, call.getBoolean("vibrationEnabled", true) ?: true)
-        }
-        if (call.data.has("volumeKeysEnabled")) {
-            editor.putBoolean(ZikrLockscreenService.KEY_VOLUME_KEYS, call.getBoolean("volumeKeysEnabled", true) ?: true)
-        }
-        editor.apply()
+    // ---- Widget'lar ---------------------------------------------------------
 
-        val intent = Intent(context, ZikrLockscreenService::class.java).apply {
-            action = ZikrLockscreenService.ACTION_START_OR_SYNC
+    @PluginMethod
+    fun setWidgetData(call: PluginCall) {
+        val data = JSONObject(call.data.toString())
+        background {
+            WidgetStore.saveData(context, data)
+            WidgetUpdater.updateAll(context)
         }
-        ContextCompat.startForegroundService(context, intent)
+        call.resolve()
+    }
 
-        call.resolve(JSObject().put("running", true))
+    /** Widget'ı ana ekrana eklemek için telefonun kendi onay penceresini açar. */
+    @PluginMethod
+    fun designWidget(call: PluginCall) {
+        val intent = Intent(context, WidgetConfigActivity::class.java)
+        val id = call.getInt("id")
+        if (id != null) intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        else intent.putExtra(WidgetConfigActivity.EXTRA_KIND, call.getString("type"))
+        activity.startActivity(intent)
+        call.resolve()
+    }
+
+    /** Ana ekranda duran widget'lar. Boyut, tasarım listesinde birbirinden ayırt etmek içindir. */
+    @PluginMethod
+    fun listWidgets(call: PluginCall) {
+        val manager = AppWidgetManager.getInstance(context)
+        val list = JSONArray()
+        if (manager != null) for (kind in WidgetUpdater.ALL) {
+            for (id in BaseWidget.ids(context, kind.type)) {
+                val (width, height) = kind.create().currentSize(manager.getAppWidgetOptions(id))
+                val style = WidgetConfig.of(context, id).style
+                list.put(
+                    JSONObject().put("id", id).put("type", kind.key).put("width", width).put("height", height)
+                        .put("bg", WidgetStyle.hex(style.bg)).put("bgOpacity", style.bgOpacity / 100.0)
+                        .put("text", WidgetStyle.hex(style.text))
+                )
+            }
+        }
+        call.resolve(JSObject().put("widgets", list))
     }
 
     @PluginMethod
-    fun stopLockscreenZikr(call: PluginCall) {
-        context.stopService(Intent(context, ZikrLockscreenService::class.java))
-        call.resolve(JSObject().put("running", false))
+    fun setTasks(call: PluginCall) {
+        val tasks = WidgetStore.tasks(context)
+        val date = call.data.optString("date", "")
+        if (tasks.dirty && tasks.date == date && call.data.optLong("baseRev", -1L) < tasks.rev) {
+            // Widget'tan yapılan işaretleme henüz okunmadı; onun üzerine yazma.
+            WidgetStore.saveTaskItems(context, call.data.optJSONArray("items"))
+        } else {
+            WidgetStore.saveTasks(context, date, call.data.optJSONArray("items"), call.data.optJSONArray("checked"))
+        }
+        background { WidgetUpdater.update(context, TasksWidget::class.java) }
+        call.resolve(tasksJson(context))
     }
 
     @PluginMethod
-    fun getLockscreenZikrState(call: PluginCall) {
-        val prefs = context.getSharedPreferences(ZikrLockscreenService.PREFS_NAME, Context.MODE_PRIVATE)
-        val result = JSObject()
-            .put("running", ZikrLockscreenService.isRunning)
-            .put("mode", prefs.getString(ZikrLockscreenService.KEY_MODE, "morning") ?: "morning")
-            .put("index", prefs.getInt(ZikrLockscreenService.KEY_INDEX, 0))
-            .put("count", prefs.getInt(ZikrLockscreenService.KEY_COUNT, 0))
-            .put("finished", prefs.getBoolean(ZikrLockscreenService.KEY_FINISHED, false))
-        call.resolve(result)
+    fun getTasks(call: PluginCall) {
+        call.resolve(tasksJson(context))
+    }
+
+    @PluginMethod
+    fun ackTasks(call: PluginCall) {
+        WidgetStore.acknowledgeTasks(context, call.data.optLong("rev", -1L))
+        call.resolve()
+    }
+
+    /** Widget veya bildirimden gelindiyse açılacak sekme; bir kez okunur. */
+    @PluginMethod
+    fun getLaunchTarget(call: PluginCall) {
+        val out = JSObject()
+        MainActivity.launchTab?.let {
+            out.put("tab", it)
+            out.put("mode", MainActivity.launchMode ?: "")
+            out.put("page", MainActivity.launchPage)
+        }
+        MainActivity.launchTab = null
+        call.resolve(out)
+    }
+
+    private fun background(work: () -> Unit) {
+        widgetExecutor.execute {
+            try {
+                work()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun dispatchEvent(name: String, payload: JSObject) {
@@ -482,13 +598,9 @@ class ZikrNativePlugin : Plugin() {
     }
 
     companion object {
-        const val PREFS_NAME = "zikr_floating_prefs"
-        const val KEY_COUNT = "count"
-        const val KEY_OPACITY = "opacity"
-        const val KEY_COLOR = "color"
-        const val KEY_VIBRATION = "vibrationEnabled"
-        const val KEY_POS_X = "posX"
-        const val KEY_POS_Y = "posY"
+        private const val SURFACE_FLOATING = "floating"
+        private const val ACTION_LIVE_UPDATE_SETTINGS = "android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS"
+        private const val EXTRA_APP_PACKAGE = "android.provider.extra.APP_PACKAGE"
 
         @Volatile
         var volumeCaptureActive: Boolean = false
@@ -498,6 +610,7 @@ class ZikrNativePlugin : Plugin() {
 
         private val mainHandler = Handler(Looper.getMainLooper())
         private val updateExecutor = Executors.newSingleThreadExecutor()
+        private val widgetExecutor = Executors.newSingleThreadExecutor()
         private val apkDownloading = AtomicBoolean(false)
         private const val ALLOWED_UPDATE_HOST = "namazvezikir.app"
 
@@ -518,34 +631,58 @@ class ZikrNativePlugin : Plugin() {
             }
         }
 
-        fun emitFloatingState(running: Boolean, count: Int) {
-            mainHandler.post {
-                instanceRef?.get()?.dispatchEvent(
-                    "floatingZikrChanged",
-                    JSObject()
-                        .put("running", running)
-                        .put("count", count)
+        /** Uygulama, yüzen sayaç ve bildirimin ortak durumu. */
+        fun stateJson(context: Context, running: Boolean = ZikrSessionService.isRunning): JSObject {
+            val settings = ZikrSettings.load(context)
+            val out = JSObject()
+                .put("running", running)
+                .put("lockOn", running && settings.lockOn)
+                .put("floatingOn", running && settings.floatingOn)
+                .put("floatingVolumeKeys", settings.floatingVolumeKeys)
+            val s = ZikrSessionStore.load(context) ?: return out
+            val now = System.currentTimeMillis()
+            val steps = JSONArray()
+            s.queue.forEachIndexed { i, step ->
+                // Süresi olmayan adımda -1; etkin adımda o anki kalan süre.
+                val remaining = when {
+                    !step.kind.hasTimer -> -1
+                    i == s.index && !s.finished -> ((s.remainingMs(now) + 999L) / 1000L).toInt()
+                    else -> step.savedRemainingSec
+                }
+                steps.put(
+                    JSONObject().put("id", step.id).put("count", s.counts.getOrNull(i) ?: 0).put("remaining", remaining)
                 )
             }
+            return out
+                .put("mode", s.mode)
+                .put("index", s.index)
+                .put("count", s.count)
+                .put("finished", s.finished)
+                .put("date", s.date)
+                .put("rev", s.rev)
+                .put("dirty", s.dirty)
+                .put("steps", steps)
         }
 
-        fun emitLockscreenState(
-            running: Boolean,
-            mode: String,
-            index: Int,
-            count: Int,
-            finished: Boolean
-        ) {
+        private fun tasksJson(context: Context): JSObject {
+            val t = WidgetStore.tasks(context)
+            return JSObject()
+                .put("date", t.date)
+                .put("checked", JSONArray(t.checked.sorted()))
+                .put("rev", t.rev)
+                .put("dirty", t.dirty)
+        }
+
+        fun emitSession() = emit("sessionChanged") { stateJson(it) }
+
+        fun emitTasks() = emit("tasksChanged") { tasksJson(it) }
+
+        fun emitLaunchTarget() = emit("launchTarget") { JSObject() }
+
+        private fun emit(name: String, payload: (Context) -> JSObject) {
             mainHandler.post {
-                instanceRef?.get()?.dispatchEvent(
-                    "lockscreenZikrChanged",
-                    JSObject()
-                        .put("running", running)
-                        .put("mode", mode)
-                        .put("index", index)
-                        .put("count", count)
-                        .put("finished", finished)
-                )
+                val plugin = instanceRef?.get() ?: return@post
+                plugin.dispatchEvent(name, payload(plugin.context))
             }
         }
 

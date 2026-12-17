@@ -10,9 +10,11 @@ import { QuranView } from '@/components/views/QuranView';
 import { SettingsView } from '@/components/views/SettingsView';
 import { TasbeehView } from '@/components/views/TasbeehView';
 import { useApp } from '@/context/AppContext';
+import { useNativeSync } from '@/hooks/useNativeSync';
 import { usePwaUpdate } from '@/hooks/usePwaUpdate';
 import { useZikrReminder } from '@/hooks/useZikrReminder';
-import { isNativeAndroid } from '@/services/nativeBridge';
+import { addLaunchTargetListener, getLaunchTarget, isNativeAndroid } from '@/services/nativeBridge';
+import type { ZikrMode } from '@/types';
 
 const VALID_TABS: TabId[] = ['times', 'tasbeeh', 'quran', 'settings'];
 
@@ -27,6 +29,26 @@ export function App() {
   const { needRefresh, applyUpdate, close } = usePwaUpdate();
 
   useZikrReminder(prayerTimes);
+  useNativeSync();
+
+  // Widget'a veya bildirime dokunulduysa ilgili ekranı aç (yalnızca Android uygulaması)
+  const [zikrTarget, setZikrTarget] = useState<{ mode: ZikrMode } | null>(null);
+  const [quranTarget, setQuranTarget] = useState<{ page: number } | null>(null);
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+    const open = () => {
+      void getLaunchTarget().then((target) => {
+        const tab = target?.tab as TabId | undefined;
+        if (!tab || !VALID_TABS.includes(tab)) return;
+        window.history.pushState({ tab }, '', `#${tab}`);
+        setActiveTab(tab);
+        if (target?.mode === 'ek') setZikrTarget({ mode: 'ek' });
+        if (target?.page) setQuranTarget({ page: target.page });
+      });
+    };
+    open();
+    return addLaunchTargetListener(open);
+  }, []);
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
@@ -57,13 +79,13 @@ export function App() {
               style={{ display: activeTab === 'tasbeeh' ? 'flex' : 'none' }}
               className="flex-1 h-full overflow-hidden w-full flex-col"
             >
-              <TasbeehView isActive={activeTab === 'tasbeeh'} />
+              <TasbeehView isActive={activeTab === 'tasbeeh'} target={zikrTarget} />
             </div>
             <div
               style={{ display: activeTab === 'quran' ? 'flex' : 'none' }}
               className="flex-1 h-full overflow-hidden w-full flex-col"
             >
-              <QuranView />
+              <QuranView target={quranTarget} />
             </div>
             <div
               style={{ display: activeTab === 'settings' ? 'flex' : 'none' }}

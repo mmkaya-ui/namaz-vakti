@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_prayer_label">Prayer Times</string>
+    <string name="widget_prayer_desc">Five prayers with the current one highlighted</string>
+    <string name="widget_next_label">Current and Next Prayer</string>
+    <string name="widget_next_desc">Live countdown to the next prayer</string>
+    <string name="widget_ayah_label">Random Verse</string>
+    <string name="widget_ayah_desc">Arabic, transliteration and translation, as you choose</string>
+    <string name="widget_tasks_label">Daily Tasks</string>
+    <string name="widget_tasks_desc">A daily list you tick off on the home screen</string>
+    <string name="widget_config_label">Widget settings</string>
+    <string name="zikr_screen_label">Black dhikr screen</string>
+</resources>

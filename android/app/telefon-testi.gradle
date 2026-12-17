@@ -1,0 +1,27 @@
+// "Telefon testi": APK'yı derler, bilgisayardaki sanal telefonları sırayla açıp dener.
+// Android Studio'da üstteki listeden "Telefon testi" seçilip çalıştırılır. Komut satırında: npm run android:test
+def projectFolder = rootProject.projectDir.parentFile
+def npm = { String... parts ->
+    System.getProperty('os.name').toLowerCase().contains('win') ? ['cmd', '/c', 'npm', *parts] : ['npm', *parts]
+}
+
+tasks.register('webEkraniHazirla', Exec) {
+    description = 'Web ekranını derleyip Android projesine koyar'
+    workingDir projectFolder
+    commandLine npm('run', 'android:test:hazirla')
+}
+
+def phoneTestRequested = gradle.startParameter.taskNames.any { it.endsWith('telefonTesti') }
+if (phoneTestRequested) {
+    rootProject.subprojects { sub ->
+        sub.tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn ':app:webEkraniHazirla' }
+    }
+}
+
+tasks.register('telefonTesti', Exec) {
+    group = 'verification'
+    description = 'Sanal telefonlarda tam test. Sonuçlar: test-sonuclari/ozet.md'
+    dependsOn 'testDebugUnitTest', 'assembleDebug', 'assembleDebugAndroidTest'
+    workingDir projectFolder
+    commandLine 'node', 'scripts/android-test.mjs', '--derleme-hazir'
+}

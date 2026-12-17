@@ -1,7 +1,18 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Namaz ve Zikir</string>
-    <string name="title_activity_main">Namaz ve Zikir</string>
-    <string name="package_name">app.namazvezikir.android</string>
-    <string name="custom_url_scheme">app.namazvezikir.android</string>
+    <string name="app_name" translatable="false">Namaz ve Zikir</string>
+    <string name="title_activity_main" translatable="false">Namaz ve Zikir</string>
+    <string name="package_name" translatable="false">app.namazvezikir.android</string>
+    <string name="custom_url_scheme" translatable="false">app.namazvezikir.android</string>
+
+    <string name="widget_prayer_label">Namaz Vakitleri</string>
+    <string name="widget_prayer_desc">Beş vakit; içinde olunan vakit vurgulu</string>
+    <string name="widget_next_label">Şimdiki ve Sonraki Vakit</string>
+    <string name="widget_next_desc">Sonraki vakte kalan süre, canlı geri sayım</string>
+    <string name="widget_ayah_label">Rastgele Ayet</string>
+    <string name="widget_ayah_desc">Arapça, okunuş ve meal; hangilerini istersen</string>
+    <string name="widget_tasks_label">Günlük Ödevler</string>
+    <string name="widget_tasks_desc">Ana ekrandan işaretlenen günlük liste</string>
+    <string name="widget_config_label">Widget ayarları</string>
+    <string name="zikr_screen_label">Siyah zikir ekranı</string>
 </resources>

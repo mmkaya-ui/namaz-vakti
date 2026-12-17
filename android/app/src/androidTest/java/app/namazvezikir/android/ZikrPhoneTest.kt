@@ -1,0 +1,378 @@
+package app.namazvezikir.android
+
+import android.app.Notification
+import android.content.Intent
+import android.graphics.Point
+import android.hardware.display.DisplayManager
+import android.media.AudioManager
+import android.os.Build
+import android.os.SystemClock
+import android.view.Display
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import app.namazvezikir.android.Phone.app
+import app.namazvezikir.android.Phone.count
+import app.namazvezikir.android.Phone.index
+import app.namazvezikir.android.Phone.note
+import app.namazvezikir.android.Phone.shot
+import app.namazvezikir.android.Phone.step
+import app.namazvezikir.android.Phone.ui
+import app.namazvezikir.android.Phone.waitUntil
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** Zikir özelliklerinin gerçek Android üzerinde denenmesi. Çalıştırma: npm run android:test */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class ZikrPhoneTest {
+    private val live = Build.VERSION.SDK_INT >= 36
+
+    @get:Rule
+    val evidence = Evidence()
+
+    @Before
+    fun prepare() {
+        Phone.grantPermissions()
+        Phone.wake()
+        Phone.stopNative()
+    }
+
+    @After
+    fun finish() {
+        Phone.wake()
+        Phone.stopNative()
+    }
+
+    @Test
+    fun a1_ekranlar_acilir() {
+        Phone.resetApp()
+        for (tab in listOf("times", "tasbeeh", "quran", "settings")) {
+            Phone.tab(tab)
+            shot("ekran_$tab")
+        }
+        Phone.waitJs("document.body.innerText.indexOf('Yüzen sayaç') >= 0 && document.body.innerText.indexOf('Telefon durumu') >= 0")
+        Phone.js("[].slice.call(document.querySelectorAll('h3')).filter(function(h){return h.innerText.indexOf('Yüzen sayaç')>=0})[0].scrollIntoView(); 1")
+        shot("ekran_settings_yuzen")
+        val overflow = Phone.js("document.documentElement.scrollWidth - document.documentElement.clientWidth").toInt()
+        assertTrue("Ayarlar ekranı yana $overflow px taşıyor", overflow <= 0)
+    }
+
+    @Test
+    fun a2_kaldigi_yer_acilista_sifirlanmaz() {
+        val today = ZikrSessionStore.todayKey()
+        Phone.resetApp("lastZikrMode" to "\"morning\"", "tasbeeh_progress_morning" to "{\"date\":\"$today\",\"idx\":2,\"cnt\":5}")
+        SystemClock.sleep(1500)
+        assertEquals("{\"date\":\"$today\",\"idx\":2,\"cnt\":5}", Phone.stored("tasbeeh_progress_morning"))
+    }
+
+    @Test
+    fun b1_kilit_ekrani_bildirimi_ve_dugmeleri() {
+        Phone.resetApp("lastZikrMode" to "\"morning\"")
+        Phone.tab("tasbeeh")
+        Phone.clickButton("Kilit Ekranı")
+        waitUntil("Bildirimin çıkması") { Phone.title().contains("Fatiha") }
+        val n = Phone.notification()!!
+        assertEquals("Bildirim kilit ekranında görünür olmalı", Notification.VISIBILITY_PUBLIC, n.visibility)
+        if (live) {
+            assertEquals("android.app.Notification\$ProgressStyle", n.extras.getString(Notification.EXTRA_TEMPLATE))
+            val promotable = Notification::class.java.getMethod("hasPromotableCharacteristics").invoke(n) as Boolean
+            note("canli_bildirim_kosullari_tamam", promotable)
+            note("canli_bildirim_izni", ZikrNotifications.canPostLiveUpdates(app))
+            note("canli_bildirim_one_cikarildi", ZikrNotifications.isPromoted(app))
+            assertTrue("Android bu bildirimi canlı bildirim saymıyor", promotable)
+        }
+        repeat(3) {
+            Phone.pressAction("+1")
+            SystemClock.sleep(200)
+        }
+        waitUntil("Bildirimden 3 basış") { count == 3 }
+        waitUntil("Uygulamanın 3'ü görmesi") { Phone.stored("tasbeeh_progress_morning").contains("\"cnt\":3") }
+        Phone.tapRing()
+        waitUntil("Uygulamadaki dokunuşun bildirime geçmesi") { count == 4 && shownCount() == "4 / 19" }
+        ui.openNotification()
+        shot("bildirim_paneli")
+        ui.pressBack()
+    }
+
+    private fun shownCount(): String =
+        if (live) Phone.title().substringAfter("·  ", "") else Phone.text().substringBefore(" •")
+
+    @Test
+    fun b2_zikir_bitince_bildirim_sonrakine_gecer() {
+        Phone.resetApp("lastZikrMode" to "\"morning\"")
+        Phone.clickButton("Kilit Ekranı")
+        waitUntil("Bildirim") { Phone.title().contains("Fatiha") }
+        Phone.home()
+        repeat(19) {
+            Phone.pressAction("+1")
+            SystemClock.sleep(120)
+        }
+        waitUntil("İkinci zikre geçiş", detail = { "adım $index sayı $count" }) { index == 1 && count == 0 }
+        waitUntil("Bildirimin yeni zikri göstermesi", detail = { Phone.title() }) { Phone.title().contains("Estağfirullah") }
+        val n = Phone.notification()!!
+        assertTrue("Süreli zikirde geri sayım yok", !live || n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        Phone.pressAction("Sonraki")
+        waitUntil("Bildirimdeki Sonraki düğmesi") { index == 2 && Phone.title().contains("Adem") }
+        Phone.openApp()
+        waitUntil("Uygulamanın aynı adımda olması") { Phone.stored("tasbeeh_progress_morning").contains("\"idx\":2") }
+    }
+
+    @Test
+    fun b3_kilit_ekraninda_gorunur() {
+        Phone.openApp()
+        Phone.startNative(true, false, step(StepKind.STANDARD, "Salavat", 10), step(StepKind.STANDARD, "Fatiha", 7))
+        repeat(6) { ZikrSessionController.increment(app, ZikrEngine.Source.TOUCH) }
+        Phone.home()
+        Phone.lockScreen()
+        shot("kilit_ekrani")
+        val locked = app.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+        assertTrue("Telefon kilitlenmedi, test geçersiz", locked)
+        val seen = ui.wait(Until.hasObject(By.textContains("Salavat")), 4000)
+        if (!seen) ui.dumpWindowHierarchy(java.io.File(Phone.out, "kilit_ekrani.xml"))
+        assertTrue("Kilit ekranında zikir görünmüyor", seen)
+    }
+
+    @Test
+    fun b4_her_zaman_acik_ekran() {
+        Phone.shell("settings put secure doze_always_on 1")
+        Phone.shell("settings put secure doze_enabled 1")
+        Phone.openApp()
+        Phone.startNative(true, false, step(StepKind.STANDARD, "Salavat", 10)) {
+            putString(ZikrSettings.KEY_SCREEN_MODE, ZikrSettings.SCREEN_AOD)
+        }
+        Phone.home()
+        Phone.screenOff()
+        SystemClock.sleep(4000)
+        val display = app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        note("ekran_kapaliyken_durum", when (display.state) {
+            Display.STATE_OFF -> "tamamen kapalı (bu sanal telefonda her zaman açık ekran yok)"
+            Display.STATE_DOZE, Display.STATE_DOZE_SUSPEND -> "her zaman açık ekran"
+            else -> "durum ${display.state}"
+        })
+        note("canli_bildirim_one_cikarildi_aod", ZikrNotifications.isPromoted(app))
+        shot("her_zaman_acik_ekran")
+        assertTrue("Ekran kapanınca servis durdu", ZikrSessionService.isRunning)
+    }
+
+    @Test
+    fun b5_sure_dolunca_haber_verir() {
+        Phone.openApp()
+        Phone.startNative(true, false, step(StepKind.TIMER, "İstiğfar", seconds = 5), step(StepKind.STANDARD, "Salavat", 10))
+        Phone.home()
+        Phone.screenOff()
+        val start = SystemClock.elapsedRealtime()
+        waitUntil("Süre doldu yazısı", 20_000, { Phone.text() }) { Phone.text().contains("Süre doldu") }
+        note("sure_doldu_bildirimi_sn", (SystemClock.elapsedRealtime() - start) / 1000)
+        Phone.pressAction("+1")
+        waitUntil("Sonraki zikre geçiş") { index == 1 }
+    }
+
+    @Test
+    fun c1_ses_tusu_uygulama_arkadayken() {
+        Phone.openApp()
+        Phone.startNative(false, true, step(StepKind.STANDARD, "Salavat", 100))
+        Phone.home()
+        SystemClock.sleep(1000)
+        Phone.volumeKey(5)
+        SystemClock.sleep(500)
+        note("ses_tusu_ekran_acik", "$count / 5")
+        Phone.out.resolve("ses_oturumu_ekran_acik.txt").writeText(Phone.shell("dumpsys media_session"))
+        assertEquals("Ekran açık, uygulama arkada", 5, count)
+    }
+
+    @Test
+    fun c2_ses_tusu_ekran_kapaliyken() {
+        Phone.openApp()
+        Phone.startNative(true, false, step(StepKind.STANDARD, "Salavat", 100))
+        Phone.home()
+        Phone.screenOff()
+        Phone.volumeKey(5)
+        SystemClock.sleep(500)
+        note("ses_tusu_ekran_kapali", "$count / 5")
+        Phone.out.resolve("ses_oturumu_ekran_kapali.txt").writeText(Phone.shell("dumpsys media_session"))
+        assertEquals("Ekran kapalı", 5, count)
+    }
+
+    @Test
+    fun c3_ses_tusu_uygulama_icinde() {
+        Phone.resetApp("lastZikrMode" to "\"morning\"")
+        Phone.tab("tasbeeh")
+        Phone.volumeKey(4)
+        waitUntil("Uygulama içinde 4 basış", detail = { Phone.stored("tasbeeh_progress_morning") }) {
+            Phone.stored("tasbeeh_progress_morning").contains("\"cnt\":4")
+        }
+    }
+
+    /** Tuşu bize iletmeyen telefonlar için olan ikinci yol, birincisi kapalıyken tek başına. */
+    @Test
+    fun c4_ses_tusu_ikinci_yol() {
+        val audio = app.getSystemService(AudioManager::class.java)
+        val volume = { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }
+        Phone.openApp()
+        Phone.startNative(true, false, step(StepKind.STANDARD, "Salavat", 100))
+        Phone.home()
+        // Birinci yol açık kalırsa tuşları o alır. Uygulama kendi ayarını geri yazabildiği için kapanana dek denenir.
+        waitUntil("Birinci yolun kapanması", 15_000) {
+            ZikrSettings.prefs(app).edit().putBoolean(ZikrSettings.KEY_LOCK_VOLUME, false).commit()
+            Phone.onMain { ZikrSessionService.sync(app) }
+            SystemClock.sleep(700)
+            !Phone.shell("dumpsys media_session").substringAfter("Sessions Stack").substringBefore("Audio playback").contains("NamazZikrVolumeKeys")
+        }
+        val before = volume()
+        var presses = 0
+        val keys = VolumeKeyCapture(app, direct = false) { presses++ }
+        Phone.onMain { keys.start() }
+        SystemClock.sleep(1000)
+        Phone.volumeKey(5)
+        SystemClock.sleep(800)
+        val screenOn = presses
+        Phone.screenOff()
+        Phone.volumeKey(5)
+        SystemClock.sleep(800)
+        val screenOff = presses - screenOn
+        Phone.onMain { keys.stop() }
+        SystemClock.sleep(500)
+        note("ses_tusu_ikinci_yol", "ekran açık $screenOn / 5, kapalı $screenOff / 5, ses $before -> ${volume()}")
+        assertEquals("İkinci yol, ekran açık", 5, screenOn)
+        assertEquals("İkinci yol, ekran kapalı", 5, screenOff)
+        assertEquals("Ses seviyesi eski hâline dönmedi", before, volume())
+    }
+
+    @Test
+    fun d1_yuzen_sayac_uc_bicim() {
+        Phone.openApp()
+        for (shape in listOf(ZikrSettings.SHAPE_RING, ZikrSettings.SHAPE_PILL, ZikrSettings.SHAPE_PLAIN)) {
+            Phone.stopNative()
+            Phone.startNative(false, true, step(StepKind.STANDARD, "Salavat-ı Şerife", 3), step(StepKind.STANDARD, "Fatiha", 7)) {
+                putString(ZikrSettings.KEY_SHAPE, shape)
+                putFloat(ZikrSettings.KEY_BG_OPACITY, 0.6f)
+            }
+            Phone.home()
+            val counter = if (shape == ZikrSettings.SHAPE_PILL) {
+                ui.wait(Until.findObject(By.text("0")), 6000) ?: throw AssertionError("Hap biçimi görünmüyor")
+            } else {
+                Phone.find(descriptionStarts = "Bir artır")
+            }
+            counter.click()
+            waitUntil("$shape: dokunuş") { count == 1 }
+            shot("yuzen_$shape")
+            if (shape == ZikrSettings.SHAPE_RING) {
+                // Düğmeler panelin kenarından kırpılmamalı.
+                val least = 40 * app.resources.displayMetrics.density
+                for (label in listOf("volumeKeys", "nextZikr", "close")) {
+                    val box = Phone.find(descriptionStarts = Txt.get("tr", label)).visibleBounds
+                    assertTrue("$label düğmesi kırpılmış: $box", box.width() >= least && box.height() >= least)
+                }
+            }
+            if (shape != ZikrSettings.SHAPE_PLAIN) {
+                Phone.find(descriptionStarts = "Sonraki zikir").click()
+                waitUntil("$shape: sonraki zikir") { index == 1 }
+            }
+        }
+    }
+
+    @Test
+    fun d2_yuzen_sayac_suruklenir_ve_kapanir() {
+        Phone.openApp()
+        Phone.startNative(false, true, step(StepKind.STANDARD, "Salavat", 100))
+        Phone.home()
+        val ring = Phone.find(descriptionStarts = "Bir artır")
+        val before = ring.visibleCenter
+        ring.drag(Point(ui.displayWidth - 40, ui.displayHeight - 200))
+        SystemClock.sleep(600)
+        val after = Phone.find(descriptionStarts = "Bir artır").visibleCenter
+        assertTrue("Sürüklenmedi: $before -> $after", after.x > before.x + 50 && after.y > before.y + 100)
+        assertEquals("Sürüklemek sayıyı değiştirmemeli", 0, count)
+        shot("yuzen_kosede")
+        Phone.find(descriptionStarts = "Kapat").click()
+        waitUntil("Kapat düğmesi") { !ZikrSessionService.isRunning }
+        waitUntil("Bildirimin kalkması") { Phone.notification() == null }
+    }
+
+    @Test
+    fun e1_siyah_ekran() {
+        Phone.openApp()
+        Phone.startNative(true, false, step(StepKind.STANDARD, "Salavat", 100)) {
+            putString(ZikrSettings.KEY_SCREEN_MODE, ZikrSettings.SCREEN_BLACK)
+        }
+        Phone.home()
+        ui.sleep()
+        val ring = Phone.find(12_000, "Bir artır, 0")
+        ring.click()
+        waitUntil("Siyah ekranda dokunuş") { count == 1 }
+        Phone.volumeKey(3)
+        waitUntil("Siyah ekranda ses tuşu", detail = { "$count" }) { count == 4 }
+        shot("siyah_ekran")
+        ui.wait(Until.findObject(By.text("Kapat")), 3000)?.click()
+    }
+
+    /** Planın ölçütü: karışık yüz basıştan sonra uygulama, yüzen sayaç ve bildirim aynı sayıda. */
+    @Test
+    fun f1_yuz_karisik_basis() {
+        Phone.resetApp(
+            "lastZikrMode" to "\"personal\"",
+            "customZikrs" to "[{\"id\":\"z1\",\"title\":\"Salavat\",\"type\":\"standard\",\"target\":500,\"duration\":0,\"minTarget\":0,\"text\":\"\"}]"
+        )
+        Phone.tab("tasbeeh")
+        Phone.clickButton("Yüzen Zikir")
+        waitUntil("Yüzen sayacın başlaması") { ZikrSessionService.isRunning }
+        Phone.js("[].slice.call(document.querySelectorAll('*')).filter(function(e){return e.children.length===0 && e.textContent==='Salavat'})[0].click(); 1")
+        SystemClock.sleep(800)
+        Phone.home()
+        var expected = 0
+        repeat(25) {
+            Phone.pressAction("+1")
+            expected++
+            waitUntil("Bildirim basışı $expected", detail = { "$count" }) { count == expected }
+            Phone.find(descriptionStarts = "Bir artır").click()
+            expected++
+            waitUntil("Yüzen sayaç basışı $expected", detail = { "$count" }) { count == expected }
+            Phone.volumeKey(1, 0)
+            expected++
+            waitUntil("Ses tuşu basışı $expected", detail = { "$count" }) { count == expected }
+            waitUntil("Uygulamanın yetişmesi") { Phone.stored("tasbeeh_progress_personal_id_z1").contains("\"cnt\":$expected") }
+            Phone.tapRing()
+            expected++
+            waitUntil("Uygulama basışı $expected", detail = { "$count" }) { count == expected }
+        }
+        assertEquals(100, count)
+        waitUntil("Uygulama kaydı") { Phone.stored("tasbeeh_progress_personal_id_z1").contains("\"cnt\":100") }
+        waitUntil("Bildirim", detail = { shownCount() }) { shownCount() == "100 / 500" }
+        Phone.find(descriptionStarts = "Bir artır, Salavat, 100")
+    }
+
+    @Test
+    fun f2_uygulama_kapaliyken_cekilen_kaydolur() {
+        Phone.resetApp("lastZikrMode" to "\"morning\"")
+        Phone.clickButton("Kilit Ekranı")
+        waitUntil("Bildirim") { Phone.title().contains("Fatiha") }
+        ui.pressRecentApps()
+        SystemClock.sleep(1500)
+        ui.pressHome()
+        repeat(7) { ZikrSessionController.increment(app, ZikrEngine.Source.TOUCH) }
+        Phone.openApp()
+        waitUntil("Kaydın uygulamaya geçmesi") { Phone.stored("tasbeeh_progress_morning").contains("\"cnt\":7") }
+    }
+
+    @Test
+    fun g1_baglantidan_kuran_sayfasi_acilir() {
+        Phone.resetApp()
+        Phone.home()
+        Phone.openApp {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            putExtra(MainActivity.EXTRA_TAB, "quran")
+            putExtra(MainActivity.EXTRA_PAGE, 50)
+        }
+        Phone.waitJs("location.hash === '#quran'")
+        waitUntil("50. sayfa", detail = { Phone.stored("last_quran_page") }) { Phone.stored("last_quran_page") == "50" }
+        shot("kuran_sayfasi")
+    }
+}

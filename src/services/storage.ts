@@ -36,7 +36,12 @@ export const DEFAULTS: {
     volumeButtonZikr: true,
     lockscreenVolumeKeys: true,
     floatingOpacity: 0.85,
-    floatingColor: '#059669'
+    floatingColor: '#059669',
+    floatingTextColor: '#FFFFFF',
+    floatingTextOpacity: 1,
+    floatingShape: 'halka',
+    floatingVolumeKeys: true,
+    zikrScreenMode: 'aod'
   }
 };
 
@@ -114,12 +119,30 @@ export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSe
         : base.lockscreenVolumeKeys,
     floatingOpacity:
       typeof raw.floatingOpacity === 'number'
-        ? Math.min(1.0, Math.max(0.15, raw.floatingOpacity))
+        ? Math.min(1.0, Math.max(0, raw.floatingOpacity))
         : base.floatingOpacity,
     floatingColor:
       typeof raw.floatingColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.floatingColor)
         ? raw.floatingColor
-        : base.floatingColor
+        : base.floatingColor,
+    floatingTextColor:
+      typeof raw.floatingTextColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.floatingTextColor)
+        ? raw.floatingTextColor
+        : base.floatingTextColor,
+    floatingTextOpacity:
+      typeof raw.floatingTextOpacity === 'number'
+        ? Math.min(1.0, Math.max(0.2, raw.floatingTextOpacity))
+        : base.floatingTextOpacity,
+    floatingShape:
+      raw.floatingShape === 'hap' || raw.floatingShape === 'sade' || raw.floatingShape === 'halka'
+        ? raw.floatingShape
+        : base.floatingShape,
+    floatingVolumeKeys:
+      typeof raw.floatingVolumeKeys === 'boolean' ? raw.floatingVolumeKeys : base.floatingVolumeKeys,
+    zikrScreenMode:
+      raw.zikrScreenMode === 'black' || raw.zikrScreenMode === 'lock' || raw.zikrScreenMode === 'aod'
+        ? raw.zikrScreenMode
+        : base.zikrScreenMode
   };
 }
 

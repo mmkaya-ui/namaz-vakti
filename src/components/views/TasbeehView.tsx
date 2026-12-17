@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { BookOpen, CheckCircle, ChevronRight, Layers, Lock, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { LoadingView } from '@/components/LoadingView';
 import { AddZikrModal } from '@/components/tasbeeh/AddZikrModal';
@@ -7,25 +7,26 @@ import { CounterCard } from '@/components/tasbeeh/CounterCard';
 import { FetchableZikrCard } from '@/components/tasbeeh/FetchableZikrCard';
 import { MultiAyahReadingCard } from '@/components/tasbeeh/MultiAyahReadingCard';
 import { useApp } from '@/context/AppContext';
-import { ZIKR_DB } from '@/data/translations';
+import { useNativeZikrSession } from '@/hooks/useNativeZikrSession';
 import { AudioService, triggerVibrate } from '@/services/audio';
 import {
-  addFloatingChangeListener,
-  addLockscreenChangeListener,
   addVolumeTapListener,
-  getFloatingState,
-  getLockscreenZikrState,
   isNativeAndroid,
   setVolumeCaptureActive,
-  startLockscreenZikr,
-  stopLockscreenZikr,
-  syncLockscreenZikr,
-  toggleFloatingWidget,
-  type LockscreenQueueStep,
-  type LockscreenStateResult
+  type NativeSessionInput,
+  type NativeSessionState
 } from '@/services/nativeBridge';
 import { sendNotification } from '@/services/notifications';
 import { STORAGE_KEYS, StorageService } from '@/services/storage';
+import { addChecklistListener, pushChecklist } from '@/services/widgetSync';
+import {
+  buildNativeQueue,
+  buildZikrList,
+  personalProgressKey,
+  savedPersonalCount,
+  timerKey
+} from '@/services/zikrList';
+import { FREE_MODE, registerSessionStarter } from '@/services/zikrSession';
 import type { AppSettings, CustomZikr, ZikrItem, ZikrMode } from '@/types';
 import { formatMmSs, getLocalDateKey } from '@/utils/date';
 
@@ -43,68 +44,6 @@ function provideTapFeedback(
     triggerVibrate(40, settings.vibrationEnabled);
     if (settings.soundEnabled && !isSilentReading) AudioService.play('tick');
   }
-}
-
-function getPersonalProgressKey(id: string): string {
-  return `tasbeeh_progress_personal_id_${id}`;
-}
-
-function buildLockscreenQueue(items: ZikrItem[]): LockscreenQueueStep[] {
-  return items.map((item) => {
-    if (item.kind === 'standard' || item.kind === 'reading_special' || item.kind === 'reading_page') {
-      return { title: item.title, target: item.target };
-    }
-    if (item.kind === 'min_timer') {
-      return { title: item.title, target: item.minTarget };
-    }
-    return { title: item.title, target: 0 };
-  });
-}
-
-function customZikrToItem(z: CustomZikr): ZikrItem {
-  if (z.type === 'timer') {
-    return {
-      kind: 'timer',
-      id: z.id,
-      title: z.title,
-      text: z.text,
-      arabic: z.arabic,
-      duration: z.duration,
-      isCustom: true
-    };
-  }
-  if (z.type === 'min_timer') {
-    return {
-      kind: 'min_timer',
-      id: z.id,
-      title: z.title,
-      text: z.text,
-      arabic: z.arabic,
-      duration: z.duration,
-      minTarget: z.minTarget || 1,
-      isCustom: true
-    };
-  }
-  if (z.type === 'infinite') {
-    return {
-      kind: 'infinite',
-      id: z.id,
-      title: z.title,
-      text: z.text,
-      arabic: z.arabic,
-      minTarget: z.minTarget || 0,
-      isCustom: true
-    };
-  }
-  return {
-    kind: 'standard',
-    id: z.id,
-    title: z.title,
-    text: z.text,
-    arabic: z.arabic,
-    target: z.target || 33,
-    isCustom: true
-  };
 }
 
 const TasbeehContent = memo(function TasbeehContent({
@@ -150,13 +89,16 @@ const TasbeehContent = memo(function TasbeehContent({
   const [timerEpoch, setTimerEpoch] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [floatingRunning, setFloatingRunning] = useState(false);
-  const [lockscreenRunning, setLockscreenRunning] = useState(false);
-  const fromLockscreenRef = useRef(false);
+  // Kilit ekranında çekilen kişisel zikirler listede de güncel görünsün.
+  const [, refreshList] = useReducer((n: number) => n + 1, 0);
   const nativeAndroid = isNativeAndroid();
 
   const countRef = useRef(count);
   countRef.current = count;
+  const timeLeftRef = useRef(timeLeft);
+  timeLeftRef.current = timeLeft;
+  const activePersonalIdRef = useRef(activePersonalId);
+  activePersonalIdRef.current = activePersonalId;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const cooldownTimerRef = useRef<number | null>(null);
@@ -177,103 +119,10 @@ const TasbeehContent = memo(function TasbeehContent({
     cooldownTimerRef.current = window.setTimeout(() => setCooldown(false), 450);
   }, []);
 
-  const zikrList = useMemo<ZikrItem[]>(() => {
-    const g = (k: 'fatiha' | 'estag' | 'salavatM' | 'salavatA' | 'salavatI' | 'salavatB' | 'kuddus') =>
-      ZIKR_DB[k][lang] ?? ZIKR_DB[k].en;
-
-    const fatiha: Extract<ZikrItem, { kind: 'standard' }> = {
-      kind: 'standard',
-      target: 19,
-      title: 'Fatiha',
-      text: g('fatiha').t,
-      arabic: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
-      skippable: true
-    };
-    const estag: Extract<ZikrItem, { kind: 'timer' }> = {
-      kind: 'timer',
-      id: 'estag',
-      duration: 300,
-      title: 'Estağfirullah (5 dk)',
-      text: g('estag').t,
-      arabic: 'أَسْتَغْفِرُ اللّٰهَ'
-    };
-    const salavatM: Extract<ZikrItem, { kind: 'standard' }> = {
-      kind: 'standard',
-      target: 10,
-      title: t('salavatMuhammed'),
-      text: g('salavatM').t,
-      arabic: 'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ',
-      skippable: true
-    };
-    const salavatA: Extract<ZikrItem, { kind: 'standard' }> = {
-      kind: 'standard',
-      target: 10,
-      title: t('salavatAdam'),
-      text: g('salavatA').t,
-      arabic: 'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا آدَمَ',
-      skippable: true
-    };
-    const salavatI: Extract<ZikrItem, { kind: 'standard' }> = {
-      kind: 'standard',
-      target: 10,
-      title: t('salavatIsa'),
-      text: g('salavatI').t,
-      arabic: 'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا عِيسَى',
-      skippable: true
-    };
-    const kehf1: Extract<ZikrItem, { kind: 'reading_special' }> = {
-      kind: 'reading_special',
-      id: 'kehf_first_10',
-      readingType: 'kehf_first_10',
-      target: 10,
-      title: t('readFirst10')
-    };
-    const kehf2: Extract<ZikrItem, { kind: 'reading_special' }> = {
-      kind: 'reading_special',
-      id: 'kehf_last_10',
-      readingType: 'kehf_last_10',
-      target: 10,
-      title: t('readLast10')
-    };
-    const salavatB: Extract<ZikrItem, { kind: 'infinite' }> = {
-      kind: 'infinite',
-      minTarget: 3,
-      title: t('salavatBedr'),
-      text: g('salavatB').t
-    };
-    const kuddus: Extract<ZikrItem, { kind: 'infinite' }> = {
-      kind: 'infinite',
-      minTarget: 3,
-      title: 'El-Kuddüs',
-      text: g('kuddus').t,
-      arabic: 'القدوس'
-    };
-    const randomPage: Extract<ZikrItem, { kind: 'reading_page' }> = {
-      kind: 'reading_page',
-      id: 'random15',
-      title: t('read15Random'),
-      target: 1
-    };
-    const amena: Extract<ZikrItem, { kind: 'reading_special' }> = {
-      kind: 'reading_special',
-      id: 'amenarresulu',
-      readingType: 'amenarresulu',
-      target: 11,
-      title: t('amenarresulu')
-    };
-    const ekTasks: Extract<ZikrItem, { kind: 'checklist' }> = {
-      kind: 'checklist',
-      id: 'ek_tasks',
-      title: t('ekHeader'),
-      list: ZIKR_DB.ek_list[lang] ?? ZIKR_DB.ek_list.en
-    };
-
-    if (mode === 'morning') return [fatiha, estag, salavatA, salavatI, salavatM, kehf1, salavatB];
-    if (mode === 'ikindi') return [{ ...fatiha, target: 21 }, { ...salavatM, target: 11 }, kuddus, kehf2, randomPage];
-    if (mode === 'ek') return [ekTasks];
-    if (mode === 'personal') return customZikrs.map(customZikrToItem);
-    return [amena];
-  }, [mode, t, lang, customZikrs]);
+  const zikrList = useMemo<ZikrItem[]>(
+    () => buildZikrList(mode, lang, t, customZikrs),
+    [mode, t, lang, customZikrs]
+  );
 
   const activePersonalIdx = useMemo(
     () => (activePersonalId ? zikrList.findIndex((z) => z.id === activePersonalId) : -1),
@@ -286,6 +135,160 @@ const TasbeehContent = memo(function TasbeehContent({
         ? zikrList[activePersonalIdx]
         : null
       : zikrList[index] ?? zikrList[0] ?? null;
+
+  // ---- Android: kilit ekranı, yüzen sayaç ve siyah ekranla ortak oturum ----
+
+  const sessionMode =
+    mode === 'ek' || (mode === 'personal' && customZikrs.length === 0) ? FREE_MODE : mode;
+
+  /** Ekrandaki durum; kişisel listede açık bir zikir yoksa null. */
+  const nativeSnapshot = useCallback((): NativeSessionInput | null => {
+    if (sessionMode === FREE_MODE) return null;
+    const personal = mode === 'personal';
+    if (personal && activePersonalIdx < 0) return null;
+    const date = getLocalDateKey();
+    return {
+      mode,
+      lang,
+      date,
+      index: personal ? activePersonalIdx : index,
+      count,
+      finished: !personal && isFinishedToday,
+      queue: buildNativeQueue(zikrList, mode, date)
+    };
+  }, [sessionMode, mode, lang, activePersonalIdx, index, count, isFinishedToday, zikrList]);
+
+  /** Listenin verilen adımından başlayan oturum (kişisel liste ve sıfırlama için). */
+  const sessionAt = useCallback(
+    (at: number): NativeSessionInput => {
+      const date = getLocalDateKey();
+      const queue = buildNativeQueue(zikrList, mode, date);
+      const step = queue[at];
+      const done = Boolean(step && step.target > 0 && step.savedCount >= step.target);
+      return {
+        mode,
+        lang,
+        date,
+        index: at,
+        count: step && !done ? step.savedCount : 0,
+        finished: !step,
+        queue
+      };
+    },
+    [zikrList, mode, lang]
+  );
+
+  const applyNativeState = useCallback(
+    (s: NativeSessionState) => {
+      if (sessionMode === FREE_MODE) return;
+      const step = s.steps?.[s.index ?? 0];
+      if (mode === 'personal') {
+        refreshList();
+        if (!activePersonalIdRef.current) return;
+        if (s.finished || !step) {
+          setActivePersonalId(null);
+          setCount(0);
+          return;
+        }
+        setActivePersonalId(step.id);
+        setCount(s.count ?? 0);
+      } else {
+        setIndex(s.index ?? 0);
+        setCount(s.count ?? 0);
+        setIsFinishedToday(Boolean(s.finished));
+      }
+      if (!s.finished && step && step.remaining >= 0 && Math.abs(step.remaining - timeLeftRef.current) > 2) {
+        StorageService.set(timerKey(step.id, getLocalDateKey()), step.remaining);
+        setTimerEpoch((e) => e + 1);
+      }
+    },
+    [sessionMode, mode]
+  );
+
+  const {
+    lockOn,
+    floatingOn,
+    freeCount,
+    toggle: toggleNative,
+    push: pushNative,
+    pushIfChanged
+  } = useNativeZikrSession({
+    mode: sessionMode,
+    settings,
+    snapshot: nativeSnapshot,
+    onNativeChange: applyNativeState,
+    permissionHint: { lock: t('lockscreenPermissionHint'), floating: t('floatingPermissionHint') }
+  });
+
+  useEffect(() => {
+    pushIfChanged();
+  }, [pushIfChanged, index, count, isFinishedToday, activePersonalId]);
+
+  // Sayı aynı kalsa da süre sıfırlanınca, dil veya liste değişince bildirim yenilenir.
+  const firstPushRef = useRef(true);
+  useEffect(() => {
+    if (firstPushRef.current) {
+      firstPushRef.current = false;
+      return;
+    }
+    pushIfChanged(true);
+  }, [pushIfChanged, timerEpoch, lang, customZikrs]);
+
+  const handleToggleNative = useCallback(
+    (surface: 'lock' | 'floating') => {
+      let session: NativeSessionInput;
+      if (sessionMode === FREE_MODE) {
+        session = {
+          mode: FREE_MODE,
+          lang,
+          date: getLocalDateKey(),
+          index: 0,
+          count: freeCount,
+          finished: false,
+          queue: [
+            {
+              kind: 'infinite',
+              id: FREE_MODE,
+              title: t('freeCounter'),
+              arabic: '',
+              target: 0,
+              minTarget: 0,
+              duration: 0,
+              skippable: false,
+              savedCount: 0,
+              savedRemaining: -1
+            }
+          ]
+        };
+      } else {
+        const current = nativeSnapshot();
+        if (current) {
+          session = current;
+        } else {
+          // Kişisel listede zikir açılmadıysa bugün bitmemiş ilk zikirden başla.
+          const queue = buildNativeQueue(zikrList, mode, getLocalDateKey());
+          const open = queue.findIndex((q) =>
+            q.target > 0 ? q.savedCount < q.target : q.savedRemaining !== 0
+          );
+          session = sessionAt(Math.max(0, open));
+        }
+      }
+      void toggleNative(surface, session);
+    },
+    [sessionMode, lang, freeCount, t, nativeSnapshot, zikrList, mode, sessionAt, toggleNative]
+  );
+
+  useEffect(() => registerSessionStarter(handleToggleNative), [handleToggleNative]);
+
+  // Ana ekrandaki "Günlük Ödevler" widget'ından işaretleme
+  useEffect(() => {
+    if (mode !== 'ek') return;
+    return addChecklistListener(() => {
+      setChecklistState(
+        StorageService.get<Record<number, boolean>>(`checklist_${mode}_${getLocalDateKey()}`, {})
+      );
+    });
+  }, [mode]);
 
   // Persist non-personal progress
   const saveProgress = useCallback(
@@ -384,9 +387,10 @@ const TasbeehContent = memo(function TasbeehContent({
       const newState = { ...currentState, [itemIndex]: !currentState[itemIndex] };
       setChecklistState(newState);
       StorageService.set(key, newState);
+      void pushChecklist(lang);
       if (newState[itemIndex] && settings.soundEnabled) AudioService.play('tick');
     },
-    [mode, settings.soundEnabled]
+    [mode, lang, settings.soundEnabled]
   );
 
   const resetAll = useCallback(() => {
@@ -398,7 +402,7 @@ const TasbeehContent = memo(function TasbeehContent({
     if (mode === 'ikindi') StorageService.remove(`tasbeeh_read_page_${today}`);
     if (mode === 'personal') {
       customZikrs.forEach((z) => {
-        StorageService.remove(getPersonalProgressKey(z.id));
+        StorageService.remove(personalProgressKey(z.id));
         StorageService.remove(`timer_${z.id}_${today}`);
       });
       setActivePersonalId(null);
@@ -409,7 +413,9 @@ const TasbeehContent = memo(function TasbeehContent({
     setCount(0);
     setCooldown(false);
     setTimerEpoch((e) => e + 1);
-  }, [mode, customZikrs]);
+    if (mode === 'ek') void pushChecklist(lang);
+    else void pushNative(sessionAt(0));
+  }, [mode, customZikrs, lang, pushNative, sessionAt]);
 
   const resetTime = useCallback(() => {
     if (!resetConfirm) {
@@ -426,7 +432,7 @@ const TasbeehContent = memo(function TasbeehContent({
   const resetLocal = useCallback(() => {
     setCount(0);
     if (mode === 'personal' && activePersonalId) {
-      StorageService.set(getPersonalProgressKey(activePersonalId), {
+      StorageService.set(personalProgressKey(activePersonalId), {
         date: getLocalDateKey(),
         cnt: 0
       });
@@ -506,15 +512,14 @@ const TasbeehContent = memo(function TasbeehContent({
     const today = getLocalDateKey();
     setCustomZikrs((prev) => prev.filter((z) => z.id !== id));
     setActivePersonalId((prev) => (prev === id ? null : prev));
-    StorageService.remove(getPersonalProgressKey(id));
+    StorageService.remove(personalProgressKey(id));
     StorageService.remove(`timer_${id}_${today}`);
   }, []);
 
   const openPersonalZikr = useCallback((id: string) => {
     const today = getLocalDateKey();
     setActivePersonalId(id);
-    const p = StorageService.getNullable<{ date?: string; cnt?: number }>(getPersonalProgressKey(id));
-    setCount(p && p.date === today ? p.cnt ?? 0 : 0);
+    setCount(savedPersonalCount(id, today));
   }, []);
 
   const closePersonalZikr = useCallback(() => {
@@ -524,8 +529,13 @@ const TasbeehContent = memo(function TasbeehContent({
 
   const personalNext = useCallback(() => {
     triggerCooldown();
+    // Telefondaki sayaç da biten zikirde kalmasın, listedeki sonrakine geçsin.
+    const upcoming = sessionAt(activePersonalIdx + 1);
+    void pushNative(
+      upcoming.finished ? { ...upcoming, index: activePersonalIdx, count: countRef.current } : upcoming
+    );
     closePersonalZikr();
-  }, [triggerCooldown, closePersonalZikr]);
+  }, [triggerCooldown, closePersonalZikr, activePersonalIdx, sessionAt, pushNative]);
 
   const personalTap = useCallback(() => {
     if (!activePersonalId || cooldown || !current) return;
@@ -546,7 +556,7 @@ const TasbeehContent = memo(function TasbeehContent({
         current.kind === 'min_timer' && timeLeft === 0 && newCount === current.minTarget;
 
       provideTapFeedback(isDoneStandard || isDoneMinTimer, false, settings);
-      StorageService.set(getPersonalProgressKey(activePersonalId), {
+      StorageService.set(personalProgressKey(activePersonalId), {
         date: getLocalDateKey(),
         cnt: newCount
       });
@@ -579,169 +589,6 @@ const TasbeehContent = memo(function TasbeehContent({
       void setVolumeCaptureActive(false);
     };
   }, [nativeAndroid, isActive, settings.volumeButtonZikr, mode, isFinishedToday, activePersonalId]);
-
-  // Android Native: sync floating overlay running state
-  useEffect(() => {
-    if (!nativeAndroid) return;
-    const syncState = () => {
-      void getFloatingState().then((s) => {
-        if (s) setFloatingRunning(s.running);
-      });
-    };
-    syncState();
-    const unsub = addFloatingChangeListener((state) => {
-      setFloatingRunning(state.running);
-    });
-    const onVis = () => {
-      if (document.visibilityState === 'visible') syncState();
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      unsub();
-      document.removeEventListener('visibilitychange', onVis);
-    };
-  }, [nativeAndroid]);
-
-  const handleToggleFloating = useCallback(async () => {
-    const running = await toggleFloatingWidget({
-      currentlyRunning: floatingRunning,
-      opacity: settings.floatingOpacity,
-      color: settings.floatingColor,
-      vibrationEnabled: settings.vibrationEnabled,
-      permissionHint: t('floatingPermissionHint')
-    });
-    setFloatingRunning(running);
-  }, [floatingRunning, settings.floatingOpacity, settings.floatingColor, settings.vibrationEnabled, t]);
-
-  // Android Native: Lockscreen & Pocket Volume Key Service Sync
-  const activePersonalIdRef = useRef(activePersonalId);
-  activePersonalIdRef.current = activePersonalId;
-  const applyLockscreenState = useCallback(
-    (state: LockscreenStateResult) => {
-      const matchesMode = state.mode === mode;
-      setLockscreenRunning(state.running && matchesMode);
-      if (!matchesMode) return;
-
-      fromLockscreenRef.current = true;
-      if (mode === 'personal') {
-        const pid = activePersonalIdRef.current;
-        if (pid) {
-          setCount(state.count);
-          StorageService.set(getPersonalProgressKey(pid), {
-            date: getLocalDateKey(),
-            cnt: state.count
-          });
-        }
-        return;
-      }
-
-      setIndex(state.index);
-      setCount(state.count);
-      const todayKey = getLocalDateKey();
-      if (state.finished) {
-        setIsFinishedToday(true);
-        StorageService.set(`tasbeeh_status_${mode}`, { date: todayKey, finished: true });
-        StorageService.remove(`tasbeeh_progress_${mode}`);
-      } else {
-        setIsFinishedToday(false);
-        StorageService.set(`tasbeeh_progress_${mode}`, {
-          date: todayKey,
-          idx: state.index,
-          cnt: state.count
-        });
-      }
-    },
-    [mode]
-  );
-
-  useEffect(() => {
-    if (!nativeAndroid) return;
-    const syncState = () => {
-      void getLockscreenZikrState().then((s) => {
-        if (s) applyLockscreenState(s);
-      });
-    };
-    syncState();
-    const unsub = addLockscreenChangeListener(applyLockscreenState);
-    const onVis = () => {
-      if (document.visibilityState === 'visible') syncState();
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      unsub();
-      document.removeEventListener('visibilitychange', onVis);
-    };
-  }, [nativeAndroid, applyLockscreenState]);
-
-  useEffect(() => {
-    if (!nativeAndroid || !lockscreenRunning) return;
-    if (fromLockscreenRef.current) {
-      fromLockscreenRef.current = false;
-      return;
-    }
-    const queue = buildLockscreenQueue(
-      mode === 'personal' && current ? [current] : zikrList
-    );
-    void syncLockscreenZikr({
-      mode,
-      queue,
-      index: mode === 'personal' ? 0 : index,
-      count,
-      finished: isFinishedToday,
-      vibrationEnabled: settings.vibrationEnabled,
-      volumeKeysEnabled: settings.lockscreenVolumeKeys,
-      lang
-    });
-  }, [
-    nativeAndroid,
-    lockscreenRunning,
-    mode,
-    current,
-    zikrList,
-    index,
-    count,
-    isFinishedToday,
-    settings.vibrationEnabled,
-    settings.lockscreenVolumeKeys,
-    lang
-  ]);
-
-  const handleToggleLockscreen = useCallback(async () => {
-    if (lockscreenRunning) {
-      await stopLockscreenZikr();
-      setLockscreenRunning(false);
-      return;
-    }
-    const itemsToSend = mode === 'personal' ? (current ? [current] : zikrList.slice(0, 1)) : zikrList;
-    if (itemsToSend.length === 0) return;
-    try {
-      const res = await startLockscreenZikr({
-        mode,
-        queue: buildLockscreenQueue(itemsToSend),
-        index: mode === 'personal' ? 0 : index,
-        count,
-        finished: isFinishedToday,
-        vibrationEnabled: settings.vibrationEnabled,
-        volumeKeysEnabled: settings.lockscreenVolumeKeys,
-        lang
-      });
-      setLockscreenRunning(Boolean(res?.running));
-    } catch {
-      globalThis.alert?.(t('lockscreenPermissionHint'));
-    }
-  }, [
-    lockscreenRunning,
-    mode,
-    current,
-    zikrList,
-    index,
-    count,
-    isFinishedToday,
-    settings.vibrationEnabled,
-    settings.lockscreenVolumeKeys,
-    lang,
-    t
-  ]);
 
   const today = localDateKey;
 
@@ -785,35 +632,35 @@ const TasbeehContent = memo(function TasbeehContent({
               <span>{t('addZikr')}</span>
             </button>
           )}
-          {nativeAndroid && mode !== 'ek' && (
+          {nativeAndroid && sessionMode !== FREE_MODE && (
             <button
               type="button"
-              onClick={() => void handleToggleLockscreen()}
+              onClick={() => handleToggleNative('lock')}
               className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 border transition-colors ${
-                lockscreenRunning
+                lockOn
                   ? 'bg-emerald-600 text-white border-emerald-600'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
               }`}
             >
               <Lock size={13} />
               <span style={fs(0.7)}>
-                {lockscreenRunning ? t('lockscreenZikrActive') : t('lockscreenZikr')}
+                {lockOn ? t('lockscreenZikrActive') : t('lockscreenZikr')}
               </span>
             </button>
           )}
           {nativeAndroid && (
             <button
               type="button"
-              onClick={() => void handleToggleFloating()}
+              onClick={() => handleToggleNative('floating')}
               className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 border transition-colors ${
-                floatingRunning
+                floatingOn
                   ? 'bg-emerald-600 text-white border-emerald-600'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
               }`}
             >
               <Layers size={13} />
               <span style={fs(0.7)}>
-                {floatingRunning ? t('floatingActive') : t('floatingOpen')}
+                {floatingOn ? t('floatingActive') : t('floatingOpen')}
               </span>
             </button>
           )}
@@ -848,11 +695,8 @@ const TasbeehContent = memo(function TasbeehContent({
         <div className="flex-1 overflow-y-auto no-scrollbar pb-2">
           <div className="space-y-2">
             {customZikrs.map((z) => {
-              const p = StorageService.getNullable<{ date?: string; cnt?: number }>(
-                getPersonalProgressKey(z.id)
-              );
-              const savedCount = p && p.date === today ? p.cnt ?? 0 : 0;
-              const savedTime = StorageService.getNullable<number>(`timer_${z.id}_${today}`);
+              const savedCount = savedPersonalCount(z.id, today);
+              const savedTime = StorageService.getNullable<number>(timerKey(z.id, today));
               const remTime = savedTime !== null ? savedTime : z.duration;
 
               let isDone = false;
@@ -1022,12 +866,23 @@ const TasbeehContent = memo(function TasbeehContent({
   );
 });
 
-export const TasbeehView = memo(function TasbeehView({ isActive = true }: { isActive?: boolean }) {
+export const TasbeehView = memo(function TasbeehView({
+  isActive = true,
+  target = null
+}: {
+  isActive?: boolean;
+  /** Ödevler widget'ından gelindiyse açılacak liste */
+  target?: { mode: ZikrMode } | null;
+}) {
   const { localDateKey } = useApp();
   const [mode, setMode] = useState<ZikrMode>(() => {
     const saved = StorageService.get<string>(STORAGE_KEYS.LAST_ZIKR_MODE, 'morning');
     return MODES.includes(saved as ZikrMode) ? (saved as ZikrMode) : 'morning';
   });
+
+  useEffect(() => {
+    if (target) setMode(target.mode);
+  }, [target]);
 
   return (
     <TasbeehContent

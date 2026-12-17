@@ -31,25 +31,116 @@ export interface AndroidUpdateCheckResult {
   notes?: Partial<Record<'tr' | 'en' | 'de', string>>;
 }
 
-export interface FloatingStateResult {
-  running: boolean;
-  count: number;
-  opacity: number;
-  color: string;
-  hasPermission: boolean;
-}
+export type ZikrSurface = 'lock' | 'floating';
+export type FloatingShape = 'halka' | 'hap' | 'sade';
+export type ZikrScreenMode = 'aod' | 'black' | 'lock';
 
-export interface LockscreenQueueStep {
+/** Android tarafına gönderilen bir zikir adımı. */
+export interface NativeZikrStep {
+  kind: string;
+  id: string;
   title: string;
+  arabic: string;
   target: number;
+  minTarget: number;
+  duration: number;
+  skippable: boolean;
+  savedCount: number;
+  /** Süreli adımda bugün kalan saniye; hiç başlamadıysa -1. */
+  savedRemaining: number;
 }
 
-export interface LockscreenStateResult {
-  running: boolean;
+export interface NativeSessionInput {
   mode: string;
+  lang: string;
+  date: string;
   index: number;
   count: number;
   finished: boolean;
+  queue: NativeZikrStep[];
+}
+
+/** Yüzen sayaç, bildirim ve siyah ekranın ortak durumu. Hiç oturum açılmadıysa mode yoktur. */
+export interface NativeSessionState {
+  running: boolean;
+  lockOn: boolean;
+  floatingOn: boolean;
+  floatingVolumeKeys: boolean;
+  mode?: string;
+  index?: number;
+  count?: number;
+  finished?: boolean;
+  date?: string;
+  /** Yalnızca Android tarafındaki değişikliklerde artar. */
+  rev?: number;
+  /** Android tarafında, uygulamanın henüz kaydetmediği değişiklik var. */
+  dirty?: boolean;
+  steps?: { id: string; count: number; remaining: number }[];
+  /** syncSession cevabı: gönderilen durum kabul edildi mi? */
+  applied?: boolean;
+}
+
+export interface NativeZikrSettings {
+  shape: FloatingShape;
+  bgColor: string;
+  bgOpacity: number;
+  textColor: string;
+  textOpacity: number;
+  vibration: boolean;
+  floatingVolumeKeys: boolean;
+  lockVolumeKeys: boolean;
+  screenMode: ZikrScreenMode;
+}
+
+export interface DeviceStatus {
+  sdk: number;
+  release: string;
+  model: string;
+  overlay: boolean;
+  notifications: boolean;
+  exactAlarm: boolean;
+  liveSupported: boolean;
+  liveAllowed: boolean;
+  livePromoted: boolean;
+  volumeScreenOn: number;
+  volumeScreenOff: number;
+}
+
+export interface NativeWidgetData {
+  days: number[][];
+  location: string;
+  lang: string;
+  names: Record<string, string>;
+  until: Record<string, string>;
+  duha: string;
+  since: string;
+  surahs: string[];
+}
+
+export type WidgetType = 'prayer' | 'next' | 'ayah' | 'tasks';
+
+/** Ana ekranda duran bir widget. Boyut dp, bgOpacity 0..1. */
+export interface PlacedWidget {
+  id: number;
+  type: WidgetType;
+  width: number;
+  height: number;
+  bg: string;
+  bgOpacity: number;
+  text: string;
+}
+
+export interface NativeTasksState {
+  date: string;
+  checked: number[];
+  rev: number;
+  dirty: boolean;
+}
+
+export interface LaunchTarget {
+  tab?: string;
+  mode?: string;
+  page?: number;
 }
 
 interface ZikrNativePluginInterface {
@@ -57,42 +148,30 @@ interface ZikrNativePluginInterface {
   checkOverlayPermission(): Promise<{ granted: boolean }>;
   requestOverlayPermission(): Promise<void>;
   openAppDetailsSettings(): Promise<void>;
-  startFloating(options: {
-    opacity: number;
-    color: string;
-    vibrationEnabled: boolean;
-    count?: number;
-  }): Promise<{ running: boolean; count: number }>;
-  updateFloatingConfig(options: {
-    opacity?: number;
-    color?: string;
-    vibrationEnabled?: boolean;
-    count?: number;
-  }): Promise<{ running: boolean; count: number }>;
-  stopFloating(): Promise<{ running: boolean }>;
-  getFloatingState(): Promise<FloatingStateResult>;
-  startLockscreenZikr(options: {
-    mode: string;
-    queue: LockscreenQueueStep[];
-    index: number;
-    count: number;
-    finished: boolean;
-    vibrationEnabled: boolean;
-    volumeKeysEnabled: boolean;
-    lang: string;
-  }): Promise<LockscreenStateResult>;
-  syncLockscreenZikr(options: {
-    mode?: string;
-    queue?: LockscreenQueueStep[];
-    index?: number;
-    count?: number;
-    finished?: boolean;
-    vibrationEnabled?: boolean;
-    volumeKeysEnabled?: boolean;
-    lang?: string;
-  }): Promise<{ running: boolean }>;
-  stopLockscreenZikr(): Promise<{ running: boolean }>;
-  getLockscreenZikrState(): Promise<LockscreenStateResult>;
+  startSession(
+    options: NativeSessionInput & { surface: ZikrSurface; settings: NativeZikrSettings }
+  ): Promise<NativeSessionState>;
+  syncSession(options: NativeSessionInput & { baseRev: number }): Promise<NativeSessionState>;
+  updateZikrSettings(options: NativeZikrSettings): Promise<NativeSessionState>;
+  stopSurface(options: { surface: ZikrSurface }): Promise<NativeSessionState>;
+  getSession(): Promise<NativeSessionState>;
+  ackSession(options: { rev: number }): Promise<void>;
+  openZikrScreen(): Promise<void>;
+  getDeviceStatus(): Promise<DeviceStatus>;
+  openLiveUpdateSettings(): Promise<void>;
+  setWidgetData(options: NativeWidgetData): Promise<void>;
+  /** Tasarım ekranı: type ile yeni widget, id ile ana ekrandaki widget. */
+  designWidget(options: { type: WidgetType } | { id: number }): Promise<void>;
+  listWidgets(): Promise<{ widgets: PlacedWidget[] }>;
+  setTasks(options: {
+    date: string;
+    items: { text: string; arabic: string }[];
+    checked: number[];
+    baseRev: number;
+  }): Promise<NativeTasksState>;
+  getTasks(): Promise<NativeTasksState>;
+  ackTasks(options: { rev: number }): Promise<void>;
+  getLaunchTarget(): Promise<LaunchTarget>;
   getAppInfo(): Promise<NativeAppInfo>;
   canRequestPackageInstalls(): Promise<{ granted: boolean }>;
   openUnknownAppSourcesSettings(): Promise<void>;
@@ -174,134 +253,86 @@ export async function openAppDetailsSettings(): Promise<void> {
   await ZikrNative.openAppDetailsSettings();
 }
 
-export async function startFloating(options: {
-  opacity: number;
-  color: string;
-  vibrationEnabled: boolean;
-  count?: number;
-}): Promise<{ running: boolean; count: number }> {
-  if (!isNativeAndroid()) return { running: false, count: 0 };
-  return ZikrNative.startFloating(options);
-}
-
-export async function updateFloatingConfig(options: {
-  opacity?: number;
-  color?: string;
-  vibrationEnabled?: boolean;
-  count?: number;
-}): Promise<{ running: boolean; count: number }> {
-  if (!isNativeAndroid()) return { running: false, count: 0 };
-  try {
-    return await ZikrNative.updateFloatingConfig(options);
-  } catch {
-    return { running: false, count: 0 };
-  }
-}
-
-export async function stopFloating(): Promise<void> {
-  if (!isNativeAndroid()) return;
-  try {
-    await ZikrNative.stopFloating();
-  } catch {
-    // Ignore
-  }
-}
-
-export async function getFloatingState(): Promise<FloatingStateResult | null> {
+/** Yeni yöntemler 3.2.0 APK'sıyla geldi; hata olursa uygulama ekranı çalışmayı sürdürür. */
+async function quietly<T>(work: () => Promise<T>): Promise<T | null> {
   if (!isNativeAndroid()) return null;
   try {
-    return await ZikrNative.getFloatingState();
+    return await work();
   } catch {
     return null;
   }
 }
 
-export function addFloatingChangeListener(
-  callback: (state: { running: boolean; count: number }) => void
-): () => void {
-  return subscribeNativeEvent<{ running: boolean; count: number }>('floatingZikrChanged', callback);
-}
+// ---- Zikir oturumu ----------------------------------------------------------
 
-export async function toggleFloatingWidget(options: {
-  currentlyRunning: boolean;
-  opacity: number;
-  color: string;
-  vibrationEnabled: boolean;
-  permissionHint: string;
-}): Promise<boolean> {
-  if (!isNativeAndroid()) return false;
-  if (options.currentlyRunning) {
-    await stopFloating();
-    return false;
-  }
-  const granted = await checkOverlayPermission();
-  if (!granted) {
-    globalThis.alert?.(options.permissionHint);
-    await requestOverlayPermission();
-    return false;
-  }
-  const res = await startFloating({
-    opacity: options.opacity,
-    color: options.color,
-    vibrationEnabled: options.vibrationEnabled
-  });
-  return res.running;
-}
-
-export async function startLockscreenZikr(options: {
-  mode: string;
-  queue: LockscreenQueueStep[];
-  index: number;
-  count: number;
-  finished: boolean;
-  vibrationEnabled: boolean;
-  volumeKeysEnabled: boolean;
-  lang: string;
-}): Promise<LockscreenStateResult | null> {
+/** İzin verilmezse hata fırlatır; çağıran ekran açıklama gösterir. */
+export async function startSession(
+  surface: ZikrSurface,
+  session: NativeSessionInput,
+  settings: NativeZikrSettings
+): Promise<NativeSessionState | null> {
   if (!isNativeAndroid()) return null;
-  return ZikrNative.startLockscreenZikr(options);
+  return ZikrNative.startSession({ ...session, surface, settings });
 }
 
-export async function syncLockscreenZikr(options: {
-  mode?: string;
-  queue?: LockscreenQueueStep[];
-  index?: number;
-  count?: number;
-  finished?: boolean;
-  vibrationEnabled?: boolean;
-  volumeKeysEnabled?: boolean;
-  lang?: string;
-}): Promise<void> {
-  if (!isNativeAndroid()) return;
-  try {
-    await ZikrNative.syncLockscreenZikr(options);
-  } catch {
-    // Ignore if service not running
-  }
+export const syncSession = (session: NativeSessionInput, baseRev: number) =>
+  quietly(() => ZikrNative.syncSession({ ...session, baseRev }));
+
+export const updateZikrSettings = (settings: NativeZikrSettings) =>
+  quietly(() => ZikrNative.updateZikrSettings(settings));
+
+export const stopSurface = (surface: ZikrSurface) =>
+  quietly(() => ZikrNative.stopSurface({ surface }));
+
+export const getSession = () => quietly(() => ZikrNative.getSession());
+
+export const ackSession = (rev: number) => quietly(() => ZikrNative.ackSession({ rev }));
+
+export const openZikrScreen = () => quietly(() => ZikrNative.openZikrScreen());
+
+export function addSessionListener(callback: (state: NativeSessionState) => void): () => void {
+  return subscribeNativeEvent<NativeSessionState>('sessionChanged', callback);
 }
 
-export async function stopLockscreenZikr(): Promise<void> {
-  if (!isNativeAndroid()) return;
-  try {
-    await ZikrNative.stopLockscreenZikr();
-  } catch {
-    // Ignore
-  }
+// ---- Telefon durumu ---------------------------------------------------------
+
+export const getDeviceStatus = () => quietly(() => ZikrNative.getDeviceStatus());
+
+export const openLiveUpdateSettings = () => quietly(() => ZikrNative.openLiveUpdateSettings());
+
+// ---- Widget'lar -------------------------------------------------------------
+
+export const setWidgetData = (data: NativeWidgetData) =>
+  quietly(() => ZikrNative.setWidgetData(data));
+
+export const designNewWidget = (type: WidgetType) => quietly(() => ZikrNative.designWidget({ type }));
+
+export const editWidget = (id: number) => quietly(() => ZikrNative.designWidget({ id }));
+
+export async function listWidgets(): Promise<PlacedWidget[]> {
+  const res = await quietly(() => ZikrNative.listWidgets());
+  return res?.widgets ?? [];
 }
 
-export async function getLockscreenZikrState(): Promise<LockscreenStateResult | null> {
-  if (!isNativeAndroid()) return null;
-  try {
-    return await ZikrNative.getLockscreenZikrState();
-  } catch {
-    return null;
-  }
+export const setNativeTasks = (options: {
+  date: string;
+  items: { text: string; arabic: string }[];
+  checked: number[];
+  baseRev: number;
+}) => quietly(() => ZikrNative.setTasks(options));
+
+export const getNativeTasks = () => quietly(() => ZikrNative.getTasks());
+
+export const ackNativeTasks = (rev: number) => quietly(() => ZikrNative.ackTasks({ rev }));
+
+export function addTasksListener(callback: (state: NativeTasksState) => void): () => void {
+  return subscribeNativeEvent<NativeTasksState>('tasksChanged', callback);
 }
 
-export function addLockscreenChangeListener(
-  callback: (state: LockscreenStateResult) => void
-): () => void {
-  return subscribeNativeEvent<LockscreenStateResult>('lockscreenZikrChanged', callback);
+export const getLaunchTarget = () => quietly(() => ZikrNative.getLaunchTarget());
+
+export function addLaunchTargetListener(callback: () => void): () => void {
+  return subscribeNativeEvent<unknown>('launchTarget', callback);
 }
 
 export async function getNativeAppInfo(): Promise<NativeAppInfo | null> {

@@ -11,7 +11,12 @@ import { STORAGE_KEYS, StorageService } from '@/services/storage';
 import type { QuranAyah } from '@/types';
 import { getSecureRandomInt } from '@/utils/date';
 
-export const QuranView = memo(function QuranView() {
+export const QuranView = memo(function QuranView({
+  target = null
+}: {
+  /** Ayet widget'ından gelindiyse açılacak sayfa */
+  target?: { page: number } | null;
+}) {
   const { t, lang, fs } = useApp();
   const [showHint, setShowHint] = useState(true);
   const [ayahs, setAyahs] = useState<QuranAyah[]>([]);
@@ -22,6 +27,10 @@ export const QuranView = memo(function QuranView() {
     const parsed = saved ? Number(saved) : 0;
     return parsed >= 1 && parsed <= TOTAL_QURAN_PAGES ? parsed : 0;
   });
+
+  useEffect(() => {
+    if (target && target.page >= 1 && target.page <= TOTAL_QURAN_PAGES) setPageInfo(target.page);
+  }, [target]);
 
   const handleScroll = (e: UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;

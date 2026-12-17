@@ -20,8 +20,15 @@ export interface AppSettings {
   wakeLockEnabled: boolean;
   volumeButtonZikr: boolean;
   lockscreenVolumeKeys: boolean;
+  /** Yüzen sayacın yalnızca arka planının opaklığı (0..1). */
   floatingOpacity: number;
   floatingColor: string;
+  floatingTextColor: string;
+  floatingTextOpacity: number;
+  floatingShape: 'halka' | 'hap' | 'sade';
+  floatingVolumeKeys: boolean;
+  /** Ekran kapalıyken: her zaman açık ekran, siyah ekran veya yalnızca kilit ekranı. */
+  zikrScreenMode: 'aod' | 'black' | 'lock';
 }
 
 export interface Coords {

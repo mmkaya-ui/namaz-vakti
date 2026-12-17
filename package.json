@@ -1,6 +1,6 @@
 {
   "name": "namaz-ve-zikir",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "android:sync": "npm run build && npx cap sync android && node -e \"require('fs').rmSync('android/app/src/main/assets/public/downloads', {recursive: true, force: true})\""
+    "android:sync": "npm run build && npx cap sync android && node -e \"require('fs').rmSync('android/app/src/main/assets/public/downloads', {recursive: true, force: true})\"",
+    "android:test:hazirla": "npm install --no-audit --no-fund && npm run build && npx cap copy android && node -e \"require('fs').rmSync('android/app/src/main/assets/public/downloads', {recursive: true, force: true})\"",
+    "android:test": "node scripts/android-test.mjs",
+    "android:publish": "node scripts/release-apk.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^6.2.4",
@@ -22,10 +25,13 @@
   "devDependencies": {
     "@capacitor/android": "^6.2.4",
     "@capacitor/cli": "^6.2.4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "jsdom": "^25.0.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
