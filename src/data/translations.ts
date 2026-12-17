@@ -133,6 +133,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     androidAppDesc: 'Ses tuşlarıyla zikir ve ekran üstü yüzen sayaç için uygulamayı kurun.',
     androidAppInstallHint:
       'Doğrudan Android kurulum dosyası indirilir. İlk kurulumda tarayıcının "Yine de indir" ve "Bu kaynaktan izin ver" adımlarını onaylamanız yeterlidir.',
+    latestApkVersion: 'En yeni sürüm: {version}',
     downloadApk: 'Uygulamayı İndir',
     downloadApkShort: 'İndir',
     themeTitle: 'Tema',
@@ -333,6 +334,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     androidAppDesc: 'Install the app for volume-key counting & floating dhikr widget.',
     androidAppInstallHint:
       'Downloads the official Android installer directly. On first install, simply confirm "Download anyway" and "Allow from this source".',
+    latestApkVersion: 'Latest version: {version}',
     downloadApk: 'Download App',
     downloadApkShort: 'Get App',
     themeTitle: 'Theme',
@@ -534,6 +536,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     androidAppDesc: 'Für Lautstärketasten-Zähler & schwebendes Dhikr installieren.',
     androidAppInstallHint:
       'Lädt die Android-Installationsdatei direkt herunter. Bei der ersten Installation einfach „Trotzdem herunterladen“ und „Aus dieser Quelle zulassen“ bestätigen.',
+    latestApkVersion: 'Neueste Version: {version}',
     downloadApk: 'App laden',
     downloadApkShort: 'Laden',
     themeTitle: 'Design',

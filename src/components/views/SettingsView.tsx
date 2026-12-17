@@ -759,6 +759,9 @@ export const SettingsView = memo(function SettingsView() {
                 <h3 className="font-semibold text-emerald-900 dark:text-emerald-200 text-xs" style={fs(0.75)}>
                   {t('androidAppTitle')}
                 </h3>
+                <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 leading-tight">
+                  {t('latestApkVersion', { version: __APK_VERSION__ })}
+                </p>
                 <p className="text-[10px] text-emerald-700 dark:text-emerald-400 leading-tight">
                   {t('androidAppDesc')}
                 </p>

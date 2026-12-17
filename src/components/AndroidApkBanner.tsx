@@ -6,15 +6,17 @@ import { STORAGE_KEYS, StorageService } from '@/services/storage';
 
 export function AndroidApkBanner() {
   const { t } = useApp();
-  const [dismissed, setDismissed] = useState<boolean>(() =>
-    StorageService.get<boolean>(STORAGE_KEYS.APK_BANNER_DISMISSED, false)
+  // Kapatılan sürüm saklanır; yeni APK çıkınca şerit bir kez daha görünür.
+  // Önceden burada yalnızca `true` saklanırdı; o kayıtlar da eski sürüm sayılır.
+  const [dismissed, setDismissed] = useState<boolean>(
+    () => StorageService.get<string | boolean>(STORAGE_KEYS.APK_BANNER_DISMISSED, false) === __APK_VERSION__
   );
 
   if (dismissed || !isAndroidWebVisitor()) return null;
 
   const handleDismiss = () => {
     setDismissed(true);
-    StorageService.set(STORAGE_KEYS.APK_BANNER_DISMISSED, true);
+    StorageService.set(STORAGE_KEYS.APK_BANNER_DISMISSED, __APK_VERSION__);
   };
 
   return (
@@ -24,6 +26,9 @@ export function AndroidApkBanner() {
           <Smartphone size={16} className="text-emerald-300 shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-bold leading-tight truncate">{t('androidAppTitle')}</p>
+            <p className="text-[11px] font-semibold text-emerald-300 leading-tight truncate">
+              {t('latestApkVersion', { version: __APK_VERSION__ })}
+            </p>
             <p className="text-[10px] text-emerald-100/80 leading-tight truncate">
               {t('androidAppDesc')}
             </p>

@@ -7,10 +7,13 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf-8'));
+// Sitede indirilen APK'nın sürümü. Yeni APK yayınlanana kadar package.json'dan geride kalabilir.
+const apk = JSON.parse(readFileSync(resolve(__dirname, 'public/downloads/version.json'), 'utf-8'));
 
 export default defineConfig({
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version)
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APK_VERSION__: JSON.stringify(apk.version)
   },
   resolve: {
     alias: {
