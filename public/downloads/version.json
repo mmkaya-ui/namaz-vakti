@@ -1,10 +1,10 @@
 {
-  "version": "3.2.1",
-  "versionCode": 4,
+  "version": "3.2.2",
+  "versionCode": 5,
   "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
   "notes": {
-    "tr": "Siyah zikir ekranının parlaklığı artık telefonunkine uyar. Kilit ekranında zikir adı, sayı ve ilerleme; ses tuşuyla sayan yeni yüzen sayaç; siyah zikir ekranı; ana ekran widget'ları (namaz vakitleri, kalan süre, Kur'an'dan bir ayet, günlük ödevler); her widget'ın rengi, yazı tipi, yazı boyutu ve opaklığı ayrı ayrı ayarlanır. Sayıların sıfırlanması düzeltildi.",
-    "en": "The black dhikr screen now follows your phone's brightness. Dhikr name, count and progress on the lock screen; new floating counter with volume keys; black dhikr screen; home screen widgets (prayer times, countdown, a verse from the Quran, daily tasks), each with its own colours, font, text size and opacity. Fixed counts being reset.",
-    "de": "Der schwarze Dhikr-Bildschirm folgt jetzt der Helligkeit des Handys. Dhikr-Name, Zahl und Fortschritt auf dem Sperrbildschirm; neuer schwebender Zähler mit Lautstärketasten; schwarzer Dhikr-Bildschirm; Widgets (Gebetszeiten, Countdown, ein Vers aus dem Koran, tägliche Aufgaben) mit eigenen Farben, Schriftart, Schriftgröße und Deckkraft. Zurückgesetzte Zahlen behoben."
+    "tr": "Namaz vakti hatırlatması: dakikasını, sesini ve titreşimini sen seçersin. Tesbihat'a geçince vaktin listesi açılır. Widget'lara gün doğumu ve kuşluk eklenebilir. Ayet widget'ının Android 14 ve üstünde çalışmaması düzeltildi. Siyah zikir ekranı telefonun parlaklığına uyar.",
+    "en": "Prayer reminders with your own lead time, sound and vibration. Dhikr opens the list for the time of day. Widgets can show sunrise and Duha. Fixed the verse widget on Android 14 and later. The black dhikr screen follows your phone's brightness.",
+    "de": "Gebetszeit-Erinnerungen mit eigener Vorlaufzeit, Ton und Vibration. Dhikr öffnet die Liste zur Tageszeit. Widgets zeigen auf Wunsch Sonnenaufgang und Duha. Vers-Widget funktioniert jetzt auch ab Android 14. Der schwarze Dhikr-Bildschirm folgt der Helligkeit des Handys."
   }
 }
