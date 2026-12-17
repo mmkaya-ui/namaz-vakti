@@ -12,6 +12,7 @@
 //   --telefon          USB ile bağlı gerçek telefonda dener (uygulama kuruluysa dokunmaz, sorar)
 //   --hepsi            ilk ekranda hata olsa da öteki ekran boyutlarını dener
 //   --hizli            yalnızca telefonun kendi ekranıyla, diğer ekran boyutlarını atlar
+//   --test=h1,w3       yalnızca adı böyle başlayan testler, telefonun kendi ekranında
 //   --derleme-hazir    APK'yı yeniden derlemez (Gradle görevi bunu kullanır)
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -52,6 +53,20 @@ const VIEW_TESTS = [
 ]
   .map((t) => `${PKG}.${t}`)
   .join(',');
+
+/** --test ile seçilenler, AndroidJUnitRunner'ın beklediği "sınıf#test" biçiminde. */
+function chosenTests() {
+  const prefixes = value('test')?.split(',');
+  if (!prefixes) return '';
+  const folder = join(android, 'app/src/androidTest/java/app/namazvezikir/android');
+  const found = ['ZikrPhoneTest', 'widget/WidgetPhoneTest'].flatMap((file) =>
+    [...readFileSync(join(folder, `${file}.kt`), 'utf-8').matchAll(/@Test\s+fun (\w+)\(/g)]
+      .filter(([, name]) => prefixes.some((prefix) => name.startsWith(prefix)))
+      .map(([, name]) => `${PKG}.${file.replace('/', '.')}#${name}`)
+  );
+  if (!found.length) stop(`--test=${value('test')} ile başlayan test yok`);
+  return found.join(',');
+}
 
 const diary = join(results, 'gunluk.txt');
 const log = (text = '') => {
@@ -356,7 +371,8 @@ async function testPhone(serial, label, emulator) {
   shell(serial, 'svc power stayon false; settings put system screen_off_timeout 600000');
   shell(serial, 'logcat -G 16M');
 
-  const screens = has('hizli') || !emulator ? SCREENS.slice(0, 1) : SCREENS;
+  const chosen = chosenTests();
+  const screens = has('hizli') || chosen || !emulator ? SCREENS.slice(0, 1) : SCREENS;
   for (const screen of screens) {
     log(`   ${screen.name}`);
     const folder = join(results, label, screen.id);
@@ -365,7 +381,7 @@ async function testPhone(serial, label, emulator) {
     await sleep(2500);
     shell(serial, `run-as ${PKG} rm -rf files/test-out`);
     adb(serial, ['logcat', '-c']);
-    const filter = screen.tests === 'hepsi' ? `-e package ${PKG}` : `-e class ${VIEW_TESTS}`;
+    const filter = chosen ? `-e class ${chosen}` : screen.tests === 'hepsi' ? `-e package ${PKG}` : `-e class ${VIEW_TESTS}`;
     const raw = shell(serial, `am instrument -w -r ${filter} ${TEST_PKG}/androidx.test.runner.AndroidJUnitRunner`, { timeout: 25 * 60_000 });
     writeFileSync(join(folder, 'ham-cikti.txt'), raw);
     const logcat = adb(serial, ['logcat', '-d', '-v', 'time', '-t', '6000']);

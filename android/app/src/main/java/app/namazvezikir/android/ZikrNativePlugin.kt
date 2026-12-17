@@ -512,9 +512,44 @@ class ZikrNativePlugin : Plugin() {
         background {
             WidgetStore.saveData(context, data)
             WidgetUpdater.updateAll(context)
+            PrayerReminders.schedule(context)
         }
         call.resolve()
     }
+
+    // ---- Vakit hatırlatmaları ------------------------------------------------
+
+    @PluginMethod
+    fun setReminders(call: PluginCall) {
+        val config = JSONObject(call.data.toString())
+        background { PrayerReminders.save(context, config) }
+        call.resolve()
+    }
+
+    /** Önceki ayar yazıldıktan sonra çalışsın diye aynı sıraya girer. */
+    @PluginMethod
+    fun testReminder(call: PluginCall) {
+        background { PrayerReminders.test(context) }
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun requestNotifications(call: PluginCall) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            getPermissionState("notifications") != PermissionState.GRANTED
+        ) {
+            requestPermissionForAlias("notifications", call, "reminderPermsCallback")
+        } else {
+            reminderPermsCallback(call)
+        }
+    }
+
+    @PermissionCallback
+    private fun reminderPermsCallback(call: PluginCall) {
+        call.resolve(JSObject().put("granted", NotificationManagerCompat.from(context).areNotificationsEnabled()))
+    }
+
+    // ---- Ana ekran widget'ları -----------------------------------------------
 
     /** Widget'ı ana ekrana eklemek için telefonun kendi onay penceresini açar. */
     @PluginMethod

@@ -198,6 +198,8 @@ beforeEach(() => {
   store('appLang', 'tr');
   store('coords', { lat: 41, lng: 29 });
   store('lastZikrMode', 'morning');
+  // Bu testler listeyi kendileri seçer; vakte göre açılış zikrTime.test.tsx içinde denenir.
+  store('appSettings', { autoZikrMode: false });
 });
 afterEach(cleanup);
 

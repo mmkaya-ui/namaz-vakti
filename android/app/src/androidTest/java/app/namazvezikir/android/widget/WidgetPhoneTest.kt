@@ -20,6 +20,9 @@ import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiSelector
 import app.namazvezikir.android.Alarms
 import app.namazvezikir.android.Evidence
 import app.namazvezikir.android.Phone
@@ -91,8 +94,11 @@ class WidgetPhoneTest {
 
     @Test
     fun w2_ayetler_iner() {
+        // Widget'ın kullandığı yol: iş kurulur, telefon internet bulunca çalıştırır.
+        File(app.filesDir, "quran").deleteRecursively()
         val start = SystemClock.elapsedRealtime()
-        assertTrue("Ayet metinleri indirilemedi", QuranStore.downloadMissing(app))
+        QuranStore.ensure(app)
+        waitUntil("Ayet metinlerinin inmesi", 120_000) { QuranStore.isReady(app, WidgetStore.lang(app)) }
         note("ayet_indirme_sn", (SystemClock.elapsedRealtime() - start) / 1000)
         assertTrue(QuranStore.isReady(app, WidgetStore.lang(app)))
         val files = File(app.filesDir, "quran").listFiles()!!.filter { it.name.endsWith(".tsv") }
@@ -113,6 +119,7 @@ class WidgetPhoneTest {
 
     @Test
     fun w3_butun_boyutlarda_tasmaz() {
+        needTimes()
         val problems = ArrayList<String>()
         val host = CheckedHost(app)
         Phone.onMain { host.startListening() }
@@ -127,6 +134,10 @@ class WidgetPhoneTest {
                 problems += draw(host, type, w, h, themes[n++ % themes.size].style)
             }
         }
+        // Gün doğumu ve kuşluk da açıkken.
+        for (type in listOf(PrayerTimesWidget::class.java, NextPrayerWidget::class.java)) {
+            for ((w, h) in sizes) problems += draw(host, type, w, h, themes[n++ % themes.size].style, extraTimes = true)
+        }
         Phone.onMain {
             host.stopListening()
             host.deleteHost()
@@ -135,10 +146,36 @@ class WidgetPhoneTest {
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
-    private fun draw(host: CheckedHost, type: Class<out BaseWidget>, w: Int, h: Int, style: WidgetStyle): List<String> {
-        val name = "${type.simpleName}_${w}x$h"
+    private fun extraTimes() {
+        val draft = WidgetConfig.of(app, WidgetConfig.DRAFT)
+        val list = UiScrollable(UiSelector().className("android.widget.ScrollView"))
+        for (name in listOf("Gün doğumu", "Kuşluk (Duha)")) {
+            assertTrue("Tasarım ekranında \"$name\" yok", list.scrollIntoView(UiSelector().textStartsWith(name)))
+            Phone.ui.findObject(By.textStartsWith(name)).click()
+            SystemClock.sleep(400)
+        }
+        Phone.shot("tasarim_ek_vakitler")
+        assertEquals("Gün doğumu seçimi", true, draft.showSunrise)
+        assertTrue("Kuşluk seçimi", draft.showDuha)
+        draft.showSunrise = null
+        draft.showDuha = false
+    }
+
+    /** Testler tek tek de çalışsın: vakitler yoksa uygulama bir kez açılır. */
+    private fun needTimes() {
+        if (WidgetStore.data(app) != null) return
+        Phone.resetApp()
+        waitUntil("Vakitlerin widget'a yazılması", 20_000) { WidgetStore.data(app) != null }
+    }
+
+    private fun draw(host: CheckedHost, type: Class<out BaseWidget>, w: Int, h: Int, style: WidgetStyle, extraTimes: Boolean = false): List<String> {
+        val name = "${type.simpleName}_${w}x$h" + if (extraTimes) "_ek_vakitler" else ""
         val id = host.allocateAppWidgetId()
         WidgetConfig.of(app, id).style = style
+        if (extraTimes) WidgetConfig.of(app, id).run {
+            showSunrise = true
+            showDuha = true
+        }
         if (!manager.bindAppWidgetIdIfAllowed(id, ComponentName(app, type), options(w, h))) return listOf("$name: telefon widget eklemeye izin vermedi")
         val info = manager.getAppWidgetInfo(id) ?: return listOf("$name: widget bilgisi yok")
         val found = ArrayList<String>()
@@ -351,10 +388,12 @@ class WidgetPhoneTest {
     /** Uygulamadan tasarla: ekran açılır, hazır görünüm seçilir, ana ekrana ekleme penceresi gelir. */
     @Test
     fun w8_tasarim_ekrani() {
+        needTimes()
         for (kind in WidgetUpdater.ALL) {
             Phone.home()
             openDesigner(kind.key)
             Phone.shot("tasarim_${kind.key}")
+            if (kind.key == "prayer") extraTimes()
         }
         Phone.find(descriptionStarts = "Zümrüt").click()
         SystemClock.sleep(800)

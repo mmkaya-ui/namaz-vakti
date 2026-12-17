@@ -32,6 +32,19 @@ import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
 
+/** Her adımda en çok bir piksel oynayarak -range..range arasını gidip gelen kayma. */
+object PixelDrift {
+    fun offset(step: Int, range: Int): Int {
+        if (range <= 0) return 0
+        val at = step.mod(4 * range)
+        return when {
+            at <= range -> at
+            at <= 3 * range -> 2 * range - at
+            else -> at - 4 * range
+        }
+    }
+}
+
 /** Kilidin üstünde açılan siyah zikir ekranı. AOD desteklemeyen telefonlar için seçenek. */
 class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEventListener {
 
@@ -60,12 +73,14 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
         }
     }
 
-    /** OLED ekranda iz kalmasın diye yazılar her dakika birkaç piksel kayar. */
-    private val shift = object : Runnable {
+    /** OLED ekranda iz kalmasın diye yazılar gözle fark edilmeyecek kadar yavaş gezinir. */
+    private var driftStep = Random.nextInt(DRIFT_STARTS)
+    private val drift = object : Runnable {
         override fun run() {
-            content.translationX = px(Random.nextInt(-6, 7).toFloat())
-            content.translationY = px(Random.nextInt(-10, 11).toFloat())
-            handler.postDelayed(this, 60_000L)
+            content.translationX = PixelDrift.offset(driftStep, ipx(6f)).toFloat()
+            content.translationY = PixelDrift.offset(driftStep, ipx(10f)).toFloat()
+            driftStep++
+            handler.postDelayed(this, DRIFT_MS)
         }
     }
 
@@ -107,7 +122,7 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
             return
         }
         handler.post(tick)
-        handler.postDelayed(shift, 60_000L)
+        handler.post(drift)
     }
 
     override fun onStop() {
@@ -256,6 +271,10 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
     companion object {
         private const val EXTRA_WAKE = "wake"
         private const val IDLE_LIMIT_MS = 10 * 60_000L
+        private const val DRIFT_MS = 3000L
+
+        /** Ekran her açılışta yolun başka bir yerinden başlar; kısa kullanımlarda da hep aynı pikseller yanmaz. */
+        private const val DRIFT_STARTS = 10_000
         private val ACCENT = Color.parseColor("#34D399")
         private val TRACK = Color.parseColor("#1F2A2E")
         private val BRIGHT = Color.parseColor("#F1F5F9")

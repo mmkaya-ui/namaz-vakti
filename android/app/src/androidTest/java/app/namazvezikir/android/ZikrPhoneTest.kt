@@ -1,6 +1,8 @@
 package app.namazvezikir.android
 
 import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Point
 import android.hardware.display.DisplayManager
@@ -19,6 +21,8 @@ import app.namazvezikir.android.Phone.shot
 import app.namazvezikir.android.Phone.step
 import app.namazvezikir.android.Phone.ui
 import app.namazvezikir.android.Phone.waitUntil
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -374,5 +378,56 @@ class ZikrPhoneTest {
         Phone.waitJs("location.hash === '#quran'")
         waitUntil("50. sayfa", detail = { Phone.stored("last_quran_page") }) { Phone.stored("last_quran_page") == "50" }
         shot("kuran_sayfasi")
+    }
+
+    @Test
+    fun h1_vakit_hatirlatmasi() {
+        Phone.resetApp()
+        Phone.tab("settings")
+        Phone.js(
+            "(function(){var s=document.getElementById('reminder-maghrib'); s.value='15';" +
+                "s.dispatchEvent(new Event('change',{bubbles:true})); s.scrollIntoView({block:'center'}); return true})()"
+        )
+        val saved = app.getSharedPreferences("prayer_reminders", Context.MODE_PRIVATE)
+        waitUntil("Ayarın telefona yazılması") { saved.getString("config", "").orEmpty().contains("\"maghrib\":15") }
+        waitUntil("Alarmın kurulması") { Phone.shell("dumpsys alarm").contains(PrayerReminderReceiver.ACTION_REMIND) }
+        SystemClock.sleep(600)
+        shot("hatirlatma_ayari")
+
+        // Uygulama arkada, ekran kapalı: iki dakika sonraki "akşam"ın bir dakika öncesi.
+        val data = app.getSharedPreferences("zikr_widget_data", Context.MODE_PRIVATE)
+        val real = data.getString("data", "").orEmpty()
+        val manager = app.getSystemService(NotificationManager::class.java)
+        fun reminder() = manager.activeNotifications.map { it.notification }.firstOrNull { it.category == Notification.CATEGORY_REMINDER }
+        try {
+            Phone.home()
+            val maghrib = System.currentTimeMillis() / 60_000L + 2
+            val days = (-1L..1L).joinToString(",") { d ->
+                listOf(-600L, -500L, -300L, -120L, 0L, 90L).joinToString(",", "[", "]") { "${maghrib + d * 1440 + it}" }
+            }
+            data.edit().putString("data", JSONObject(real).put("days", JSONArray("[$days]")).toString()).commit()
+            Phone.onMain { PrayerReminders.save(app, JSONObject("{\"minutes\":{\"maghrib\":1},\"vibrate\":true,\"sound\":\"ney\"}")) }
+            Phone.screenOff()
+            waitUntil("Hatırlatmanın çalması", 80_000) { reminder() != null }
+            val late = System.currentTimeMillis() - (maghrib - 1) * 60_000L
+            val shown = reminder()!!
+            note("hatirlatma_gecikmesi_ms", late)
+            assertEquals("Akşama 1 dakika kaldı", shown.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = manager.getNotificationChannel(shown.channelId)
+                assertTrue("Titreşim kapalı", channel.shouldVibrate())
+                val length = app.contentResolver.openAssetFileDescriptor(channel.sound, "r")!!.use { it.length }
+                assertTrue("Ses dosyası açılamadı: ${channel.sound}", length > 10_000)
+            }
+            Phone.wake()
+            ui.openNotification()
+            SystemClock.sleep(1500)
+            shot("hatirlatma_bildirimi")
+            ui.pressHome()
+        } finally {
+            data.edit().putString("data", real).commit()
+            PrayerReminders.save(app, JSONObject())
+            manager.cancelAll()
+        }
     }
 }

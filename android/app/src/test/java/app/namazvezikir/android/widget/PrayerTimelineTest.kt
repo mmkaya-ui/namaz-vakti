@@ -37,6 +37,36 @@ class PrayerTimelineTest {
     }
 
     @Test
+    fun `kusluk gun dogumundan 45 dakika sonra baslar`() {
+        val before = PrayerTimeline.at(table(2), clock(8, 10))!!
+        assertEquals(Prayer.SUNRISE, before.current)
+        assertEquals(Prayer.DUHA, before.next)
+        assertEquals(clock(8, 45), before.nextMs)
+        val after = PrayerTimeline.at(table(2), clock(8, 45))!!
+        assertEquals(Prayer.DUHA, after.current)
+        assertEquals(Prayer.DHUHR, after.next)
+    }
+
+    @Test
+    fun `istenmeyen vakte geri sayilmaz ama simdiki vakit dogru kalir`() {
+        val dawn = PrayerTimeline.at(table(2), clock(7, 0), setOf(Prayer.SUNRISE, Prayer.DUHA))!!
+        assertEquals(Prayer.FAJR, dawn.current)
+        assertEquals(Prayer.DHUHR, dawn.next)
+        val morning = PrayerTimeline.at(table(2), clock(9, 0), setOf(Prayer.SUNRISE, Prayer.DUHA))!!
+        assertEquals(Prayer.DUHA, morning.current)
+    }
+
+    @Test
+    fun `dar widget icinde olunan vakti kapsayan bolumu gosterir`() {
+        val all = Prayer.values().toList()
+        assertEquals(all, PrayerTimeline.window(all, Prayer.ASR, 7))
+        assertEquals(listOf(Prayer.FAJR, Prayer.SUNRISE, Prayer.DUHA, Prayer.DHUHR, Prayer.ASR), PrayerTimeline.window(all, Prayer.FAJR, 5))
+        assertEquals(listOf(Prayer.DUHA, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA), PrayerTimeline.window(all, Prayer.ISHA, 5))
+        val daily = all.filter { !it.extra }
+        assertEquals(listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR), PrayerTimeline.window(daily, Prayer.DUHA, 3))
+    }
+
+    @Test
     fun `tablo bittiyse bos doner`() {
         assertNull(PrayerTimeline.at(table(2), 5 * day))
         assertNull(PrayerTimeline.at(emptyList(), 0))

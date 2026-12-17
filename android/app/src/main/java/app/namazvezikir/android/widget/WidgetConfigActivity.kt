@@ -21,6 +21,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -164,6 +165,16 @@ class WidgetConfigActivity : Activity() {
             )
         )
         settings.addView(card("cfgAccent", hint("cfgAccentHint"), colors("cfgAccent", ACCENTS, { style.accent }) { change(style.copy(accent = it)) }))
+        if (kind.type == PrayerTimesWidget::class.java || kind.type == NextPrayerWidget::class.java) {
+            settings.addView(
+                card(
+                    "cfgTimes",
+                    toggle("cfgSunrise", { draft.showSunrise ?: sunriseByDefault() }) { draft.showSunrise = it },
+                    toggle("cfgDuha", { draft.showDuha }) { draft.showDuha = it },
+                    hint("cfgTimesHint")
+                )
+            )
+        }
         if (kind.type == AyahWidget::class.java) {
             settings.addView(
                 card(
@@ -200,6 +211,9 @@ class WidgetConfigActivity : Activity() {
             addView(panel, LinearLayout.LayoutParams(MATCH_PARENT, 0, 3f))
         }
     }
+
+    private fun sunriseByDefault() =
+        kind.type == NextPrayerWidget::class.java || PrayerTimesWidget.sunriseByDefault(size.first, size.second)
 
     private fun saveButton() = Button(this).apply {
         text = Txt.get(lang, if (isNew) "cfgAdd" else "cfgSave")
@@ -443,15 +457,17 @@ class WidgetConfigActivity : Activity() {
         setTextColor(INK)
         minHeight = dp(48)
         gravity = Gravity.CENTER_VERTICAL
-        isChecked = current()
-        setOnCheckedChangeListener { _, on ->
+        val changed = CompoundButton.OnCheckedChangeListener { _, on ->
             set(on)
             // En az bir metin açık kalmalı.
-            if (!draft.showArabic && !draft.showTranslit && !draft.showMeal) {
-                set(true)
-                isChecked = true
-            }
+            if (!draft.showArabic && !draft.showTranslit && !draft.showMeal) set(true)
             refresh()
+        }
+        // Düğme her zaman önizlemedekini söyler; kendiliğinden değişmesi seçim sayılmaz.
+        watchers.add {
+            setOnCheckedChangeListener(null)
+            isChecked = current()
+            setOnCheckedChangeListener(changed)
         }
     }
 

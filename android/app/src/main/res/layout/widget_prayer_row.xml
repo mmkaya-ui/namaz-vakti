@@ -33,5 +33,13 @@
             <TextView android:id="@+id/col_name_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"  />
             <TextView android:id="@+id/col_time_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" />
         </LinearLayout>
+        <LinearLayout android:id="@+id/col_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/col_name_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"  />
+            <TextView android:id="@+id/col_time_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/col_6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/col_name_6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"  />
+            <TextView android:id="@+id/col_time_6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

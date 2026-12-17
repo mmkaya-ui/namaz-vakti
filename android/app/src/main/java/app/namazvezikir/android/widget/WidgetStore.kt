@@ -2,6 +2,7 @@ package app.namazvezikir.android.widget
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.namazvezikir.android.Txt
 import app.namazvezikir.android.ZikrSessionStore
 import org.json.JSONArray
 import org.json.JSONObject
@@ -27,8 +28,10 @@ object WidgetStore {
         val since: String,
         private val surahs: JSONArray
     ) {
-        fun name(p: Prayer): String = names.optString(p.key, p.key)
-        fun until(p: Prayer): String = until.optString(p.key, name(p))
+        fun name(p: Prayer): String = if (p == Prayer.DUHA) duha.ifEmpty { Txt.get(lang, "duha") } else names.optString(p.key, p.key)
+        /** Yan yana sütunlarda. Almanca "Sonnenaufgang" oraya sığmaz, takvimlerdeki kısa adı yazılır. */
+        fun columnName(p: Prayer): String = if (p == Prayer.SUNRISE && lang == "de") "Sonne" else name(p)
+        fun until(p: Prayer): String = if (p == Prayer.DUHA) Txt.get(lang, "untilDuha") else until.optString(p.key, name(p))
         fun surah(number: Int): String = surahs.optString(number - 1, "").ifEmpty { "$number" }
 
         /** Bugünün altı vakti. Gün, öğle vaktinin yerel tarihine göre bulunur. */
@@ -162,6 +165,12 @@ class WidgetConfig private constructor(private val prefs: SharedPreferences, pri
     var showMeal: Boolean by flag("me")
     var interval: String by text("int", INTERVAL_DAILY)
 
+    /** Kullanıcı seçene kadar null: gün doğumunun yeri widget'a ve boyutuna göre değişir. */
+    var showSunrise: Boolean?
+        get() = if (prefs.contains(key("sun"))) prefs.getBoolean(key("sun"), true) else null
+        set(value) = prefs.edit().apply { if (value == null) remove(key("sun")) else putBoolean(key("sun"), value) }.apply()
+    var showDuha: Boolean by flag("duha", false)
+
     var verse: Verse?
         get() = prefs.getString(key("verse"), null)?.let { Verse.parse(it) }
         set(value) = prefs.edit().putString(key("verse"), value?.serialize()).apply()
@@ -178,8 +187,8 @@ class WidgetConfig private constructor(private val prefs: SharedPreferences, pri
             prefs.edit().putString(key(name), value).apply()
     }
 
-    private fun flag(name: String) = object : kotlin.properties.ReadWriteProperty<Any?, Boolean> {
-        override fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>) = prefs.getBoolean(key(name), true)
+    private fun flag(name: String, default: Boolean = true) = object : kotlin.properties.ReadWriteProperty<Any?, Boolean> {
+        override fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>) = prefs.getBoolean(key(name), default)
 
         override fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: Boolean) =
             prefs.edit().putBoolean(key(name), value).apply()

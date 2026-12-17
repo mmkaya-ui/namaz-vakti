@@ -60,11 +60,15 @@ object QuranStore {
         if (isReady(context, WidgetStore.lang(context))) return
         val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler ?: return
         if (scheduler.allPendingJobs.any { it.id == JOB_ID }) return
-        scheduler.schedule(
-            JobInfo.Builder(JOB_ID, ComponentName(context, QuranDownloadJob::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .build()
-        )
+        try {
+            scheduler.schedule(
+                JobInfo.Builder(JOB_ID, ComponentName(context, QuranDownloadJob::class.java))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .build()
+            )
+        } catch (_: RuntimeException) {
+            // İş kurulamazsa widget yine çizilir; sonraki çizimde yeniden denenir.
+        }
     }
 
     /** Rastgele bir ayet; accept onu kabul edene kadar en çok 120 kez dener. */

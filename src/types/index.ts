@@ -10,6 +10,18 @@ export type PrayerKey = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha
 
 export type TimeOffsets = Record<PrayerKey, number>;
 
+/** Hatırlatma kurulabilen vakitler: altı vakit ve kuşluk. */
+export type ReminderKey = PrayerKey | 'duha';
+
+export type ReminderSound = 'ney' | 'kanun' | 'water' | 'chime' | 'system' | 'none';
+
+export interface ReminderSettings {
+  /** Yalnızca açık olan vakitler; değer kaç dakika önce (0: vakit girince). */
+  minutes: Partial<Record<ReminderKey, number>>;
+  vibrate: boolean;
+  sound: ReminderSound;
+}
+
 export interface AppSettings {
   methodId: CalcMethodId;
   asrMethod: AsrMethod;
@@ -29,6 +41,9 @@ export interface AppSettings {
   floatingVolumeKeys: boolean;
   /** Ekran kapalıyken: her zaman açık ekran, siyah ekran veya yalnızca kilit ekranı. */
   zikrScreenMode: 'aod' | 'black' | 'lock';
+  /** Tesbihat sayfasına geçince günün vaktine uyan liste açılır. */
+  autoZikrMode: boolean;
+  reminders: ReminderSettings;
 }
 
 export interface Coords {

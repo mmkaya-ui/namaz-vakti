@@ -165,7 +165,7 @@ object Phone {
     /** Uygulamayı boş veya verilen kayıtla yeniden başlatır. Değerler JSON metnidir. */
     fun resetApp(vararg stored: Pair<String, String>) {
         openApp()
-        val values = listOf("appLang" to "\"tr\"", "coords" to "{\"lat\":41.0082,\"lng\":28.9784}", "locName" to "\"İstanbul\"") + stored
+        val values = listOf("appLang" to "\"tr\"", "coords" to "{\"lat\":41.0082,\"lng\":28.9784}", "locName" to "\"İstanbul\"", "appSettings" to "{\"autoZikrMode\":false}") + stored
         val sets = values.joinToString("") { (k, v) -> "localStorage.setItem(${quote(k)}, ${quote(v)});" }
         js("localStorage.clear(); $sets window.__old = true; history.replaceState(null, '', '/'); location.reload(); 1")
         waitJs("!window.__old && document.querySelectorAll('nav button').length === 4", 60_000)

@@ -1,4 +1,4 @@
-import type { AppSettings, Coords, Lang, ThemeMode } from '@/types';
+import type { AppSettings, Coords, Lang, ReminderKey, ReminderSettings, ReminderSound, ThemeMode } from '@/types';
 
 export const STORAGE_KEYS = {
   LANG: 'appLang',
@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   SETTINGS: 'appSettings',
   CUSTOM_ZIKRS: 'customZikrs',
   LAST_ZIKR_MODE: 'lastZikrMode',
+  ZIKR_SLOT: 'zikrSlot',
   LAST_QURAN_PAGE: 'last_quran_page',
   LAST_PICKED_QURAN_PAGE: 'last_picked_quran_page',
   LAST_PICKED_ASR_PAGE: 'last_picked_asr_page',
@@ -41,7 +42,9 @@ export const DEFAULTS: {
     floatingTextOpacity: 1,
     floatingShape: 'halka',
     floatingVolumeKeys: true,
-    zikrScreenMode: 'aod'
+    zikrScreenMode: 'aod',
+    autoZikrMode: true,
+    reminders: { minutes: {}, vibrate: true, sound: 'ney' }
   }
 };
 
@@ -89,9 +92,27 @@ export function normalizeStoredTheme(raw: unknown): ThemeMode {
   return 'auto';
 }
 
+const REMINDER_KEYS: ReminderKey[] = ['fajr', 'sunrise', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const REMINDER_SOUNDS: ReminderSound[] = ['ney', 'kanun', 'water', 'chime', 'system', 'none'];
+
+function normalizeReminders(raw: Partial<ReminderSettings> | undefined): ReminderSettings {
+  const minutes: ReminderSettings['minutes'] = {};
+  for (const key of REMINDER_KEYS) {
+    const value = raw?.minutes?.[key];
+    if (typeof value === 'number' && value >= 0 && value <= 180) minutes[key] = Math.round(value);
+  }
+  return {
+    minutes,
+    vibrate: raw?.vibrate !== false,
+    sound: REMINDER_SOUNDS.includes(raw?.sound as ReminderSound) ? (raw?.sound as ReminderSound) : 'ney'
+  };
+}
+
 export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSettings {
   const base = DEFAULTS.SETTINGS;
-  if (!raw || typeof raw !== 'object') return { ...base, offsets: { ...base.offsets } };
+  if (!raw || typeof raw !== 'object') {
+    return { ...base, offsets: { ...base.offsets }, reminders: normalizeReminders(undefined) };
+  }
   const methodId = [13, 3, 2, 5, 4, 1].includes(Number(raw.methodId))
     ? (Number(raw.methodId) as AppSettings['methodId'])
     : base.methodId;
@@ -110,6 +131,8 @@ export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSe
     fontSize: typeof raw.fontSize === 'number' ? Math.min(2.0, Math.max(0.8, raw.fontSize)) : base.fontSize,
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : base.soundEnabled,
     vibrationEnabled: typeof raw.vibrationEnabled === 'boolean' ? raw.vibrationEnabled : base.vibrationEnabled,
+    autoZikrMode: raw.autoZikrMode !== false,
+    reminders: normalizeReminders(raw.reminders),
     wakeLockEnabled: typeof raw.wakeLockEnabled === 'boolean' ? raw.wakeLockEnabled : base.wakeLockEnabled,
     volumeButtonZikr:
       typeof raw.volumeButtonZikr === 'boolean' ? raw.volumeButtonZikr : base.volumeButtonZikr,

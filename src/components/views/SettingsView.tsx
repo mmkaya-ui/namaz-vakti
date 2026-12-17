@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Bell,
   ChevronRight,
+  Clock,
   Download,
   Edit,
   Globe,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 import { HelpModal } from '@/components/HelpModal';
 import { AndroidZikrSettings } from '@/components/settings/AndroidZikrSettings';
+import { PrayerReminderSettings } from '@/components/settings/PrayerReminderSettings';
 import { useApp } from '@/context/AppContext';
 import { useAndroidAppUpdate } from '@/hooks/useAndroidAppUpdate';
 import { usePwaUpdateState } from '@/hooks/usePwaUpdate';
@@ -410,6 +412,35 @@ export const SettingsView = memo(function SettingsView() {
         </div>
       </div>
 
+      {/* Tesbihat list by time of day */}
+      <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 flex justify-between items-center gap-3">
+        <div>
+          <h3 className="font-semibold text-slate-700 dark:text-slate-300 flex items-center text-xs" style={fs(0.75)}>
+            <Clock size={14} className="mr-1.5 text-emerald-500 shrink-0" />
+            {t('autoZikr')}
+          </h3>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5" style={fs(0.65)}>
+            {t('autoZikrDesc')}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.autoZikrMode}
+          aria-label={t('autoZikr')}
+          onClick={() => updateSetting('autoZikrMode', !settings.autoZikrMode)}
+          className={`w-8 h-4 rounded-full p-0.5 shrink-0 transition-colors ${
+            settings.autoZikrMode ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
+          }`}
+        >
+          <div
+            className={`w-3 h-3 bg-white rounded-full shadow transition-transform ${
+              settings.autoZikrMode ? 'translate-x-4' : 'translate-x-0'
+            }`}
+          />
+        </button>
+      </div>
+
       {/* Wake Lock */}
       <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 flex justify-between items-center">
         <h3 className="font-semibold text-slate-700 dark:text-slate-300 flex items-center text-xs" style={fs(0.75)}>
@@ -671,6 +702,8 @@ export const SettingsView = memo(function SettingsView() {
           </p>
         )}
       </div>
+
+      {nativeAndroid && <PrayerReminderSettings />}
 
       {nativeAndroid && <AndroidZikrSettings />}
 

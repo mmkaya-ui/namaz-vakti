@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import type { ReminderSettings } from '@/types';
 
 export const ANDROID_APK_DOWNLOAD_URL = '/downloads/namaz-ve-zikir.apk';
 export const APK_VERSION_CHECK_URL = 'https://namazvezikir.app/downloads/version.json';
@@ -160,6 +161,9 @@ interface ZikrNativePluginInterface {
   getDeviceStatus(): Promise<DeviceStatus>;
   openLiveUpdateSettings(): Promise<void>;
   setWidgetData(options: NativeWidgetData): Promise<void>;
+  setReminders(options: ReminderSettings): Promise<void>;
+  testReminder(): Promise<void>;
+  requestNotifications(): Promise<{ granted: boolean }>;
   /** Tasarım ekranı: type ile yeni widget, id ile ana ekrandaki widget. */
   designWidget(options: { type: WidgetType } | { id: number }): Promise<void>;
   listWidgets(): Promise<{ widgets: PlacedWidget[] }>;
@@ -304,6 +308,15 @@ export const openLiveUpdateSettings = () => quietly(() => ZikrNative.openLiveUpd
 
 export const setWidgetData = (data: NativeWidgetData) =>
   quietly(() => ZikrNative.setWidgetData(data));
+
+export const setReminders = (reminders: ReminderSettings) => quietly(() => ZikrNative.setReminders(reminders));
+
+export const testReminder = () => quietly(() => ZikrNative.testReminder());
+
+/** İzin verilmemişse sorar; bildirimler açıksa true döner. */
+export async function requestNotificationPermission(): Promise<boolean> {
+  return (await quietly(() => ZikrNative.requestNotifications()))?.granted ?? false;
+}
 
 export const designNewWidget = (type: WidgetType) => quietly(() => ZikrNative.designWidget({ type }));
 

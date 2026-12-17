@@ -227,26 +227,29 @@ class PrayerTimesWidget : BaseWidget() {
         val now = System.currentTimeMillis()
         val data = WidgetStore.data(context)
         val today = data?.today(now)
-        val state = data?.let { PrayerTimeline.at(it.days, now) }
+        val state = data?.let { PrayerTimeline.at(it.days, now, skipped(frame.config)) }
         if (data == null || today == null || state == null) return emptyPrayer(frame)
+        val sunrise = frame.config.showSunrise ?: sunriseByDefault(frame.width, frame.height)
+        val shown = Prayer.values().filter { !it.extra || (it == Prayer.SUNRISE && sunrise) || (it == Prayer.DUHA && frame.config.showDuha) }
         val v = when {
-            frame.width < 250 && frame.height < 130 -> row(frame, data, today, state, nowAndNext(state))
-            frame.width < 250 -> list(frame, data, today, state)
-            frame.height < 130 -> row(frame, data, today, state, DAILY)
-            frame.height >= 260 && frame.width < frame.height * 1.4f -> list(frame, data, today, state)
-            frame.width < 330 && frame.height >= 200 -> list(frame, data, today, state)
-            else -> card(frame, data, today, state, now)
+            asList(frame.width, frame.height) -> list(frame, data, today, state, shown)
+            frame.height < 130 -> row(frame, data, today, state, if (frame.width < 250) nowAndNext(state, shown) else shown)
+            else -> card(frame, data, today, state, shown, now)
         }
         v.setOnClickPendingIntent(R.id.widget_root, openApp(context, 31, "times"))
         return v
     }
 
     /** Beş vaktin sığmadığı boyutta yalnızca içinde olunan ve sıradaki vakit. */
-    private fun nowAndNext(state: PrayerNow): List<Prayer> {
-        val at = DAILY.indexOf(state.current)
-        val next = if (state.next == Prayer.SUNRISE) Prayer.DHUHR else state.next
-        return if (at < 0) listOf(next, DAILY[(DAILY.indexOf(next) + 1) % DAILY.size]) else listOf(state.current, next)
+    private fun nowAndNext(state: PrayerNow, shown: List<Prayer>): List<Prayer> {
+        val next = shown.firstOrNull { it >= state.next } ?: shown.first()
+        val now = active(state, shown) ?: return listOf(next, shown[(shown.indexOf(next) + 1) % shown.size])
+        return listOf(now, next)
     }
+
+    /** Vurgulanacak vakit. Kuşluk gösterilmiyorsa gün doğumu öğleye kadar vurgulu kalır. */
+    private fun active(state: PrayerNow, shown: List<Prayer>): Prayer? =
+        (if (state.current == Prayer.DUHA && Prayer.DUHA !in shown) Prayer.SUNRISE else state.current).takeIf { it in shown }
 
     private fun row(f: WidgetFrame, data: WidgetStore.Data, today: LongArray, state: PrayerNow, shown: List<Prayer>): RemoteViews {
         val v = f.views(R.layout.widget_prayer_row)
@@ -257,7 +260,7 @@ class PrayerTimesWidget : BaseWidget() {
         return v
     }
 
-    private fun card(f: WidgetFrame, data: WidgetStore.Data, today: LongArray, state: PrayerNow, now: Long): RemoteViews {
+    private fun card(f: WidgetFrame, data: WidgetStore.Data, today: LongArray, state: PrayerNow, shown: List<Prayer>, now: Long): RemoteViews {
         val v = f.views(R.layout.widget_prayer_card)
         val t = f.style
         val inner = f.draw.px(f.width - 32f)
@@ -265,7 +268,7 @@ class PrayerTimesWidget : BaseWidget() {
         f.text(v, R.id.widget_title, data.location, t.fg, f.draw.fitLine(data.location, inner * 0.38f, f.draw.sp(15f * grow), f.draw.px(11f), true))
         val date = SimpleDateFormat("d MMMM EEEE", Locale(data.lang)).format(Date(now))
         f.text(v, R.id.widget_date, date, t.muted, f.draw.fitLine(date, inner * 0.6f, f.draw.sp(14f * grow), f.draw.px(10f), false))
-        columns(v, f, data, today, state, DAILY, f.width - 32, f.height - 42 - (50 * grow).toInt())
+        columns(v, f, data, today, state, shown, f.width - 32, f.height - 42 - (50 * grow).toInt())
         val timerPx = f.draw.sp(24f * grow).coerceAtMost(f.draw.px(28f * grow)) * f.draw.up
         f.countdown(v, state.nextMs, t.accentText, timerPx)
         val label = data.until(state.next)
@@ -279,64 +282,93 @@ class PrayerTimesWidget : BaseWidget() {
         data: WidgetStore.Data,
         today: LongArray,
         state: PrayerNow,
-        shown: List<Prayer>,
+        wanted: List<Prayer>,
         widthDp: Int,
         heightDp: Int
     ) {
         val t = f.style
+        // Yedi vakit dar widget'a okunur boyutta sığmaz; o zaman içinde olunandan başlayan kadarı gösterilir.
+        val shown = PrayerTimeline.window(wanted, state.current, maxOf(widthDp / COLUMN_DP, minOf(wanted.size, 5)))
+        val active = active(state, shown)
         val colPx = f.draw.px(widthDp.toFloat() / shown.size - 8f)
         val timePx = f.draw.fitLine("00:00", colPx, f.draw.px(heightDp * 0.4f), f.draw.px(9f), true)
         val base = timePx / f.draw.up
         val nameMax = minOf(maxOf(f.draw.sp(15f), base * 0.65f), base * 0.85f, f.draw.px(heightDp * 0.3f))
-        val namePx = f.draw.fitLines(shown.map { data.name(it) }, colPx, nameMax, f.draw.px(9f), false)
+        val namePx = f.draw.fitLines(shown.map { data.columnName(it) }, colPx, nameMax, f.draw.px(9f), false)
         val gap = f.draw.px(if (heightDp < 50) 1f else (heightDp * 0.04f).coerceIn(4f, 10f)).toInt()
         for (i in COLS.indices) {
             val prayer = shown.getOrNull(i)
             v.setViewVisibility(COLS[i], if (prayer == null) View.GONE else View.VISIBLE)
             if (prayer == null) continue
-            val on = state.current == prayer
-            f.highlight(v, COLS[i], on)
-            f.text(v, COL_NAMES[i], data.name(prayer), if (on) t.onAccent else t.fg, namePx)
-            f.text(v, COL_TIMES[i], time(today[prayer.ordinal]), if (on) t.onAccent else t.fg, timePx)
+            val color = if (active == prayer) t.onAccent else if (prayer.extra) t.muted else t.fg
+            f.highlight(v, COLS[i], active == prayer)
+            f.text(v, COL_NAMES[i], data.columnName(prayer), color, namePx)
+            f.text(v, COL_TIMES[i], prayer.at(today)?.let { time(it) }.orEmpty(), color, timePx)
             v.setViewPadding(COL_TIMES[i], 0, gap, 0, 0)
         }
     }
 
-    private fun list(f: WidgetFrame, data: WidgetStore.Data, today: LongArray, state: PrayerNow): RemoteViews {
+    private fun list(f: WidgetFrame, data: WidgetStore.Data, today: LongArray, state: PrayerNow, wanted: List<Prayer>): RemoteViews {
         val v = f.views(R.layout.widget_prayer_list)
         val t = f.style
-        val withSun = f.height >= 220
         val withTitle = f.height >= 220
         v.setViewVisibility(R.id.widget_title, if (withTitle) View.VISIBLE else View.GONE)
         val widthPx = f.draw.px(f.width - 36f)
         val titleDp = (f.height * 0.05f).coerceIn(15f, 32f)
         val titlePx = f.draw.fitLine(data.location, widthPx, minOf(f.draw.sp(titleDp), f.draw.px(titleDp * 1.2f)), f.draw.px(11f), true)
         f.text(v, R.id.widget_title, data.location, t.fg, titlePx)
-        val rows = if (withSun) 6 else 5
-        val rowDp = (f.height - 16f - if (withTitle) titleDp * 1.4f + 10f else 0f) / rows
-        val names = Prayer.values().filter { withSun || it != Prayer.SUNRISE }.map { "${data.name(it)}   00:00" }
+        val room = f.height - 16f - if (withTitle) titleDp * 1.4f + 10f else 0f
+        val shown = PrayerTimeline.window(wanted, state.current, maxOf((room / ROW_DP).toInt(), 5))
+        val active = active(state, shown)
+        val rowDp = room / shown.size
+        val names = shown.map { "${data.name(it)}   00:00" }
         val maxPx = minOf(f.draw.px(rowDp * 0.55f), maxOf(f.draw.sp(20f), f.draw.px(rowDp * 0.42f)))
         val px = f.draw.fitLines(names, widthPx, maxPx, f.draw.px(9f), true)
-        Prayer.values().forEachIndexed { i, prayer ->
-            val sun = prayer == Prayer.SUNRISE
-            v.setViewVisibility(ROWS[i], if (sun && !withSun) View.GONE else View.VISIBLE)
-            val on = !sun && state.current == prayer
-            val color = if (on) t.onAccent else if (sun) t.muted else t.fg
-            f.highlight(v, ROWS[i], on)
+        for (i in ROWS.indices) {
+            val prayer = shown.getOrNull(i)
+            v.setViewVisibility(ROWS[i], if (prayer == null) View.GONE else View.VISIBLE)
+            if (prayer == null) continue
+            val color = if (active == prayer) t.onAccent else if (prayer.extra) t.muted else t.fg
+            f.highlight(v, ROWS[i], active == prayer)
             f.text(v, ROW_NAMES[i], data.name(prayer), color, px)
-            f.text(v, ROW_TIMES[i], time(today[i]), color, px)
+            f.text(v, ROW_TIMES[i], prayer.at(today)?.let { time(it) }.orEmpty(), color, px)
         }
         return v
     }
 
     companion object {
-        private val DAILY = listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA)
-        private val COLS = intArrayOf(R.id.col_0, R.id.col_1, R.id.col_2, R.id.col_3, R.id.col_4)
-        private val COL_NAMES = intArrayOf(R.id.col_name_0, R.id.col_name_1, R.id.col_name_2, R.id.col_name_3, R.id.col_name_4)
-        private val COL_TIMES = intArrayOf(R.id.col_time_0, R.id.col_time_1, R.id.col_time_2, R.id.col_time_3, R.id.col_time_4)
-        private val ROWS = intArrayOf(R.id.row_0, R.id.row_1, R.id.row_2, R.id.row_3, R.id.row_4, R.id.row_5)
-        private val ROW_NAMES = intArrayOf(R.id.row_name_0, R.id.row_name_1, R.id.row_name_2, R.id.row_name_3, R.id.row_name_4, R.id.row_name_5)
-        private val ROW_TIMES = intArrayOf(R.id.row_time_0, R.id.row_time_1, R.id.row_time_2, R.id.row_time_3, R.id.row_time_4, R.id.row_time_5)
+        /** Vaktin saatiyle birlikte okunduğu en dar sütun ve en kısa satır. */
+        private const val COLUMN_DP = 40
+        private const val ROW_DP = 20f
+        private val COLS = intArrayOf(R.id.col_0, R.id.col_1, R.id.col_2, R.id.col_3, R.id.col_4, R.id.col_5, R.id.col_6)
+        private val COL_NAMES = intArrayOf(
+            R.id.col_name_0, R.id.col_name_1, R.id.col_name_2, R.id.col_name_3, R.id.col_name_4, R.id.col_name_5, R.id.col_name_6
+        )
+        private val COL_TIMES = intArrayOf(
+            R.id.col_time_0, R.id.col_time_1, R.id.col_time_2, R.id.col_time_3, R.id.col_time_4, R.id.col_time_5, R.id.col_time_6
+        )
+        private val ROWS = intArrayOf(R.id.row_0, R.id.row_1, R.id.row_2, R.id.row_3, R.id.row_4, R.id.row_5, R.id.row_6)
+        private val ROW_NAMES = intArrayOf(
+            R.id.row_name_0, R.id.row_name_1, R.id.row_name_2, R.id.row_name_3, R.id.row_name_4, R.id.row_name_5, R.id.row_name_6
+        )
+        private val ROW_TIMES = intArrayOf(
+            R.id.row_time_0, R.id.row_time_1, R.id.row_time_2, R.id.row_time_3, R.id.row_time_4, R.id.row_time_5, R.id.row_time_6
+        )
+
+        private fun asList(width: Int, height: Int): Boolean = when {
+            width < 250 -> height >= 130
+            height < 200 -> false
+            else -> width < 330 || (height >= 260 && width < height * 1.4f)
+        }
+
+        /** Kullanıcı seçim yapmadıysa gün doğumu yalnızca büyük listede görünür. */
+        fun sunriseByDefault(width: Int, height: Int): Boolean = asList(width, height) && height >= 220
+
+        /** Geri sayımın durmayacağı vakitler: kullanıcının istemedikleri. */
+        fun skipped(config: WidgetConfig): Set<Prayer> = setOfNotNull(
+            Prayer.SUNRISE.takeIf { config.showSunrise == false },
+            Prayer.DUHA.takeIf { !config.showDuha }
+        )
 
         fun emptyPrayer(f: WidgetFrame): RemoteViews = f.views(R.layout.widget_message).apply {
             f.text(this, R.id.widget_message, Txt.get(f.lang, "openApp"), f.style.fg, f.draw.sp(14f))
@@ -351,7 +383,7 @@ class NextPrayerWidget : BaseWidget() {
     override fun render(frame: WidgetFrame): RemoteViews {
         val now = System.currentTimeMillis()
         val data = WidgetStore.data(frame.context)
-        val state = data?.let { PrayerTimeline.at(it.days, now) }
+        val state = data?.let { PrayerTimeline.at(it.days, now, PrayerTimesWidget.skipped(frame.config)) }
         if (data == null || state == null) return PrayerTimesWidget.emptyPrayer(frame)
         val v = when {
             frame.width >= 250 && frame.height >= 100 && frame.height < frame.width * 0.82f -> wide(frame, data, state, now)
@@ -363,13 +395,6 @@ class NextPrayerWidget : BaseWidget() {
         return v
     }
 
-    /** Güneş doğduktan sonraki 45 dakika kerahat vaktidir; kuşluk ondan sonra başlar. */
-    private fun isDuha(state: PrayerNow, now: Long) =
-        state.current == Prayer.SUNRISE && now >= state.sinceMs + SUNRISE_MS
-
-    private fun currentName(data: WidgetStore.Data, state: PrayerNow, now: Long) =
-        if (isDuha(state, now)) data.duha else data.name(state.current)
-
     private fun wide(f: WidgetFrame, data: WidgetStore.Data, state: PrayerNow, now: Long): RemoteViews {
         val v = f.views(R.layout.widget_next_wide)
         val t = f.style
@@ -377,11 +402,10 @@ class NextPrayerWidget : BaseWidget() {
         // Yüksek widget'ta yazılar da büyür.
         val grow = (f.height / 130f).coerceIn(1f, 4f)
         val small = f.draw.sp(14f * f.grow(260, 130)).coerceAtMost(f.draw.px(f.height * 0.12f))
-        val name = currentName(data, state, now)
+        val name = data.name(state.current)
         f.text(v, R.id.next_now_label, Txt.get(f.lang, "now"), t.muted, small * f.draw.up)
         f.text(v, R.id.next_now_name, name, t.fg, f.draw.fitLine(name, inner * 0.42f, minOf(f.draw.sp(26f * grow), f.draw.px(f.height * 0.22f)), f.draw.px(13f), true))
-        val sinceMs = if (isDuha(state, now)) state.sinceMs + SUNRISE_MS else state.sinceMs
-        val since = "${data.since} ${time(sinceMs)}".trim()
+        val since = "${data.since} ${time(state.sinceMs)}".trim()
         f.text(v, R.id.next_since, since, t.muted, f.draw.fitLine(since, inner * 0.42f, small, f.draw.px(10f), false))
         val next = "${data.name(state.next)} ${time(state.nextMs)}"
         f.text(v, R.id.next_name, next, t.muted, f.draw.fitLine(next, inner * 0.52f, small, f.draw.px(10f), false))
@@ -414,7 +438,7 @@ class NextPrayerWidget : BaseWidget() {
         val inner = f.draw.px(f.width - 32f)
         val grow = f.grow(160, 160)
         val small = f.draw.sp(14f * grow).coerceAtMost(f.draw.px(f.height * 0.1f))
-        val name = currentName(data, state, now)
+        val name = data.name(state.current)
         f.text(v, R.id.next_now_label, Txt.get(f.lang, "now"), t.muted, small * f.draw.up)
         f.text(v, R.id.next_now_name, name, t.fg, f.draw.fitLine(name, inner, minOf(f.draw.sp(22f * grow), f.draw.px(f.height * 0.15f)), f.draw.px(12f), true))
         v.setImageViewBitmap(R.id.next_bar, f.draw.bar(inner.toInt(), f.draw.px(6f).toInt(), state.fraction(now), t.accentText, t.track))
@@ -439,10 +463,6 @@ class NextPrayerWidget : BaseWidget() {
             f.draw.fitLine(countdownSample(state.nextMs - now), inner * 0.96f, minOf(f.draw.sp(32f * grow), f.draw.px(f.height * 0.4f)), f.draw.px(13f), true)
         )
         return v
-    }
-
-    companion object {
-        private const val SUNRISE_MS = 45 * 60_000L
     }
 }
 
@@ -672,11 +692,14 @@ class AyahWidget : BaseWidget() {
         return when (interval) {
             WidgetConfig.INTERVAL_HOURLY -> SimpleDateFormat("yyyy-MM-dd HH", Locale.US).format(Date(now))
             WidgetConfig.INTERVAL_PRAYER ->
-                WidgetStore.data(context)?.let { PrayerTimeline.at(it.days, now) }?.sinceMs?.toString()
+                WidgetStore.data(context)?.let { lastPrayer(it.days, now) }?.toString()
                     ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
             else -> SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
         }
     }
+
+    /** Ayet altı vakitte değişir; kuşluk girince ayrıca değişmez. */
+    private fun lastPrayer(days: List<LongArray>, now: Long): Long? = days.flatMap { it.asList() }.filter { it <= now }.maxOrNull()
 
     companion object {
         private const val ACTION_REFRESH = "app.namazvezikir.android.WIDGET_REFRESH_AYAH"

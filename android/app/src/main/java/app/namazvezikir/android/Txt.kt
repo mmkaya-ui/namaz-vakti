@@ -95,6 +95,27 @@ object Txt {
         "cfgArabic" to Triple("Arapça", "Arabic", "Arabisch"),
         "cfgTranslit" to Triple("Okunuş", "Transliteration", "Umschrift"),
         "cfgMeal" to Triple("Meal", "Translation", "Übersetzung"),
+        "duha" to Triple("Kuşluk", "Duha", "Duha"),
+        "untilDuha" to Triple("Kuşluğa kalan", "Until Duha", "Bis Duha"),
+        "cfgTimes" to Triple("Ek vakitler", "Extra times", "Weitere Zeiten"),
+        "cfgSunrise" to Triple("Gün doğumu", "Sunrise", "Sonnenaufgang"),
+        "cfgDuha" to Triple("Kuşluk (Duha)", "Duha", "Duha"),
+        "cfgTimesHint" to Triple(
+            "Kuşluk, gün doğumundan 45 dakika sonra, kerahat çıkınca başlar.",
+            "Duha starts 45 minutes after sunrise, when the disliked time ends.",
+            "Duha beginnt 45 Minuten nach Sonnenaufgang, nach der verpönten Zeit."
+        ),
+        "remindChannel" to Triple("Namaz vakti hatırlatması", "Prayer time reminder", "Gebetszeit-Erinnerung"),
+        "remindChannelDesc" to Triple(
+            "Seçtiğin vakitlerden önce haber verir",
+            "Notifies you before the prayer times you choose",
+            "Erinnert vor den gewählten Gebetszeiten"
+        ),
+        "remindSoon" to Triple("{to} {n} dakika kaldı", "{name} in {n} minutes", "{name} in {n} Minuten"),
+        "remindNow" to Triple("{name} vakti girdi", "{name} time has begun", "{name} hat begonnen"),
+        "remindSunrise" to Triple("Güneş doğdu", "The sun has risen", "Die Sonne ist aufgegangen"),
+        "remindTest" to Triple("Hatırlatma denemesi", "Reminder test", "Test-Erinnerung"),
+        "remindTestText" to Triple("Vakit hatırlatman böyle görünecek", "Your reminder will look like this", "So sieht deine Erinnerung aus"),
         "cfgInterval" to Triple("Ne sıklıkta değişsin", "How often to change", "Wie oft wechseln"),
         "cfgDaily" to Triple("Günde bir", "Once a day", "Einmal täglich"),
         "cfgPrayer" to Triple("Her vakit", "Every prayer time", "Zu jeder Gebetszeit"),

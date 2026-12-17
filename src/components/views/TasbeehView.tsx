@@ -11,6 +11,7 @@ import { useNativeZikrSession } from '@/hooks/useNativeZikrSession';
 import { AudioService, triggerVibrate } from '@/services/audio';
 import {
   addVolumeTapListener,
+  getSession,
   isNativeAndroid,
   setVolumeCaptureActive,
   type NativeSessionInput,
@@ -27,10 +28,14 @@ import {
   timerKey
 } from '@/services/zikrList';
 import { FREE_MODE, registerSessionStarter } from '@/services/zikrSession';
+import { zikrSlot } from '@/services/zikrTime';
 import type { AppSettings, CustomZikr, ZikrItem, ZikrMode } from '@/types';
 import { formatMmSs, getLocalDateKey } from '@/utils/date';
 
 const MODES: ZikrMode[] = ['morning', 'ikindi', 'night', 'ek', 'personal'];
+
+/** Uygulama bu kadar arkada kaldıysa dönüşte liste yeniden vakte göre seçilir. */
+const AWAY_MS = 15 * 60_000;
 
 function provideTapFeedback(
   isFinish: boolean,
@@ -874,15 +879,52 @@ export const TasbeehView = memo(function TasbeehView({
   /** Ödevler widget'ından gelindiyse açılacak liste */
   target?: { mode: ZikrMode } | null;
 }) {
-  const { localDateKey } = useApp();
+  const { localDateKey, prayerTimes, settings } = useApp();
+  const { autoZikrMode } = settings;
   const [mode, setMode] = useState<ZikrMode>(() => {
     const saved = StorageService.get<string>(STORAGE_KEYS.LAST_ZIKR_MODE, 'morning');
     return MODES.includes(saved as ZikrMode) ? (saved as ZikrMode) : 'morning';
   });
 
+  const timesRef = useRef(prayerTimes);
+  timesRef.current = prayerTimes;
+
+  /** Listeyi açar ve bu vakit için seçim yapıldığını yazar; uygulama yeniden açılınca da aynı liste gelir. */
+  const openList = useCallback((next: ZikrMode, slotKey: string) => {
+    StorageService.set(STORAGE_KEYS.ZIKR_SLOT, slotKey);
+    StorageService.set(STORAGE_KEYS.LAST_ZIKR_MODE, next);
+    setMode(next);
+  }, []);
+
   useEffect(() => {
-    if (target) setMode(target.mode);
-  }, [target]);
+    if (!target) return;
+    openList(target.mode, zikrSlot(timesRef.current, new Date()).key);
+  }, [target, openList]);
+
+  // Sayfaya geçince vaktin listesi açılır. Aynı vakitte kullanıcının seçtiği listeye dokunulmaz;
+  // kilit ekranında veya yüzen sayaçta süren bir zikir varsa onun listesi kalır.
+  useEffect(() => {
+    if (!isActive || !autoZikrMode) return;
+    let alive = true;
+    const openForTime = async () => {
+      const slot = zikrSlot(timesRef.current, new Date());
+      if (StorageService.get<string>(STORAGE_KEYS.ZIKR_SLOT, '') === slot.key) return;
+      if (isNativeAndroid() && (await getSession())?.running) return;
+      if (!alive) return;
+      openList(slot.mode, slot.key);
+    };
+    void openForTime();
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) void openForTime();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [isActive, autoZikrMode, openList]);
 
   return (
     <TasbeehContent
