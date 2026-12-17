@@ -388,6 +388,15 @@ class ZikrNativePlugin : Plugin() {
         call.resolve()
     }
 
+    /** Uygulamada Tesbihat sayfasına girildi: kapatılmış siyah ekran yeniden görünebilir. */
+    @PluginMethod
+    fun zikrPageOpened(call: PluginCall) {
+        if (ZikrSessionService.isRunning) {
+            ZikrSessionStore.load(context)?.takeIf { !it.finished }?.let { BlackScreen.enter(context, it) }
+        }
+        call.resolve()
+    }
+
     @PluginMethod
     fun openZikrScreen(call: PluginCall) {
         if (ZikrSessionStore.load(context) == null) {
@@ -439,6 +448,10 @@ class ZikrNativePlugin : Plugin() {
 
     private fun saveSettings(o: JSONObject?) {
         if (o == null) return
+        // Siyah ekran yeni seçildiyse hemen denenebilsin.
+        if (o.optString("screenMode") == ZikrSettings.SCREEN_BLACK && ZikrSettings.load(context).screenMode != ZikrSettings.SCREEN_BLACK) {
+            ZikrSessionStore.load(context)?.let { BlackScreen.enter(context, it) }
+        }
         val edit = ZikrSettings.prefs(context).edit()
         fun text(key: String, pref: String) {
             if (o.has(key)) edit.putString(pref, o.optString(key))

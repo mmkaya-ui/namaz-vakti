@@ -21,6 +21,7 @@ import app.namazvezikir.android.Phone.shot
 import app.namazvezikir.android.Phone.step
 import app.namazvezikir.android.Phone.ui
 import app.namazvezikir.android.Phone.waitUntil
+import java.util.regex.Pattern
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -316,6 +317,97 @@ class ZikrPhoneTest {
         waitUntil("Siyah ekranda ses tuşu", detail = { "$count" }) { count == 4 }
         shot("siyah_ekran")
         ui.wait(Until.findObject(By.text("Kapat")), 3000)?.click()
+    }
+
+    @Test
+    fun e2_siyah_ekran_ne_zaman_gorunur() {
+        val ring = { n: Int -> By.desc(Pattern.compile("Bir artır, $n.*", Pattern.DOTALL)) }
+        fun staysOff(why: String) {
+            SystemClock.sleep(9000)
+            assertTrue("$why: ekran kendiliğinden yeniden açıldı", !ui.isScreenOn)
+        }
+        Phone.resetApp()
+        Phone.startNative(true, false, step(StepKind.STANDARD, "Salavat", 100)) {
+            putString(ZikrSettings.KEY_SCREEN_MODE, ZikrSettings.SCREEN_BLACK)
+        }
+        Phone.home()
+        Phone.enableLock()
+        ui.sleep()
+        Phone.find(12_000, "Bir artır, 0")
+        ui.wait(Until.findObject(By.text("Got it")), 2000)?.click()
+        Phone.find(6000, "Bir artır, 0")
+        ui.findObject(By.text("Kapat")).click()
+        waitUntil("Kapat düğmesi") { !ZikrScreenActivity.isVisible }
+        // Kapandıktan sonraki üç saniyede zaten açılmaz; asıl denenen sonrası.
+        SystemClock.sleep(5000)
+        ui.sleep()
+        staysOff("Kapat'tan sonra")
+        ui.wakeUp()
+        SystemClock.sleep(2000)
+        assertTrue("Kapat'tan sonra güç tuşu zikri yeniden getirdi", !ui.hasObject(ring(0)))
+        // Yapay ses tuşu, uyuyan kilitsiz sanal telefonda pencere bulamayıp kaybolabilir (c2 onu ayrıca dener).
+        Phone.screenOff()
+        Phone.pressAction("+1")
+        waitUntil("Ekran kapalıyken bildirimden sayma") { count == 1 }
+        staysOff("Kapat'tan sonra uygulama dışında sayınca")
+
+        // Tesbihat sayfasına girince yeniden görünür.
+        Phone.openApp()
+        Phone.tab("times")
+        Phone.tab("tasbeeh")
+        waitUntil("Uygulamadan giriş") { BlackScreen.mayOpen(app) }
+        Phone.home()
+        SystemClock.sleep(3500)
+        val timeout = Phone.shell("settings get system screen_off_timeout")
+        Phone.shell("settings put system screen_off_timeout 15000")
+        try {
+            ui.sleep()
+            Phone.find(12_000, "Bir artır, 1")
+            // İki dakika sayılmayınca telefon uyur; güç tuşuyla kaldığı yerden sürer.
+            waitUntil("Sayılmayınca ekranın uyuması", BlackScreen.IDLE_MS + 60_000) { !ui.isScreenOn }
+            staysOff("Uyuduktan sonra")
+            ui.wakeUp()
+            assertTrue("Güç tuşundan sonra zikir görünmedi", ui.wait(Until.hasObject(ring(1)), 6000))
+            // Yarım saat geçmiş gibi: bu kez güç tuşu zikri getirmez.
+            ui.sleep()
+            SystemClock.sleep(1500)
+            ZikrSettings.prefs(app).edit().putLong(ZikrSettings.KEY_BLACK_UNTIL, 1L).commit()
+            ui.wakeUp()
+            SystemClock.sleep(3000)
+            assertTrue("Yarım saat sonra zikir hâlâ görünüyor", !ui.hasObject(ring(1)))
+        } finally {
+            Phone.shell("settings put system screen_off_timeout $timeout")
+        }
+    }
+
+    @Test
+    fun e3_siyah_ekranda_sureli_zikir() {
+        Phone.resetApp()
+        Phone.startNative(true, false, step(StepKind.TIMER, "İstiğfar", seconds = 175), step(StepKind.STANDARD, "Salavat", 10)) {
+            putString(ZikrSettings.KEY_SCREEN_MODE, ZikrSettings.SCREEN_BLACK)
+        }
+        val start = SystemClock.elapsedRealtime()
+        Phone.home()
+        Phone.enableLock()
+        val timeout = Phone.shell("settings get system screen_off_timeout")
+        Phone.shell("settings put system screen_off_timeout 15000")
+        try {
+            ui.sleep()
+            Phone.find(12_000, "Bir artır, 0")
+            ui.wait(Until.findObject(By.text("Got it")), 2000)?.click()
+            // Dokunulmasa da süre bitene kadar açık kalır; süresiz zikirde iki dakikadan sonra uyurdu.
+            while (SystemClock.elapsedRealtime() - start < 165_000) {
+                assertTrue("Süre bitmeden ekran kapandı", ui.isScreenOn && ZikrScreenActivity.isVisible)
+                SystemClock.sleep(3000)
+            }
+            assertTrue("Süre bitince haber vermedi", ui.wait(Until.hasObject(By.textStartsWith("Süre doldu")), 25_000))
+            Phone.find(descriptionStarts = "Bir artır").click()
+            waitUntil("Sonraki zikre geçiş") { index == 1 }
+            assertTrue("Sonraki zikir görünmedi", ui.wait(Until.hasObject(By.text("Salavat")), 5000))
+            waitUntil("Sonraki zikirde sayılmayınca uyuması", BlackScreen.IDLE_MS + 60_000) { !ui.isScreenOn }
+        } finally {
+            Phone.shell("settings put system screen_off_timeout $timeout")
+        }
     }
 
     /** Planın ölçütü: karışık yüz basıştan sonra uygulama, yüzen sayaç ve bildirim aynı sayıda. */

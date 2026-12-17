@@ -1,10 +1,5 @@
 import type { ChecklistItem, Lang } from '@/types';
 
-export interface HelpSection {
-  title: string;
-  items: { label?: string; text: string }[];
-}
-
 export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
   tr: {
     appName: 'Namaz ve Zikir',
@@ -125,8 +120,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     downloadComplete: 'İndirme Tamamlandı',
     offlineReady: 'Çevrimdışı Hazır',
     offlineMode: 'ÇEVRİMDIŞI',
-    help: 'Yardım & Hakkında',
-    aboutTitle: 'Hakkında ve Kullanım',
+    guideTitle: 'Kullanım Kılavuzu',
     downloadFull: "Tüm Kur'an'ı İndir (Çevrimdışı)",
     downloadStepArabic: 'Arapça indiriliyor...',
     downloadStepTranslation: 'Meal indiriliyor...',
@@ -188,7 +182,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     screenAodDesc: 'Zikir, her zaman açık ekranda ve kilit ekranında canlı bildirim olarak görünür.',
     screenAodOld: 'Bu telefonda Android {v} var. Canlı bildirim Android 16 ile geliyor; şimdilik yalnızca kilit ekranında görünür.',
     screenBlack: 'Siyah ekran',
-    screenBlackDesc: 'Ekran kapanınca büyük rakamlı siyah bir ekran açılır. Parlaklığı telefonunkine uyar: karanlıkta kısılır, aydınlıkta artar. Daha çok pil harcar.',
+    screenBlackDesc: 'Ekran kapanınca zikir büyük rakamlarla görünür. 2 dakika saymazsan telefon uyur, güç tuşuna basınca kaldığı yerden sürer. “Kapat”a basınca ya da 30 dakika saymayınca, Tesbihat’a yeniden girene kadar görünmez. Daha çok pil harcar.',
     screenLock: 'Yalnızca kilit ekranı',
     screenLockDesc: 'Ekran kapalıyken bir şey görünmez, ekranı açınca bildirim kilit ekranındadır.',
     tryIt: 'Dene',
@@ -345,8 +339,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     downloadComplete: 'Download Complete',
     offlineReady: 'Offline Ready',
     offlineMode: 'OFFLINE',
-    help: 'Help & About',
-    aboutTitle: 'About & Usage',
+    guideTitle: 'User Guide',
     downloadFull: 'Download Full Quran (Offline)',
     downloadStepArabic: 'Downloading Arabic...',
     downloadStepTranslation: 'Downloading translation...',
@@ -408,7 +401,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     screenAodDesc: 'The dhikr shows as a live notification on the always-on display and the lock screen.',
     screenAodOld: 'This phone runs Android {v}. Live notifications need Android 16, so for now it shows on the lock screen only.',
     screenBlack: 'Black screen',
-    screenBlackDesc: 'When the screen turns off, a black screen with large numbers opens. It follows your phone\'s brightness: dimmer in the dark, brighter in daylight. Uses more battery.',
+    screenBlackDesc: 'When the screen turns off, the dhikr appears in large numbers. After 2 minutes without counting the phone sleeps; press the power button to continue. After “Close” or 30 minutes without counting, it stays away until you open Dhikr again. Uses more battery.',
     screenLock: 'Lock screen only',
     screenLockDesc: 'Nothing shows while the screen is off. Wake the phone to see the notification.',
     tryIt: 'Try it',
@@ -566,8 +559,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     downloadComplete: 'Download abgeschlossen',
     offlineReady: 'Offline Bereit',
     offlineMode: 'OFFLINE',
-    help: 'Hilfe & Über',
-    aboutTitle: 'Über & Nutzung',
+    guideTitle: 'Anleitung',
     downloadFull: 'Ganzen Koran herunterladen (Offline)',
     downloadStepArabic: 'Arabisch wird geladen...',
     downloadStepTranslation: 'Übersetzung wird geladen...',
@@ -629,7 +621,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     screenAodDesc: 'Der Dhikr erscheint als Live-Benachrichtigung auf dem Always-on-Display und dem Sperrbildschirm.',
     screenAodOld: 'Dieses Gerät hat Android {v}. Live-Benachrichtigungen gibt es ab Android 16; bis dahin nur auf dem Sperrbildschirm.',
     screenBlack: 'Schwarzer Bildschirm',
-    screenBlackDesc: 'Beim Ausschalten öffnet sich ein schwarzer Bildschirm mit großen Zahlen. Er folgt der Helligkeit des Handys: im Dunkeln dunkler, bei Tageslicht heller. Braucht mehr Akku.',
+    screenBlackDesc: 'Geht das Display aus, erscheint der Dhikr in großen Zahlen. Nach 2 Minuten ohne Zählen ruht das Handy; mit der Ein/Aus-Taste geht es weiter. Nach „Schließen“ oder 30 Minuten ohne Zählen erscheint er erst wieder, wenn du Dhikr öffnest. Braucht mehr Akku.',
     screenLock: 'Nur Sperrbildschirm',
     screenLockDesc: 'Bei ausgeschaltetem Display ist nichts zu sehen; nach dem Aufwecken steht die Benachrichtigung auf dem Sperrbildschirm.',
     tryIt: 'Testen',
@@ -755,194 +747,3 @@ export const ZIKR_DB = {
     ] as ChecklistItem[]
   }
 } as const;
-
-export const HELP_CONTENT: Record<Lang, HelpSection[]> = {
-  tr: [
-    {
-      title: '1. Ana Ekran: Vakitler',
-      items: [
-        { text: 'Uygulamayı ilk açtığınızda bizi karşılayan ekran burasıdır.' },
-        {
-          label: 'Vakit Sayacı',
-          text: 'En üstteki yeşil alanda bir sonraki namaz vaktine kalan süreyi ve seçili konumu görebilirsiniz.'
-        },
-        {
-          label: 'Çevrimdışı Hesaplama',
-          text: 'Tüm namaz vakitleri cihazınızda internetsiz olarak astronomik yöntemle hesaplanır. Hanefi veya Standart seçimi sadece İkindi vaktini etkiler.'
-        },
-        {
-          label: 'Özel Vakitler',
-          text: 'Teheccüd (Vakt-i İcabet) ve Kerahat vakitleri konuma ve güne göre otomatik hesaplanır.'
-        }
-      ]
-    },
-    {
-      title: '2. Tesbihat ve Zikirler',
-      items: [
-        {
-          label: 'Mod Seçimi',
-          text: 'Üstteki sekmelerden Sabah, İkindi, Yatsı, Günlük veya Kişisel modlarından birini seçebilirsiniz.'
-        },
-        {
-          label: 'Zikir Çekme',
-          text: 'Büyük daireye dokunarak sayacı ilerletin. Sayılı zikirler tamamlandığında otomatik olarak ilerler; okuma ve süreli adımlarda alttaki veya sağ alttaki butonlarla geçiş yapılır.'
-        },
-        {
-          label: 'Kişisel Zikir',
-          text: '"Kişisel" sekmesinden "Zikir Ekle" ile sayılı, limitsiz, süreli veya "Süre + Min Sayı" türünde kendi zikirlerinizi ekleyebilirsiniz.'
-        },
-        {
-          label: 'Sıfırlama',
-          text: 'Sağ üstteki "Sıfırla" yalnızca aktif adımı başa alır; "Başa Dön" ise onay sonrası o vaktin tüm tesbihatını sıfırlar.'
-        }
-      ]
-    },
-    {
-      title: "3. Kur'an Okuma",
-      items: [
-        {
-          label: 'Sayfa Okuma',
-          text: 'Her açılışta Kur’an’dan bir sayfa (Arapça, Okunuş ve Meal) getirir; önceki/sonraki ve yenile butonlarıyla başka sayfalara geçebilirsiniz.'
-        }
-      ]
-    },
-    {
-      title: '4. Ayarlar ve Çevrimdışı Kullanım',
-      items: [
-        {
-          label: 'Konum',
-          text: 'Şehir adını elle arayıp seçebilir veya GPS ikonuyla otomatik bulabilirsiniz.'
-        },
-        {
-          label: "Tüm Kur'an'ı İndir",
-          text: 'Tek dokunuşla 604 sayfanın tamamını (Arapça, Meal ve Okunuş) cihazınızın yerel veritabanına indirir. Böylece internetsizken de tüm sayfalar ve tesbihat okumaları anında açılır.'
-        },
-        {
-          label: 'Dil, Tema ve Yazı Boyutu',
-          text: 'TR / EN / DE dillerini, Aydınlık / OLED Karanlık / Otomatik tema modunu ve yazı boyutunu ayarlayabilirsiniz.'
-        }
-      ]
-    },
-    {
-      title: 'İpuçları',
-      items: [
-        {
-          label: 'Bildirimler',
-          text: 'Uygulama açıkken vakit girmeden 30 dakika önce ve bitmemiş tesbihatlar için hatırlatma gönderir.'
-        },
-        {
-          label: 'Uygulama Olarak Yükleme',
-          text: 'Tarayıcı menüsünden "Ana Ekrana Ekle" veya "Yükle" seçeneği ile telefonunuza uygulama olarak kurabilirsiniz.'
-        }
-      ]
-    }
-  ],
-  en: [
-    {
-      title: '1. Main Screen: Prayer Times',
-      items: [
-        {
-          label: 'Time Counter',
-          text: 'The top card shows the countdown to the next prayer and your current location.'
-        },
-        {
-          label: 'Offline Calculation',
-          text: 'All prayer times are computed offline on your device. Switching between Standard and Hanafi affects only Asr.'
-        },
-        {
-          label: 'Special Times',
-          text: 'Tahajjud (Time of Acceptance) and Karaha times are calculated automatically for each day.'
-        }
-      ]
-    },
-    {
-      title: '2. Dhikr & Tasbeeh',
-      items: [
-        {
-          label: 'Modes',
-          text: 'Choose Morning, Asr, Night, Daily, or Personal at the top.'
-        },
-        {
-          label: 'Counting',
-          text: 'Tap the circle to count. Fixed-count steps advance automatically when finished; timed and reading steps use the completion/next buttons.'
-        },
-        {
-          label: 'Personal Dhikr',
-          text: 'Add your own fixed, unlimited, timed, or timed + minimum count dhikrs in the Personal tab.'
-        }
-      ]
-    },
-    {
-      title: '3. Quran Reading',
-      items: [
-        {
-          label: 'Page Reader',
-          text: 'Displays Arabic text, transliteration, and translation of a page from the Quran. Move with the previous and next buttons, or refresh for another page.'
-        }
-      ]
-    },
-    {
-      title: '4. Settings & Offline Mode',
-      items: [
-        {
-          label: 'Download Full Quran',
-          text: 'Downloads all 604 pages into local storage (IndexedDB) so Quran reading and dhikr readings work completely offline.'
-        },
-        {
-          label: 'Language, Theme & Font',
-          text: 'Switch between TR / EN / DE, Light / OLED Dark / Auto themes, and adjust text scale.'
-        }
-      ]
-    }
-  ],
-  de: [
-    {
-      title: '1. Hauptbildschirm: Gebetszeiten',
-      items: [
-        {
-          label: 'Countdown',
-          text: 'Oben sehen Sie die verbleibende Zeit bis zum nächsten Gebet und Ihren Standort.'
-        },
-        {
-          label: 'Offline-Berechnung',
-          text: 'Alle Gebetszeiten werden offline auf Ihrem Gerät berechnet. Die Auswahl Standard/Hanafi ändert nur Assr.'
-        },
-        {
-          label: 'Spezielle Zeiten',
-          text: 'Tahajjud und Kerahat-Zeiten werden täglich automatisch berechnet.'
-        }
-      ]
-    },
-    {
-      title: '2. Dhikr & Tasbih',
-      items: [
-        {
-          label: 'Modi',
-          text: 'Wählen Sie oben Morgen, Assr, Nacht, Täglich oder Persönlich.'
-        },
-        {
-          label: 'Persönliches Dhikr',
-          text: 'Erstellen Sie eigene gezählte, unbegrenzte, zeitgesteuerte oder kombinierte (Zeit + Mindestanzahl) Dhikrs.'
-        }
-      ]
-    },
-    {
-      title: '3. Koran Lesen',
-      items: [
-        {
-          label: 'Seitenleser',
-          text: 'Zeigt Arabisch, Aussprache und Bedeutung einer Seite aus dem Koran. Mit Vor, Zurück oder Aktualisieren zu anderen Seiten wechseln.'
-        }
-      ]
-    },
-    {
-      title: '4. Einstellungen & Offline',
-      items: [
-        {
-          label: 'Ganzen Koran herunterladen',
-          text: 'Speichert alle 604 Seiten lokal in IndexedDB, sodass alles auch ohne Internet funktioniert.'
-        }
-      ]
-    }
-  ]
-};

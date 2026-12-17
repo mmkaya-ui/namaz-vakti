@@ -370,6 +370,11 @@ async function testPhone(serial, label, emulator) {
   for (const a of animations) shell(serial, `settings put global ${a} 0`);
   shell(serial, 'svc power stayon false; settings put system screen_off_timeout 600000');
   shell(serial, 'logcat -G 16M');
+  if (emulator) {
+    // Yeni açılan telefon açılış işleriyle doluyken "ekran kapandı" gibi haberler onlarca saniye gecikir.
+    log('   Açılış işlerinin bitmesi bekleniyor');
+    shell(serial, 'am wait-for-broadcast-barrier', { timeout: 150_000 });
+  }
 
   const chosen = chosenTests();
   const screens = has('hizli') || chosen || !emulator ? SCREENS.slice(0, 1) : SCREENS;

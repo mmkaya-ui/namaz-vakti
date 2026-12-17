@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type FormEvent } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Bell,
   ChevronRight,
@@ -27,6 +27,7 @@ import { HelpModal } from '@/components/HelpModal';
 import { AndroidZikrSettings } from '@/components/settings/AndroidZikrSettings';
 import { PrayerReminderSettings } from '@/components/settings/PrayerReminderSettings';
 import { useApp } from '@/context/AppContext';
+import type { GuideId } from '@/data/guide';
 import { useAndroidAppUpdate } from '@/hooks/useAndroidAppUpdate';
 import { usePwaUpdateState } from '@/hooks/usePwaUpdate';
 import {
@@ -85,7 +86,8 @@ export const SettingsView = memo(function SettingsView() {
   const [notifPermission, setNotifPermission] = useState<NotificationPermission>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
   );
-  const [showHelp, setShowHelp] = useState(false);
+  const [guide, setGuide] = useState<GuideId | '' | null>(null);
+  const closeGuide = useCallback(() => setGuide(null), []);
 
   const [downloading, setDownloading] = useState(false);
   const [downloadStepKey, setDownloadStepKey] = useState('');
@@ -703,9 +705,9 @@ export const SettingsView = memo(function SettingsView() {
         )}
       </div>
 
-      {nativeAndroid && <PrayerReminderSettings />}
+      {nativeAndroid && <PrayerReminderSettings onGuide={setGuide} />}
 
-      {nativeAndroid && <AndroidZikrSettings />}
+      {nativeAndroid && <AndroidZikrSettings onGuide={setGuide} />}
 
       {nativeAndroid && (
         <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
@@ -864,11 +866,11 @@ export const SettingsView = memo(function SettingsView() {
 
       {/* Help */}
       <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
-        <button type="button" onClick={() => setShowHelp(true)} className="w-full flex items-center justify-between">
+        <button type="button" onClick={() => setGuide('')} className="w-full flex items-center justify-between">
           <div className="flex items-center">
             <HelpCircle size={14} className="mr-2 text-emerald-500" />
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300" style={fs(0.75)}>
-              {t('help')}
+              {t('guideTitle')}
             </span>
           </div>
           <div className="px-2 py-0.5">
@@ -877,26 +879,28 @@ export const SettingsView = memo(function SettingsView() {
         </button>
       </div>
 
-      {/* Notifications */}
-      <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
-        <button type="button" onClick={() => void handleNotifClick()} className="w-full flex items-center justify-between">
-          <div className="flex items-center">
-            <Bell size={14} className="mr-2 text-emerald-500" />
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300" style={fs(0.75)}>
-              {t('enableNotifications')}
-            </span>
-          </div>
-          <div
-            className={`px-2 py-0.5 rounded text-[9px] font-bold ${
-              notifPermission === 'granted'
-                ? 'bg-emerald-100 text-emerald-600'
-                : 'bg-slate-100 text-slate-500'
-            }`}
-          >
-            {notifPermission === 'granted' ? 'ON' : 'OFF'}
-          </div>
-        </button>
-      </div>
+      {/* Notifications: the browser's own permission. In the app, reminders ask for it and "Telefon durumu" shows it. */}
+      {!nativeAndroid && (
+        <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
+          <button type="button" onClick={() => void handleNotifClick()} className="w-full flex items-center justify-between">
+            <div className="flex items-center">
+              <Bell size={14} className="mr-2 text-emerald-500" />
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300" style={fs(0.75)}>
+                {t('enableNotifications')}
+              </span>
+            </div>
+            <div
+              className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+                notifPermission === 'granted'
+                  ? 'bg-emerald-100 text-emerald-600'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              {notifPermission === 'granted' ? 'ON' : 'OFF'}
+            </div>
+          </button>
+        </div>
+      )}
 
       {/* Reset All Data */}
       <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
@@ -918,7 +922,7 @@ export const SettingsView = memo(function SettingsView() {
         </p>
       </div>
 
-      <HelpModal open={showHelp} onClose={() => setShowHelp(false)} />
+      <HelpModal section={guide} onClose={closeGuide} />
     </div>
   );
 });

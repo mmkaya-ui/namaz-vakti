@@ -14,6 +14,7 @@ import {
   getSession,
   isNativeAndroid,
   setVolumeCaptureActive,
+  zikrPageOpened,
   type NativeSessionInput,
   type NativeSessionState
 } from '@/services/nativeBridge';
@@ -900,6 +901,16 @@ export const TasbeehView = memo(function TasbeehView({
     if (!target) return;
     openList(target.mode, zikrSlot(timesRef.current, new Date()).key);
   }, [target, openList]);
+
+  useEffect(() => {
+    if (!isActive || !isNativeAndroid()) return;
+    const entered = () => {
+      if (document.visibilityState === 'visible') void zikrPageOpened();
+    };
+    entered();
+    document.addEventListener('visibilitychange', entered);
+    return () => document.removeEventListener('visibilitychange', entered);
+  }, [isActive]);
 
   // Sayfaya geçince vaktin listesi açılır. Aynı vakitte kullanıcının seçtiği listeye dokunulmaz;
   // kilit ekranında veya yüzen sayaçta süren bir zikir varsa onun listesi kalır.

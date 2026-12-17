@@ -1,6 +1,8 @@
 import { memo, useCallback, useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
+import { GuideButton } from '@/components/HelpModal';
 import { useApp } from '@/context/AppContext';
+import type { GuideId } from '@/data/guide';
 import {
   getDeviceStatus,
   openAppDetailsSettings,
@@ -27,7 +29,11 @@ const BUTTON =
   'bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shrink-0 transition';
 
 /** Namaz vakti hatırlatmaları. Yalnızca Android uygulamasında: site, kapalıyken telefonu uyandıramaz. */
-export const PrayerReminderSettings = memo(function PrayerReminderSettings() {
+export const PrayerReminderSettings = memo(function PrayerReminderSettings({
+  onGuide
+}: {
+  onGuide: (section: GuideId) => void;
+}) {
   const { t, fs, settings, updateSetting } = useApp();
   const { reminders } = settings;
   const [status, setStatus] = useState<DeviceStatus | null>(null);
@@ -67,7 +73,8 @@ export const PrayerReminderSettings = memo(function PrayerReminderSettings() {
     <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-2">
       <h3 className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 text-xs" style={fs(0.75)}>
         <Bell size={14} className="text-emerald-500" />
-        {t('remindersTitle')}
+        <span className="flex-1">{t('remindersTitle')}</span>
+        <GuideButton section="reminders" onOpen={onGuide} />
       </h3>
 
       {PRAYERS.map((key) => (

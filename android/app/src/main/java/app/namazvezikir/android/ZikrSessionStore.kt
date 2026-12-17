@@ -149,6 +149,7 @@ data class ZikrSettings(
         const val KEY_VIBRATION = "vibrationEnabled"
         const val KEY_FLOATING_VOLUME = "floatingVolumeKeys"
         const val KEY_LOCK_VOLUME = "lockVolumeKeys"
+        const val KEY_BLACK_UNTIL = "blackUntil"
         const val KEY_SCREEN_MODE = "screenMode"
         const val KEY_LOCK_ON = "lockOn"
         const val KEY_FLOATING_ON = "floatingOn"

@@ -1,5 +1,5 @@
 {
-  "tr": "Namaz vakti hatırlatması: dakikasını, sesini ve titreşimini sen seçersin. Tesbihat'a geçince vaktin listesi açılır. Widget'lara gün doğumu ve kuşluk eklenebilir. Ayet widget'ının Android 14 ve üstünde çalışmaması düzeltildi. Siyah zikir ekranı telefonun parlaklığına uyar.",
-  "en": "Prayer reminders with your own lead time, sound and vibration. Dhikr opens the list for the time of day. Widgets can show sunrise and Duha. Fixed the verse widget on Android 14 and later. The black dhikr screen follows your phone's brightness.",
-  "de": "Gebetszeit-Erinnerungen mit eigener Vorlaufzeit, Ton und Vibration. Dhikr öffnet die Liste zur Tageszeit. Widgets zeigen auf Wunsch Sonnenaufgang und Duha. Vers-Widget funktioniert jetzt auch ab Android 14. Der schwarze Dhikr-Bildschirm folgt der Helligkeit des Handys."
+  "tr": "Siyah zikir ekranının kapatılsa da geri gelmesi ve ekranı açık tutması düzeltildi: artık 2 dakika saymayınca telefon uyur, güç tuşuyla kaldığı yerden sürer. Üç dilde yeni kullanım kılavuzu eklendi. Yanlış görünen bildirim izni satırı kaldırıldı.",
+  "en": "Fixed the black dhikr screen coming back after you closed it and keeping the phone awake: the phone now sleeps after 2 minutes without counting and continues with the power button. New user guide in three languages. Removed a misleading notification permission row.",
+  "de": "Behoben: Der schwarze Dhikr-Bildschirm kam nach dem Schließen zurück und hielt das Handy wach. Jetzt ruht es nach 2 Minuten ohne Zählen und macht mit der Ein/Aus-Taste weiter. Neue Anleitung in drei Sprachen. Irreführende Zeile zur Benachrichtigungserlaubnis entfernt."
 }

@@ -1,6 +1,8 @@
 import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ExternalLink, Layers, LayoutGrid, Palette, RefreshCw, Smartphone } from 'lucide-react';
+import { GuideButton } from '@/components/HelpModal';
 import { useApp } from '@/context/AppContext';
+import type { GuideId } from '@/data/guide';
 import {
   addSessionListener,
   designNewWidget,
@@ -80,7 +82,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
   );
 }
 
-function Title({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+function Title({ icon, action, children }: { icon: ReactNode; action?: ReactNode; children: ReactNode }) {
   const { fs } = useApp();
   return (
     <h3
@@ -88,7 +90,8 @@ function Title({ icon, children }: { icon: ReactNode; children: ReactNode }) {
       style={fs(0.75)}
     >
       {icon}
-      {children}
+      <span className="flex-1">{children}</span>
+      {action}
     </h3>
   );
 }
@@ -235,7 +238,11 @@ function FloatingPreview({ settings }: { settings: AppSettings }) {
   );
 }
 
-export const AndroidZikrSettings = memo(function AndroidZikrSettings() {
+export const AndroidZikrSettings = memo(function AndroidZikrSettings({
+  onGuide
+}: {
+  onGuide: (section: GuideId) => void;
+}) {
   const { t, fs, settings, updateSetting } = useApp();
   const [session, setSession] = useState<NativeSessionState | null>(null);
   const [device, setDevice] = useState<DeviceStatus | null>(null);
@@ -280,7 +287,10 @@ export const AndroidZikrSettings = memo(function AndroidZikrSettings() {
   return (
     <>
       <div className={CARD}>
-        <Title icon={<Smartphone size={14} className="text-emerald-500" />}>
+        <Title
+          icon={<Smartphone size={14} className="text-emerald-500" />}
+          action={<GuideButton section="volume" onOpen={onGuide} />}
+        >
           {t('androidNativeFeatures')}
         </Title>
         <Toggle
@@ -299,10 +309,11 @@ export const AndroidZikrSettings = memo(function AndroidZikrSettings() {
 
         <fieldset className="space-y-1.5">
           <legend
-            className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+            className="w-full flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             style={fs(0.75)}
           >
             {t('screenOffTitle')}
+            <GuideButton section="screen" onOpen={onGuide} />
           </legend>
           {SCREEN_MODES.map(({ id, label, desc }) => {
             const selected = settings.zikrScreenMode === id;
@@ -373,7 +384,12 @@ export const AndroidZikrSettings = memo(function AndroidZikrSettings() {
       </div>
 
       <div className={CARD}>
-        <Title icon={<Layers size={14} className="text-emerald-500" />}>{t('floatingTitle')}</Title>
+        <Title
+          icon={<Layers size={14} className="text-emerald-500" />}
+          action={<GuideButton section="floating" onOpen={onGuide} />}
+        >
+          {t('floatingTitle')}
+        </Title>
         <Toggle label={t('floatingOpen')} on={floatingOn} onChange={toggleFloating} />
         <Toggle
           label={t('floatingVolumeKeys')}
@@ -445,7 +461,12 @@ export const AndroidZikrSettings = memo(function AndroidZikrSettings() {
       </div>
 
       <div className={CARD}>
-        <Title icon={<LayoutGrid size={14} className="text-emerald-500" />}>{t('widgetsTitle')}</Title>
+        <Title
+          icon={<LayoutGrid size={14} className="text-emerald-500" />}
+          action={<GuideButton section="widgets" onOpen={onGuide} />}
+        >
+          {t('widgetsTitle')}
+        </Title>
         <p className={HINT}>{t('widgetsDesc')}</p>
         {WIDGETS.map(({ type, label }) => (
           <div key={type} className="flex items-center justify-between gap-2">

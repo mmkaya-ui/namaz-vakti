@@ -31,6 +31,7 @@ class ZikrSessionService : Service(), ZikrSessionController.Listener, FloatingOv
     private var notificationHidden = false
     private val notifyRunnable = Runnable { postNotification() }
     private var posted: Notification? = null
+    private var lastPlace: Triple<String, Int, Int>? = null
     private val checkNotification = Runnable { repostIfDropped() }
 
     private var resetPending = false
@@ -74,6 +75,11 @@ class ZikrSessionService : Service(), ZikrSessionController.Listener, FloatingOv
         }
         val started = !isRunning
         isRunning = true
+        if (started) {
+            lastPlace = placeOf(session)
+            // Bildirim düğmesi veya sistem de servisi başlatabilir; onlar uygulamadan giriş sayılmaz.
+            if (intent?.action == ACTION_SYNC) BlackScreen.enter(this, session)
+        }
         when (intent?.action) {
             ACTION_INCREMENT -> ZikrSessionController.increment(this, ZikrEngine.Source.TOUCH)
             ACTION_NEXT -> ZikrSessionController.next(this)
@@ -133,6 +139,7 @@ class ZikrSessionService : Service(), ZikrSessionController.Listener, FloatingOv
             resetPending = false
             handler.removeCallbacks(cancelReset)
         }
+        noteCount(session)
         val settings = ZikrSettings.load(this)
         overlay.render(session, settings)
         syncVolumeKeys(session, settings)
@@ -169,12 +176,21 @@ class ZikrSessionService : Service(), ZikrSessionController.Listener, FloatingOv
         ZikrSessionController.increment(this, ZikrEngine.Source.VOLUME)
     }
 
+    private fun noteCount(session: ZikrSession) {
+        val place = placeOf(session)
+        if (place == lastPlace) return
+        lastPlace = place
+        if (MainActivity.isVisible) BlackScreen.enter(this, session) else BlackScreen.counted(this, session)
+    }
+
+    private fun placeOf(session: ZikrSession) = Triple(session.mode, session.index, session.count)
+
     private fun onScreenOff() {
         volumeKeys.reassert()
         val session = ZikrSessionController.current(this) ?: return
         val settings = ZikrSettings.load(this)
         if (settings.screenMode != ZikrSettings.SCREEN_BLACK || session.finished) return
-        if (ZikrScreenActivity.wasVisibleRecently() || !ZikrNativePlugin.canDrawOverlays(this)) return
+        if (!BlackScreen.mayOpen(this) || ZikrScreenActivity.isOpenOrJustLeft() || !ZikrNativePlugin.canDrawOverlays(this)) return
         try {
             startActivity(ZikrScreenActivity.intent(this, true))
         } catch (_: Exception) {

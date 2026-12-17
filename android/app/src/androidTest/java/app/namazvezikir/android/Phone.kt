@@ -85,7 +85,16 @@ object Phone {
         ui.waitForIdle(2000)
     }
 
+    /**
+     * Sanal telefonlar kilit ekranı kapalı gelir. Öyleyken uyuyan telefonda tuşu alacak pencere kalmaz
+     * ve yapay ses tuşu kaybolur; gerçek tuş bu yoldan geçmez.
+     */
+    fun enableLock() {
+        shell("locksettings set-disabled false")
+    }
+
     fun screenOff() {
+        enableLock()
         if (ui.isScreenOn) ui.sleep()
         waitUntil("Ekranın kapanması") { !ui.isScreenOn }
         SystemClock.sleep(1200)
@@ -93,8 +102,7 @@ object Phone {
 
     /** Güç tuşuna basıp ekranı kilitler, sonra yeniden açar; kilit ekranı karşıda kalır. */
     fun lockScreen() {
-        // Sanal telefonlar kilit ekranı kapalı gelir.
-        shell("locksettings set-disabled false")
+        enableLock()
         shell("input keyevent KEYCODE_POWER")
         waitUntil("Ekranın kapanması") { !ui.isScreenOn }
         SystemClock.sleep(1500)
@@ -229,6 +237,9 @@ object Phone {
             ZikrSessionService.sync(app)
         }
         waitUntil("Zikir servisinin başlaması") { ZikrSessionService.isRunning }
+        // Ağır açılan web ekranı kendi ayarını yine de sonradan yazmış olabilir.
+        SystemClock.sleep(1000)
+        ZikrSettings.prefs(app).edit().apply { configure() }.commit()
     }
 
     fun stopNative() {
@@ -254,6 +265,8 @@ object Phone {
 /** Kalan testin o anki ekranını, ekran yapısını ve kayıtlarını saklar. */
 class Evidence : TestWatcher() {
     override fun starting(description: Description) {
+        // Android'in bir kez gösterdiği "Tam ekran görüntüleniyor" uyarısı dokunuşları yutmasın.
+        Phone.shell("settings put secure immersive_mode_confirmations confirmed")
         Phone.shell("log -t TELEFONTESTI basladi ${description.methodName}")
     }
 
@@ -262,7 +275,7 @@ class Evidence : TestWatcher() {
         try {
             Phone.shot(name)
             Phone.ui.dumpWindowHierarchy(File(Phone.out, "$name.xml"))
-            val log = Phone.shell("logcat -d -v time -t 6000")
+            val log = Phone.shell("logcat -d -v time -t 30000")
             File(Phone.out, "$name.txt").writeText("$e\n\n" + log.substringAfterLast("basladi ${description.methodName}"))
         } catch (problem: Exception) {
             Phone.note("kanit_alinamadi", "$name: $problem")

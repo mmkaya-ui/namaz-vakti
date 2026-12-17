@@ -158,6 +158,7 @@ interface ZikrNativePluginInterface {
   getSession(): Promise<NativeSessionState>;
   ackSession(options: { rev: number }): Promise<void>;
   openZikrScreen(): Promise<void>;
+  zikrPageOpened(): Promise<void>;
   getDeviceStatus(): Promise<DeviceStatus>;
   openLiveUpdateSettings(): Promise<void>;
   setWidgetData(options: NativeWidgetData): Promise<void>;
@@ -310,6 +311,9 @@ export const setWidgetData = (data: NativeWidgetData) =>
   quietly(() => ZikrNative.setWidgetData(data));
 
 export const setReminders = (reminders: ReminderSettings) => quietly(() => ZikrNative.setReminders(reminders));
+
+/** Tesbihat sayfasına girildi; "Kapat" ile kapatılan siyah ekran yeniden görünebilir. */
+export const zikrPageOpened = () => quietly(() => ZikrNative.zikrPageOpened());
 
 export const testReminder = () => quietly(() => ZikrNative.testReminder());
 

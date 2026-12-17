@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
@@ -58,17 +59,19 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
     private lateinit var nextButton: TextView
 
     private var lastActivityAt = 0L
+    private var stopped = false
+
+    /** Uzun süre sayılmadı: ekranı açık tutmayı bıraktık, telefon kendi süresinde kapatacak. */
+    private var resting = false
     private var covered = false
 
     private val tick = object : Runnable {
         override fun run() {
             val session = ZikrSessionController.current(this@ZikrScreenActivity)
             if (session != null) render(session)
-            if (SystemClock.elapsedRealtime() - lastActivityAt > IDLE_LIMIT_MS) {
-                finish()
-                return
-            }
             val fast = session?.timerRunning(System.currentTimeMillis()) == true
+            if (fast) active()
+            else if (!resting && SystemClock.elapsedRealtime() - lastActivityAt > BlackScreen.IDLE_MS) rest()
             handler.postDelayed(this, if (fast) 1000L else 10_000L)
         }
     }
@@ -86,6 +89,7 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        current = this
         val fromScreenOff = intent.getBooleanExtra(EXTRA_WAKE, false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
@@ -105,12 +109,19 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         buildLayout()
+        // Uygulamadaki düğmeyle veya bildirime dokunarak açıldı.
+        if (!fromScreenOff && savedInstanceState == null) ZikrSessionController.current(this)?.let { BlackScreen.enter(this, it) }
     }
 
     override fun onStart() {
         super.onStart()
+        if (stopped && !BlackScreen.mayOpen(this)) {
+            // Son sayımın üstünden yarım saat geçmiş: karşıya zikir değil, kilit ekranı çıkar.
+            finish()
+            return
+        }
         isVisible = true
-        lastActivityAt = SystemClock.elapsedRealtime()
+        active()
         ZikrSessionController.addListener(this)
         val sensors = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         sensors?.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let {
@@ -128,6 +139,10 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
     override fun onStop() {
         isVisible = false
         lastVisibleAt = SystemClock.elapsedRealtime()
+        stopped = true
+        // Kullanıcı kilidi açıp başka yere geçtiyse arkada beklemez; telefon uyuduysa dönüşte kaldığı yerden sürer.
+        val awake = (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive ?: true
+        if (awake) finish()
         handler.removeCallbacksAndMessages(null)
         ZikrSessionController.removeListener(this)
         (getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.unregisterListener(this)
@@ -135,8 +150,36 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
         super.onStop()
     }
 
-    override fun onSessionChanged(session: ZikrSession, event: ZikrEngine.Event) {
+    override fun finish() {
+        if (current === this) current = null
+        super.finish()
+    }
+
+    override fun onDestroy() {
+        if (current === this) current = null
+        super.onDestroy()
+    }
+
+    private fun active() {
         lastActivityAt = SystemClock.elapsedRealtime()
+        if (!resting) return
+        resting = false
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun rest() {
+        resting = true
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    /** "Kapat": kullanıcı uygulamadan yeniden girene kadar görünmez. */
+    private fun close() {
+        BlackScreen.close(this)
+        finish()
+    }
+
+    override fun onSessionChanged(session: ZikrSession, event: ZikrEngine.Event) {
+        active()
         render(session)
         if (event == ZikrEngine.Event.ALL_DONE) handler.postDelayed({ finish() }, 4000L)
         handler.removeCallbacks(tick)
@@ -222,7 +265,7 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
         }
         hint = text(15f, DIM)
         nextButton = button(Txt.get(lang, "nextZikr"), MINT) { ZikrSessionController.next(this) }
-        val closeButton = button(Txt.get(lang, "close"), Color.parseColor("#CBD5E1")) { finish() }
+        val closeButton = button(Txt.get(lang, "close"), Color.parseColor("#CBD5E1")) { close() }
 
         val ringSize = minOf(ipx(300f), resources.displayMetrics.widthPixels - ipx(64f))
         content.addView(header)
@@ -270,7 +313,6 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
 
     companion object {
         private const val EXTRA_WAKE = "wake"
-        private const val IDLE_LIMIT_MS = 10 * 60_000L
         private const val DRIFT_MS = 3000L
 
         /** Ekran her açılışta yolun başka bir yerinden başlar; kısa kullanımlarda da hep aynı pikseller yanmaz. */
@@ -282,14 +324,22 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
         private val MINT = Color.parseColor("#A7F3D0")
 
         @Volatile
-        private var isVisible = false
+        var isVisible = false
+            private set
 
         @Volatile
         private var lastVisibleAt = 0L
 
-        /** Güç tuşu bu ekrandayken basıldıysa ekran yeniden açılmasın. */
-        fun wasVisibleRecently(): Boolean =
-            isVisible || (lastVisibleAt > 0L && SystemClock.elapsedRealtime() - lastVisibleAt < 3000L)
+        /** Kapanmamış siyah ekran; telefon uyurken de durur, uyanınca kendisi görünür. */
+        @Volatile
+        private var current: ZikrScreenActivity? = null
+
+        /**
+         * Telefon bu ekrandayken uyuduysa ekran yeniden açılmasın. "Ekran kapandı" haberi saniyelerce
+         * gecikebildiği için yalnızca süreye bakılmaz.
+         */
+        fun isOpenOrJustLeft(): Boolean =
+            current != null || isVisible || (lastVisibleAt > 0L && SystemClock.elapsedRealtime() - lastVisibleAt < 3000L)
 
         fun intent(context: Context, wake: Boolean): Intent = Intent(context, ZikrScreenActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
