@@ -200,6 +200,21 @@ class WidgetConfig private constructor(private val prefs: SharedPreferences, pri
         set(value) = prefs.edit().apply { if (value == null) remove(key("sun")) else putBoolean(key("sun"), value) }.apply()
     var showDuha: Boolean by flag("duha", false)
 
+    /** Takvim ve Ramazan widget'larında seçilen görünüm ([Look.key]); boşsa boyuta göre kendiliğinden. */
+    var look: String by text("look", "")
+
+    /** Saat widget'ı tek hücreyken ne yazacağı: clock, dates, all, left. */
+    var tiny: String by text("tiny", "clock")
+
+    private var turned: String by text("month", "")
+
+    /** Ay görünümünde oklarla gidilen ay; ertesi gün bugünün ayına döner. */
+    fun monthShift(today: Long): Int = turned.split(':').takeIf { it.size == 2 && it[0] == "$today" }?.get(1)?.toIntOrNull() ?: 0
+
+    fun turnMonth(today: Long, by: Int) {
+        turned = "$today:${(monthShift(today) + by).coerceIn(-2, 12)}"
+    }
+
     var verse: Verse?
         get() = prefs.getString(key("verse"), null)?.let { Verse.parse(it) }
         set(value) = prefs.edit().putString(key("verse"), value?.serialize()).apply()
@@ -242,6 +257,45 @@ class WidgetConfig private constructor(private val prefs: SharedPreferences, pri
         private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         fun remove(context: Context, id: Int) = copy(context, null, id)
+
+        // ---- Yedekleme: her widget türü için tek tasarım --------------------------
+
+        /** Yedekten gelen tasarımların saklandığı numara; gerçek widget numaralarıyla çakışmaz. */
+        private fun designId(kind: WidgetUpdater.Kind) = -1 - WidgetUpdater.ALL.indexOf(kind)
+        private val NOT_DESIGN = listOf("verse", "slot", "month")
+
+        private fun entries(context: Context, id: Int): Map<String, Any> {
+            val prefix = "w${id}_"
+            return prefs(context).all.filter { (k, v) -> k.startsWith(prefix) && v != null && k.removePrefix(prefix) !in NOT_DESIGN }
+                .map { (k, v) -> k.removePrefix(prefix) to v!! }.toMap()
+        }
+
+        /** Ana ekrandaki (yoksa daha önce yedekten gelen) tasarımlar. */
+        fun exportDesigns(context: Context): JSONObject = JSONObject().apply {
+            for (kind in WidgetUpdater.ALL) {
+                val ids = BaseWidget.ids(context, kind.type).toList() + designId(kind)
+                val design = ids.map { entries(context, it) }.firstOrNull { it.isNotEmpty() } ?: continue
+                put(kind.key, JSONObject(design))
+            }
+        }
+
+        fun importDesigns(context: Context, designs: JSONObject) {
+            val edit = prefs(context).edit()
+            for (kind in WidgetUpdater.ALL) {
+                val design = designs.optJSONObject(kind.key) ?: continue
+                for (key in design.keys()) when (val value = design.get(key)) {
+                    is String -> edit.putString("w${designId(kind)}_$key", value.take(400))
+                    is Boolean -> edit.putBoolean("w${designId(kind)}_$key", value)
+                }
+            }
+            edit.commit()
+        }
+
+        /** Hiç ayarlanmamış widget, yedekten gelen tasarım varsa onunla açılır. */
+        fun adoptDesign(context: Context, type: Class<*>, id: Int) {
+            val kind = WidgetUpdater.ALL.firstOrNull { it.type == type } ?: return
+            if (entries(context, id).isEmpty() && entries(context, designId(kind)).isNotEmpty()) copy(context, designId(kind), id)
+        }
 
         /** [from] widget'ının bütün ayarlarını [to] widget'ına yazar; [from] yoksa [to] boşaltılır. */
         fun copy(context: Context, from: Int?, to: Int) {

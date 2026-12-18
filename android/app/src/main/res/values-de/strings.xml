@@ -8,6 +8,12 @@
     <string name="widget_ayah_desc">Arabisch, Umschrift und Übersetzung nach Wahl</string>
     <string name="widget_tasks_label">Tägliche Aufgaben</string>
     <string name="widget_tasks_desc">Tagesliste, auf dem Startbildschirm abhaken</string>
+    <string name="widget_ramadan_label">Ramadan</string>
+    <string name="widget_ramadan_desc">Zeit bis zum Iftar und Fadschr, Fünf-Tage-Plan</string>
+    <string name="widget_calendar_label">Hidschri-Kalender</string>
+    <string name="widget_calendar_desc">Hidschri-Datum, Monat, Woche und gesegnete Tage</string>
+    <string name="widget_clock_label">Uhr und Kalender</string>
+    <string name="widget_clock_desc">Uhr, Hidschri- und gregorianisches Datum, Zeit bis zum Gebet</string>
     <string name="widget_config_label">Widget-Einstellungen</string>
     <string name="zikr_screen_label">Schwarzer Dhikr-Bildschirm</string>
 </resources>

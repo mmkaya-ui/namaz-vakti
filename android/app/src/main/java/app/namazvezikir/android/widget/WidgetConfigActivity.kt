@@ -74,7 +74,7 @@ class WidgetConfigActivity : Activity() {
         draft = WidgetConfig.of(this, WidgetConfig.DRAFT)
         if (savedInstanceState == null && isNew) draft.slot = ""
         style = draft.style
-        size = if (isNew) SIZES[if (kind.key == "next") 1 else 2].second else kind.create().currentSize(manager.getAppWidgetOptions(id))
+        size = if (isNew) firstSize() else kind.create().currentSize(manager.getAppWidgetOptions(id))
         setContentView(build())
         change(style)
     }
@@ -82,6 +82,16 @@ class WidgetConfigActivity : Activity() {
     override fun onDestroy() {
         handler.removeCallbacks(drawPreview)
         super.onDestroy()
+    }
+
+    private fun firstSize(): Pair<Int, Int> {
+        val look = Look.of(kind.key).firstOrNull { it.key == draft.look }
+        return when {
+            look != null -> look.width to look.height
+            kind.key == CalendarWidget.KEY -> 320 to 290
+            kind.key == ClockWidget.KEY || kind.key == RamadanWidget.KEY -> 320 to 160
+            else -> SIZES[if (kind.key == "next") 1 else 2].second
+        }
     }
 
     private fun result() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -125,8 +135,19 @@ class WidgetConfigActivity : Activity() {
         override fun onInterceptTouchEvent(event: MotionEvent): Boolean = true
     }
 
+    /** Seçilen görünüm, kendine yakışan boyutta önizlenir. */
+    private fun lookChips(looks: List<Look>): View {
+        val names = listOf(Txt.get(lang, "lookAuto")) + looks.map { Txt.get(lang, it.label) }
+        return chips(names, { i -> draft.look == if (i == 0) "" else looks[i - 1].key }) { i ->
+            draft.look = if (i == 0) "" else looks[i - 1].key
+            if (i > 0 && isNew) size = looks[i - 1].width to looks[i - 1].height
+            refresh()
+        }
+    }
+
     private fun sizeChips(): View {
-        val options = (if (isNew) emptyList() else listOf("cfgNow" to size)) + SIZES
+        val sizes = if (kind.key == ClockWidget.KEY || Look.of(kind.key).isNotEmpty()) CELL_SIZES.filter { kind.key == ClockWidget.KEY || it.second.first >= 110 } else SIZES
+        val options = (if (isNew) emptyList() else listOf("cfgNow" to size)) + sizes
         return chips(options.map { (label, _) -> Txt.get(lang, label) }, { options[it].second == size }) {
             size = options[it].second
             refresh()
@@ -141,6 +162,8 @@ class WidgetConfigActivity : Activity() {
             clipChildren = false
         }
         val settings = column(16, 4, 16, 20)
+        val looks = Look.of(kind.key)
+        if (looks.isNotEmpty()) settings.addView(card("cfgLook", lookChips(looks), hint("cfgLookHint")))
         settings.addView(card("cfgPresets", presets()))
         settings.addView(
             card(
@@ -164,7 +187,14 @@ class WidgetConfigActivity : Activity() {
                 contrastWarning()
             )
         )
-        settings.addView(card("cfgAccent", hint("cfgAccentHint"), colors("cfgAccent", ACCENTS, { style.accent }) { change(style.copy(accent = it)) }))
+        settings.addView(
+            card(
+                "cfgAccent",
+                hint("cfgAccentHint"),
+                colors("cfgAccent", ACCENTS, { style.accent }) { change(style.copy(accent = it)) },
+                slider("cfgAccent", "cfgOpacity", WidgetStyle.TEXT_OPACITIES, { style.accentOpacity }) { change(style.copy(accentOpacity = it)) }
+            )
+        )
         if (kind.type == PrayerTimesWidget::class.java || kind.type == NextPrayerWidget::class.java) {
             settings.addView(
                 card(
@@ -185,6 +215,21 @@ class WidgetConfigActivity : Activity() {
                 )
             )
             settings.addView(card("cfgInterval", intervals()))
+        }
+
+        if (kind.key == ClockWidget.KEY) {
+            val options = listOf("clock" to "tinyClock", "dates" to "tinyDates", "all" to "tinyAll", "left" to "tinyLeft")
+            settings.addView(
+                card(
+                    "cfgTiny",
+                    chips(options.map { Txt.get(lang, it.second) }, { options[it].first == draft.tiny }) {
+                        draft.tiny = options[it].first
+                        size = 72 to 72
+                        refresh()
+                    },
+                    hint("cfgTinyHint")
+                )
+            )
         }
 
         val panel = column(0, 10, 0, 0).apply {
@@ -542,6 +587,10 @@ class WidgetConfigActivity : Activity() {
         private val LINE = Color.parseColor("#94A3B8")
         private val SAMPLE_GREY = Color.parseColor("#64748B")
         private val SIZES = listOf("cfgSmall" to (160 to 110), "cfgStrip" to (320 to 80), "cfgMedium" to (320 to 180), "cfgLarge" to (320 to 380))
+        /** Ana ekran hücreleriyle: takvim, Ramazan ve saat widget'larında. */
+        private val CELL_SIZES = listOf(
+            "1×1" to (72 to 72), "2×1" to (155 to 72), "4×1" to (320 to 76), "2×2" to (160 to 160), "4×2" to (320 to 160), "4×3" to (320 to 250), "4×4" to (320 to 340)
+        )
         private val BACKGROUNDS = listOf("#F8FAFC", "#000000", "#065F46", "#14213D", "#FBF3E4", "#1E293B", "#0D9488", "#4F46E5", "#7C2D12", "#BE123C")
         private val TEXTS = listOf("#0F172A", "#FFFFFF", "#F1F5F9", "#3B2F2F", "#FDE68A", "#A7F3D0", "#BFDBFE", "#FECDD3")
         private val ACCENTS = listOf("#047857", "#34D399", "#FFFFFF", "#FCBF49", "#9A3412", "#6EE7B7", "#60A5FA", "#F472B6", "#E11D48")

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dış kutunun iç boşluğu dokunma alanının yerini belirler; boşluğun kendisi dokunmayı alttakine bırakır. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/zone_box"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/zone_hit"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

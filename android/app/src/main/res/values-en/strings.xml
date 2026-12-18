@@ -8,6 +8,12 @@
     <string name="widget_ayah_desc">Arabic, transliteration and translation, as you choose</string>
     <string name="widget_tasks_label">Daily Tasks</string>
     <string name="widget_tasks_desc">A daily list you tick off on the home screen</string>
+    <string name="widget_ramadan_label">Ramadan</string>
+    <string name="widget_ramadan_desc">Time until iftar and Fajr, five-day timetable</string>
+    <string name="widget_calendar_label">Hijri Calendar</string>
+    <string name="widget_calendar_desc">Hijri date, month view, week and blessed days</string>
+    <string name="widget_clock_label">Clock and Calendar</string>
+    <string name="widget_clock_desc">Clock, Hijri and Gregorian date, time to the next prayer</string>
     <string name="widget_config_label">Widget settings</string>
     <string name="zikr_screen_label">Black dhikr screen</string>
 </resources>

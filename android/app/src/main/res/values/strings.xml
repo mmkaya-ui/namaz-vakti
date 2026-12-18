@@ -13,6 +13,12 @@
     <string name="widget_ayah_desc">Arapça, okunuş ve meal; hangilerini istersen</string>
     <string name="widget_tasks_label">Günlük Ödevler</string>
     <string name="widget_tasks_desc">Ana ekrandan işaretlenen günlük liste</string>
+    <string name="widget_ramadan_label">Ramazan</string>
+    <string name="widget_ramadan_desc">İftara ve imsaka kalan süre, beş günlük imsakiye</string>
+    <string name="widget_calendar_label">Hicri Takvim</string>
+    <string name="widget_calendar_desc">Hicri tarih, ay görünümü, hafta ve mübarek günler</string>
+    <string name="widget_clock_label">Saat ve Takvim</string>
+    <string name="widget_clock_desc">Saat, hicri ve miladi tarih, sonraki vakte kalan süre</string>
     <string name="widget_config_label">Widget ayarları</string>
     <string name="zikr_screen_label">Siyah zikir ekranı</string>
 </resources>

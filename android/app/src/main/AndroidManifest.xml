@@ -110,6 +110,42 @@
         </receiver>
 
         <receiver
+            android:name=".widget.RamadanWidget"
+            android:exported="false"
+            android:label="@string/widget_ramadan_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ramadan_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CalendarWidget"
+            android:exported="false"
+            android:label="@string/widget_calendar_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_calendar_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ClockWidget"
+            android:exported="false"
+            android:label="@string/widget_clock_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.WidgetEventsReceiver"
             android:exported="false">
             <intent-filter>
@@ -145,6 +181,8 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Widget'taki saate dokununca telefonun saat uygulaması açılır; alarm kurulmaz. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Ayet metinlerini indiren iş "internet olunca" koşuluyla kurulur; Android 14 bunun için bu izni ister. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -161,4 +199,15 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Telefondaki saat ve takvim uygulamasının hangisi olduğunu bulmak için. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:host="com.android.calendar" android:mimeType="time/epoch" android:scheme="content" />
+        </intent>
+    </queries>
 </manifest>

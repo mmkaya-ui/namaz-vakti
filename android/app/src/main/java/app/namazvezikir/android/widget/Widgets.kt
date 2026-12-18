@@ -33,8 +33,9 @@ import kotlin.math.sqrt
 class WidgetFrame(val context: Context, val id: Int, val width: Int, val height: Int, size: Float? = null) {
     val config = WidgetConfig.of(context, id)
     val style = config.style
-    private val size = size ?: (style.size / 100f)
-    val draw = WidgetDraw(context, style.font, this.size.coerceAtLeast(1f))
+    /** Kullanıcının seçtiği yazı boyutu oranı; sığmadıysa küçültülmüş hâli. */
+    val ratio = size ?: (style.size / 100f)
+    val draw = WidgetDraw(context, style.font, ratio.coerceAtLeast(1f))
     val lang = WidgetStore.lang(context)
 
     /** Widget temel boyutuna göre kaç kat büyük. Yazı üst sınırları bununla çarpılır, küçük boyutta 1'de kalır. */
@@ -53,7 +54,7 @@ class WidgetFrame(val context: Context, val id: Int, val width: Int, val height:
     }
 
     /** Yazı boyutu %100'ün altındaysa en büyük sığan boyut o oranda küçültülür. */
-    fun shown(px: Float): Float = if (size >= 1f) px else maxOf(px * size, minOf(px, draw.px(8f)))
+    fun shown(px: Float): Float = if (ratio >= 1f) px else maxOf(px * ratio, minOf(px, draw.px(8f)))
 
     fun text(v: RemoteViews, id: Int, value: String, color: Int, sizePx: Float) {
         v.setTextViewText(id, if (style.font == WidgetFont.SANS) value else SpannableString(value).apply {
@@ -65,24 +66,34 @@ class WidgetFrame(val context: Context, val id: Int, val width: Int, val height:
 
     /** Geri sayımı sistem yürütür; uygulama her saniye çalışmaz. */
     fun countdown(v: RemoteViews, to: Long, color: Int, sizePx: Float) {
+        v.removeAllViews(R.id.countdown_box)
+        v.addView(R.id.countdown_box, timer(to, color, shown(sizePx)))
+    }
+
+    /** Canlı saat; telefon kendisi ilerletir. */
+    fun clock(color: Int, sizePx: Float) = RemoteViews(context.packageName, style.font.clock).apply {
+        setTextColor(R.id.widget_clock, color)
+        setTextViewTextSize(R.id.widget_clock, TypedValue.COMPLEX_UNIT_PX, sizePx)
+    }
+
+    fun timer(to: Long, color: Int, sizePx: Float): RemoteViews {
         val id = R.id.widget_countdown
         val timer = RemoteViews(context.packageName, style.font.countdown)
         timer.setTextColor(id, color)
-        timer.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, shown(sizePx))
+        timer.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, sizePx)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             timer.setChronometerCountDown(id, true)
             timer.setChronometer(id, SystemClock.elapsedRealtime() + (to - System.currentTimeMillis()), null, true)
         } else {
             timer.setChronometer(id, SystemClock.elapsedRealtime(), BaseWidget.time(to), false)
         }
-        v.removeAllViews(R.id.countdown_box)
-        v.addView(R.id.countdown_box, timer)
+        return timer
     }
 
     /** Simgeyi vurgu rengine boyar. */
     fun tint(v: RemoteViews, id: Int) {
         v.setInt(id, "setColorFilter", style.accent or (255 shl 24))
-        v.setInt(id, "setImageAlpha", style.textAlpha)
+        v.setInt(id, "setImageAlpha", style.accentAlpha)
     }
 
     /** İçinde olunan vaktin vurgulu kutusu. */
@@ -95,7 +106,7 @@ class WidgetFrame(val context: Context, val id: Int, val width: Int, val height:
                 v.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(style.accentText))
             }
             // Android 11 ve altında yalnızca hazır renklerin yuvarlak köşeli kutusu var.
-            preset != null && style.textOpacity == 100 -> v.setInt(id, "setBackgroundResource", preset.pill)
+            preset != null && style.accentOpacity == 100 -> v.setInt(id, "setBackgroundResource", preset.pill)
             else -> v.setInt(id, "setBackgroundColor", style.accentText)
         }
     }
@@ -110,6 +121,7 @@ abstract class BaseWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         for (id in ids) {
             WidgetConfig.adoptDraft(context, javaClass, id)
+            WidgetConfig.adoptDesign(context, javaClass, id)
             draw(context, manager, id)
         }
         WidgetScheduler.schedule(context)

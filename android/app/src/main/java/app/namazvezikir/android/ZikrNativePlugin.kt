@@ -1,7 +1,9 @@
 package app.namazvezikir.android
 
 import android.Manifest
+import android.app.Activity
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.activity.result.ActivityResult
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
@@ -25,11 +28,14 @@ import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URL
@@ -619,6 +625,88 @@ class ZikrNativePlugin : Plugin() {
         call.resolve()
     }
 
+    // ---- Yedekleme -------------------------------------------------------------
+
+    /** Telefonun "Kaydet" penceresiyle metin dosyası yazar. */
+    @PluginMethod
+    fun saveTextFile(call: PluginCall) {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, call.getString("name"))
+        pickFile(call, intent, "textFileSaved")
+    }
+
+    @ActivityCallback
+    private fun textFileSaved(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        val uri = result.data?.data.takeIf { result.resultCode == Activity.RESULT_OK }
+        if (uri == null) {
+            call.resolve(JSObject().put("saved", false))
+            return
+        }
+        try {
+            // "wt": var olan daha uzun bir dosyanın üzerine yazılırsa sonunda eski metin kalmaz.
+            val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("no stream")
+            out.use { it.write(call.getString("text").orEmpty().toByteArray()) }
+            call.resolve(JSObject().put("saved", true))
+        } catch (e: Exception) {
+            call.reject("WRITE_FAILED", e)
+        }
+    }
+
+    /** Dosya seçtirir. Yedeğin uzantısını bazı telefonlar tanımadığı için bütün dosyalar seçilebilir; içeriği uygulama denetler. */
+    @PluginMethod
+    fun openTextFile(call: PluginCall) {
+        pickFile(call, Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), "textFileOpened")
+    }
+
+    @ActivityCallback
+    private fun textFileOpened(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        val uri = result.data?.data.takeIf { result.resultCode == Activity.RESULT_OK }
+        if (uri == null) {
+            call.resolve(JSObject())
+            return
+        }
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("no stream")
+            // Yanlışlıkla seçilen büyük bir dosya belleği doldurmasın.
+            val bytes = input.use { stream ->
+                val buffer = ByteArrayOutputStream()
+                val part = ByteArray(16_384)
+                while (buffer.size() <= MAX_BACKUP_BYTES) {
+                    val n = stream.read(part)
+                    if (n < 0) break
+                    buffer.write(part, 0, n)
+                }
+                buffer.toByteArray()
+            }
+            call.resolve(JSObject().put("text", if (bytes.size > MAX_BACKUP_BYTES) "" else String(bytes)))
+        } catch (e: Exception) {
+            call.reject("READ_FAILED", e)
+        }
+    }
+
+    private fun pickFile(call: PluginCall, intent: Intent, callback: String) {
+        try {
+            startActivityForResult(call, intent, callback)
+        } catch (e: ActivityNotFoundException) {
+            call.reject("NO_FILE_APP", e)
+        }
+    }
+
+    @PluginMethod
+    fun exportWidgetDesigns(call: PluginCall) {
+        call.resolve(JSObject().put("designs", WidgetConfig.exportDesigns(context)))
+    }
+
+    @PluginMethod
+    fun importWidgetDesigns(call: PluginCall) {
+        call.data.optJSONObject("designs")?.let { WidgetConfig.importDesigns(context, it) }
+        call.resolve()
+    }
+
     /** Widget veya bildirimden gelindiyse açılacak sekme; bir kez okunur. */
     @PluginMethod
     fun getLaunchTarget(call: PluginCall) {
@@ -647,6 +735,7 @@ class ZikrNativePlugin : Plugin() {
 
     companion object {
         private const val SURFACE_FLOATING = "floating"
+        private const val MAX_BACKUP_BYTES = 2_000_000
         private const val ACTION_LIVE_UPDATE_SETTINGS = "android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS"
         private const val EXTRA_APP_PACKAGE = "android.provider.extra.APP_PACKAGE"
 

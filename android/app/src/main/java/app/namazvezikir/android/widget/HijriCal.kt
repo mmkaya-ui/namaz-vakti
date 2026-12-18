@@ -124,6 +124,14 @@ class HijriCal(
     /** "18 Aralık Cuma", "Friday, 18 December". */
     fun fullDate(day: Long): String = if (lang == "tr") "${date(day)} ${weekday(day)}" else "${weekday(day)}, ${date(day)}"
 
+    /** Aynı günün uzundan kısaya yazılışları; widget'a okunur boyutta sığan ilki kullanılır. */
+    fun dates(day: Long): List<String> = listOf(fullDate(day), date(day), dateShort(day))
+
+    /** "4 Ocak Pazartesi akşamı", "Monday evening, 4 January"; yer yoksa yalnızca tarih. */
+    fun holyDates(e: HolyDay): List<String> = listOf(
+        if (lang == "tr") "${date(e.day)} ${e.whenText}" else "${e.whenText}, ${date(e.day)}", date(e.day), dateShort(e.day)
+    )
+
     /** Bir miladi ayın içindeki hicri aylar: "Recep – Şaban 1448". */
     fun hijriRange(first: Long, last: Long): String {
         val a = of(first) ?: return ""
