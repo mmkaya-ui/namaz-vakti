@@ -186,7 +186,11 @@ class WidgetPhoneTest {
         }
         fun ready(): Boolean {
             var ok = false
-            Phone.onMain { ok = view.failed || view.findViewById<View>(R.id.widget_root) != null && texts(view).any { it.text.isNotBlank() } }
+            // Takvim, Ramazan ve saat widget'larının sabit yazıları resmin içindedir.
+            Phone.onMain {
+                ok = view.failed || view.findViewById<ImageView>(R.id.board_image)?.drawable != null ||
+                    view.findViewById<View>(R.id.widget_root) != null && texts(view).any { it.text.isNotBlank() }
+            }
             return ok
         }
         try {
