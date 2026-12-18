@@ -59,7 +59,7 @@ function chosenTests() {
   const prefixes = value('test')?.split(',');
   if (!prefixes) return '';
   const folder = join(android, 'app/src/androidTest/java/app/namazvezikir/android');
-  const found = ['ZikrPhoneTest', 'widget/WidgetPhoneTest'].flatMap((file) =>
+  const found = ['ZikrPhoneTest', 'widget/WidgetPhoneTest', 'widget/BoardPhoneTest'].flatMap((file) =>
     [...readFileSync(join(folder, `${file}.kt`), 'utf-8').matchAll(/@Test\s+fun (\w+)\(/g)]
       .filter(([, name]) => prefixes.some((prefix) => name.startsWith(prefix)))
       .map(([, name]) => `${PKG}.${file.replace('/', '.')}#${name}`)
