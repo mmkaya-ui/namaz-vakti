@@ -7,7 +7,7 @@ import { checkForPwaUpdate } from '@/hooks/usePwaUpdate';
 import { isNativeAndroid } from '@/services/nativeBridge';
 import { getActiveTeheccudWindow, getNextPrayer } from '@/services/prayerTimes';
 import type { ComputedPrayerTimes, PrayerKey } from '@/types';
-import { formatClockTime, formatCountdown } from '@/utils/date';
+import { countdownParts, formatClockTime } from '@/utils/date';
 
 const PULL_THRESHOLD = 56;
 
@@ -47,24 +47,29 @@ const NextPrayerHero = memo(function NextPrayerHero({
       <div className="absolute top-0 right-0 opacity-10 transform translate-x-4 -translate-y-4">
         <Moon size={100} />
       </div>
-      <div className="relative z-10 flex justify-between items-start mb-2">
-        <div>
-          <h2
-            className="text-emerald-100 text-xs font-medium uppercase tracking-wider"
-            style={fs(0.75)}
-          >
+      <div className="relative z-10 mb-2">
+        <div className="flex justify-between items-start gap-x-3 text-emerald-100 text-xs">
+          <h2 className="font-medium uppercase tracking-wider" style={fs(0.75)}>
             {t('nextPrayer')}
           </h2>
-          <h1 className="text-2xl font-bold mt-1" style={fs(1.5)}>
+          <p style={fs(0.75)}>{t('remaining')}</p>
+        </div>
+        {/* Uzun vakit adı ile süre yan yana sığmazsa süre alt satıra geçer. */}
+        <div className="flex flex-wrap justify-between items-baseline gap-x-3 mt-1">
+          <h1 className="text-2xl font-bold" style={fs(1.5)}>
             {t(next.key)}
           </h1>
-        </div>
-        <div className="text-right">
-          <p className="text-emerald-100 text-xs" style={fs(0.75)}>
-            {t('remaining')}
-          </p>
-          <p className="text-2xl font-mono font-semibold mt-1" style={fs(1.5)}>
-            {formatCountdown(diffMs)}
+          <p className="text-2xl font-mono font-semibold whitespace-nowrap ml-auto" style={fs(1.5)}>
+            {countdownParts(diffMs, {
+              hour: t('unitHour'),
+              minute: t('unitMinute'),
+              second: t('unitSecond')
+            }).map(({ value, unit }, i) => (
+              <span key={unit} className={i > 0 ? 'ml-2' : ''}>
+                {value}
+                <span className="font-sans text-[0.6em] ml-0.5">{unit}</span>
+              </span>
+            ))}
           </p>
         </div>
       </div>

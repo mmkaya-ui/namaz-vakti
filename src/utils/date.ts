@@ -33,7 +33,14 @@ export function formatClockTime(date: Date): string {
   });
 }
 
-export function formatCountdown(ms: number): string {
+export interface CountdownUnits {
+  hour: string;
+  minute: string;
+  second: string;
+}
+
+/** Kalan süre, birimleri ayrı: "1 sa 5 dk". Birimler ekranda sayılardan küçük yazılır. */
+export function countdownParts(ms: number, units: CountdownUnits): { value: string; unit: string }[] {
   const safeMs = Math.max(0, ms);
   const totalSeconds = Math.floor(safeMs / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -41,12 +48,18 @@ export function formatCountdown(ms: number): string {
   const seconds = totalSeconds % 60;
 
   if (hours > 0) {
-    return `${hours}h ${minutes}m`;
+    return [
+      { value: String(hours), unit: units.hour },
+      { value: String(minutes), unit: units.minute }
+    ];
   }
   if (minutes > 0) {
-    return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+    return [
+      { value: String(minutes), unit: units.minute },
+      { value: String(seconds).padStart(2, '0'), unit: units.second }
+    ];
   }
-  return `${seconds}s`;
+  return [{ value: String(seconds), unit: units.second }];
 }
 
 export function formatMmSs(totalSeconds: number): string {

@@ -79,7 +79,7 @@ export const Header = memo(function Header() {
               <>
                 <SunMoon size={16} className="text-emerald-600 dark:text-emerald-400" />
                 <span className="text-[9px] font-bold uppercase tracking-tight leading-none">
-                  AUTO
+                  {t('themeAutoShort')}
                 </span>
               </>
             )}

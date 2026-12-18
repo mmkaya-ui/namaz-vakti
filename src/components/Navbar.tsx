@@ -21,7 +21,7 @@ export const Navbar = memo(function Navbar({ active, setActive }: NavbarProps) {
 
   return (
     <nav
-      aria-label="Main navigation"
+      aria-label={t('mainMenu')}
       className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-850 border-t border-slate-100 dark:border-slate-800 z-50 shadow-[0_-5px_15px_rgba(0,0,0,0.05)] pb-safe transition-colors duration-300"
     >
       <div className="grid grid-cols-4 w-full h-16 max-w-md mx-auto">
@@ -48,7 +48,10 @@ export const Navbar = memo(function Navbar({ active, setActive }: NavbarProps) {
               <div className={`transition-transform duration-200 ${isActive ? '-translate-y-1' : ''}`}>
                 <IconComp size={20} />
               </div>
-              <span className="text-[9px] font-medium max-w-[64px] truncate" style={fs(0.6)}>
+              <span
+                className="text-[9px] font-medium max-w-full truncate"
+                style={{ ...fs(0.6), fontSize: `min(${fs(0.6).fontSize}, 4.6vw)` }}
+              >
                 {t(id)}
               </span>
             </button>

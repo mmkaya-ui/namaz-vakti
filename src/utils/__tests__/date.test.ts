@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatCountdown,
+  countdownParts,
   formatMmSs,
   getLocalDateKey,
   getSecureRandomInt
@@ -13,10 +13,15 @@ describe('date & random utilities', () => {
   });
 
   it('clamps negative countdowns and formats durations clearly', () => {
-    expect(formatCountdown(-5000)).toBe('0s');
-    expect(formatCountdown(45_000)).toBe('45s');
-    expect(formatCountdown(125_000)).toBe('2m 05s');
-    expect(formatCountdown(3_900_000)).toBe('1h 5m');
+    const units = { hour: 'sa', minute: 'dk', second: 'sn' };
+    const text = (ms: number) =>
+      countdownParts(ms, units)
+        .map(({ value, unit }) => `${value} ${unit}`)
+        .join(' ');
+    expect(text(-5000)).toBe('0 sn');
+    expect(text(45_000)).toBe('45 sn');
+    expect(text(125_000)).toBe('2 dk 05 sn');
+    expect(text(3_900_000)).toBe('1 sa 5 dk');
   });
 
   it('formats mm:ss cleanly', () => {

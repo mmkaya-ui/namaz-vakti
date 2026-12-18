@@ -374,7 +374,7 @@ export const SettingsView = memo(function SettingsView() {
               <span className="relative ml-1 inline-block">
                 <button
                   type="button"
-                  aria-label="iOS vibration info"
+                  aria-label={t('vibrationInfo')}
                   onClick={(e) => {
                     e.stopPropagation();
                     setShowVibHint((v) => !v);
@@ -896,7 +896,7 @@ export const SettingsView = memo(function SettingsView() {
                   : 'bg-slate-100 text-slate-500'
               }`}
             >
-              {notifPermission === 'granted' ? 'ON' : 'OFF'}
+              {notifPermission === 'granted' ? t('on') : t('off')}
             </div>
           </button>
         </div>
@@ -921,13 +921,13 @@ export const SettingsView = memo(function SettingsView() {
           v{__APP_VERSION__} • {t('appName')}
         </p>
         <a
-          href="https://namazvezikir.app/downloads/LICENSE.txt"
+          href="https://github.com/mmkaya-ui/namaz-vakti"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-block mt-0.5 py-1 text-[9px] text-slate-400 dark:text-slate-600 underline underline-offset-2"
           style={fs(0.65)}
         >
-          © Mert Mercankaya • {t('license')}
+          GitHub
         </a>
       </div>
 
