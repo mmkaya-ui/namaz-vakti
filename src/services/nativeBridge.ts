@@ -177,6 +177,10 @@ interface ZikrNativePluginInterface {
   getTasks(): Promise<NativeTasksState>;
   ackTasks(options: { rev: number }): Promise<void>;
   getLaunchTarget(): Promise<LaunchTarget>;
+  saveTextFile(options: { name: string; text: string }): Promise<{ saved: boolean }>;
+  openTextFile(): Promise<{ text?: string }>;
+  exportWidgetDesigns(): Promise<{ designs: Record<string, Record<string, unknown>> }>;
+  importWidgetDesigns(options: { designs: Record<string, Record<string, unknown>> }): Promise<void>;
   getAppInfo(): Promise<NativeAppInfo>;
   canRequestPackageInstalls(): Promise<{ granted: boolean }>;
   openUnknownAppSourcesSettings(): Promise<void>;
@@ -345,6 +349,25 @@ export const ackNativeTasks = (rev: number) => quietly(() => ZikrNative.ackTasks
 export function addTasksListener(callback: (state: NativeTasksState) => void): () => void {
   return subscribeNativeEvent<NativeTasksState>('tasksChanged', callback);
 }
+
+// ---- Yedekleme --------------------------------------------------------------
+
+/** Telefonun "Kaydet" penceresini açar. Kullanıcı vazgeçerse false; yazılamazsa hata fırlatır. */
+export async function saveTextFile(name: string, text: string): Promise<boolean> {
+  return (await ZikrNative.saveTextFile({ name, text })).saved;
+}
+
+/** Telefonun dosya penceresini açar. Kullanıcı vazgeçerse null. */
+export async function openTextFile(): Promise<string | null> {
+  return (await ZikrNative.openTextFile()).text ?? null;
+}
+
+export async function exportWidgetDesigns(): Promise<Record<string, Record<string, unknown>> | null> {
+  return (await quietly(() => ZikrNative.exportWidgetDesigns()))?.designs ?? null;
+}
+
+export const importWidgetDesigns = (designs: Record<string, Record<string, unknown>>) =>
+  quietly(() => ZikrNative.importWidgetDesigns({ designs }));
 
 export const getLaunchTarget = () => quietly(() => ZikrNative.getLaunchTarget());
 

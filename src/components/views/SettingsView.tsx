@@ -18,13 +18,13 @@ import {
   Smartphone,
   Sun,
   SunMoon,
-  Trash2,
   Type,
   Vibrate,
   Volume2
 } from 'lucide-react';
 import { HelpModal } from '@/components/HelpModal';
 import { AndroidZikrSettings } from '@/components/settings/AndroidZikrSettings';
+import { BackupSettings } from '@/components/settings/BackupSettings';
 import { PrayerReminderSettings } from '@/components/settings/PrayerReminderSettings';
 import { useApp } from '@/context/AppContext';
 import type { GuideId } from '@/data/guide';
@@ -37,7 +37,6 @@ import {
 } from '@/services/nativeBridge';
 import { sendNotification } from '@/services/notifications';
 import {
-  clearQuranDb,
   downloadFullQuranForLang,
   getDownloadedPageCountForLang,
   TOTAL_QURAN_PAGES
@@ -218,21 +217,6 @@ export const SettingsView = memo(function SettingsView() {
       const message = e instanceof Error ? e.message : String(e);
       window.alert(`${t('error')}: ${message}`);
     }
-  };
-
-  const handleResetAllData = async () => {
-    if (!window.confirm(t('areYouSure'))) return;
-    try {
-      localStorage.clear();
-      await clearQuranDb();
-      if ('caches' in window) {
-        const names = await caches.keys();
-        await Promise.all(names.map((n) => caches.delete(n)));
-      }
-    } catch {
-      // Reload anyway
-    }
-    window.location.reload();
   };
 
   const isFullCached = cachedPagesCount >= TOTAL_QURAN_PAGES;
@@ -902,19 +886,8 @@ export const SettingsView = memo(function SettingsView() {
         </div>
       )}
 
-      {/* Reset All Data */}
-      <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={() => void handleResetAllData()}
-          className="w-full flex items-center justify-center space-x-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 p-2 rounded-lg transition-colors"
-        >
-          <Trash2 size={16} />
-          <span className="font-bold text-xs" style={fs(0.75)}>
-            {t('resetAllData')}
-          </span>
-        </button>
-      </div>
+      {/* Backup & reset */}
+      <BackupSettings />
 
       <div className="text-center pb-2">
         <p className="text-[9px] text-slate-400 dark:text-slate-600" style={fs(0.65)}>

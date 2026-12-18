@@ -17,4 +17,12 @@ describe('çeviriler', () => {
       expect(holes(other.get(key) ?? ''), key).toEqual(holes(text));
     }
   });
+
+  it('ekranlarda kullanılan her anahtar çevrilmiş', () => {
+    const files = import.meta.glob<string>('/src/**/*.tsx', { query: '?raw', import: 'default', eager: true });
+    const missing = Object.entries(files).flatMap(([file, code]) =>
+      [...code.matchAll(/\bt\(\s*'([^']+)'/g)].filter(([, key]) => !tr.has(key)).map(([, key]) => `${file}: ${key}`)
+    );
+    expect(missing).toEqual([]);
+  });
 });
