@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useState, type CSSProperties } from 'react';
 import { Moon, Sun, SunMoon, WifiOff } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { formatClockTime } from '@/utils/date';
@@ -17,7 +17,8 @@ const HeaderClock = memo(function HeaderClock() {
   return (
     <div
       className="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded"
-      style={fs(0.875)}
+      // Büyük yazıda saat, dar ekranda uygulama adına yer bıraksın.
+      style={{ ...fs(0.875), fontSize: `min(${fs(0.875).fontSize}, 5.4vw)` }}
     >
       {timeStr}
     </div>
@@ -43,14 +44,14 @@ export const Header = memo(function Header() {
           </>
         )}
 
-        <div className="flex items-center space-x-2 relative z-10 min-w-0">
+        <div className="flex flex-1 items-center space-x-2 relative z-10 min-w-0 mr-2">
           <div className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center text-white shrink-0">
             <Moon size={18} />
           </div>
-          <div className="flex flex-col justify-center min-w-0">
+          <div className="app-title-box flex flex-1 flex-col justify-center min-w-0">
             <span
-              className="font-bold text-base tracking-tight text-slate-800 dark:text-slate-100 leading-tight truncate"
-              style={fs(1)}
+              className="app-title font-bold tracking-tight text-slate-800 dark:text-slate-100 truncate"
+              style={{ '--app-title-size': fs(1).fontSize } as CSSProperties}
             >
               {t('appName')}
             </span>

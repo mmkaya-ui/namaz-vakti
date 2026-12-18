@@ -665,12 +665,12 @@ export const SettingsView = memo(function SettingsView() {
 
       {/* Theme Mode Selector (Light / OLED Dark / Sunrise-Sunset Auto) */}
       <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-1.5">
-        <div className="flex justify-between items-center gap-2">
+        <div className="flex flex-wrap justify-between items-center gap-x-2 gap-y-1.5">
           <h3 className="font-semibold text-slate-700 dark:text-slate-300 flex items-center text-xs" style={fs(0.75)}>
             <SunMoon size={14} className="mr-1.5 text-emerald-500" />
             {t('themeTitle')}
           </h3>
-          <div className="flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg">
+          <div className="flex flex-wrap grow max-w-full bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg">
             {(
               [
                 { id: 'light' as ThemeMode, label: t('themeLight'), Icon: Sun },
@@ -682,7 +682,7 @@ export const SettingsView = memo(function SettingsView() {
                 key={id}
                 type="button"
                 onClick={() => setThemeMode(id)}
-                className={`px-2 py-1 rounded-md text-[10px] font-medium transition flex items-center gap-1 ${
+                className={`grow justify-center px-2 py-1 rounded-md text-[10px] font-medium transition flex items-center gap-1 ${
                   themeMode === id
                     ? 'bg-white dark:bg-slate-600 shadow text-emerald-600 dark:text-emerald-400'
                     : 'text-slate-500 dark:text-slate-400'

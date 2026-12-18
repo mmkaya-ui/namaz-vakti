@@ -156,6 +156,17 @@ input[type='range'] {
   font-size: 0.65rem;
 }
 
+/* Uygulama adı seçilen yazı boyutunda durur; dar ekranda kesilmek yerine yerine sığacak kadar küçülür. */
+.app-title-box {
+  container-type: inline-size;
+}
+
+.app-title {
+  font-size: var(--app-title-size);
+  font-size: min(var(--app-title-size), 13.5cqw);
+  line-height: 1.4;
+}
+
 /* Modal Overlay */
 .modal-overlay {
   background-color: rgba(0, 0, 0, 0.5);

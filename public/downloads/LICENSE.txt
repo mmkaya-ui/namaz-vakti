@@ -42,10 +42,10 @@ respective licenses.
 
 5. EARLIER VERSIONS
 No license was granted for versions 3.0.0 and 3.1.0 on the `main` branch; all
-rights in them are reserved. The separate, older code on the `master` branch
-(last commit 9a0750e, 15 May 2026) was marked as MIT in its README. The
-permission given for that code remains valid, but it does not extend to the
-`main` branch or to later versions.
+rights in them are reserved. The separate, older code formerly published on the
+`master` branch (last commit 9a0750e, 15 May 2026) was marked as MIT in its
+README. The permission given for that code remains valid, but it does not extend
+to the `main` branch or to later versions.
 
 6. NO WARRANTY
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
