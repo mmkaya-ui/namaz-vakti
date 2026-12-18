@@ -7,6 +7,8 @@ export type TabId = 'times' | 'tasbeeh' | 'quran' | 'settings';
 interface NavbarProps {
   active: TabId;
   setActive: (tab: TabId) => void;
+  /** Sekmenin içinde bir alt ekran (Takvim) açık: sekmeye dokununca sekmenin kendisine dönülür. */
+  inside?: boolean;
 }
 
 const TABS: { id: TabId; IconComp: typeof Clock }[] = [
@@ -16,7 +18,7 @@ const TABS: { id: TabId; IconComp: typeof Clock }[] = [
   { id: 'settings', IconComp: Menu }
 ];
 
-export const Navbar = memo(function Navbar({ active, setActive }: NavbarProps) {
+export const Navbar = memo(function Navbar({ active, setActive, inside = false }: NavbarProps) {
   const { t, fs } = useApp();
 
   return (
@@ -34,7 +36,7 @@ export const Navbar = memo(function Navbar({ active, setActive }: NavbarProps) {
               aria-label={t(id)}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => {
-                if (!isActive) {
+                if (!isActive || inside) {
                   window.history.pushState({ tab: id }, '', `#${id}`);
                   setActive(id);
                 }

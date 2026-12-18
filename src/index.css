@@ -74,6 +74,11 @@ body {
   padding-bottom: calc(env(safe-area-inset-bottom) + 65px);
 }
 
+/* Takvim ekranında üst çubuk yerine kendi başlığı vardır. */
+.main-layout.calendar-layout {
+  padding-top: calc(env(safe-area-inset-top) + 8px);
+}
+
 /* Utilities */
 .will-change-transform {
   will-change: transform;

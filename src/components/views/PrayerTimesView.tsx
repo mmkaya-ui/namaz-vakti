@@ -1,11 +1,24 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, MapPin, Moon, RefreshCw, Sun } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, MapPin, Moon, RefreshCw, Sun } from 'lucide-react';
 import { LoadingView } from '@/components/LoadingView';
+import type { CalendarTab } from '@/components/views/CalendarView';
 import { useApp } from '@/context/AppContext';
 import { checkForUpdates } from '@/hooks/useAndroidAppUpdate';
 import { checkForPwaUpdate } from '@/hooks/usePwaUpdate';
 import { isNativeAndroid } from '@/services/nativeBridge';
-import { getActiveTeheccudWindow, getNextPrayer } from '@/services/prayerTimes';
+import {
+  dateOfDay,
+  dayNumber,
+  type FastingTarget,
+  fastingTarget,
+  formatHijri,
+  hijriOf,
+  holyDayLeft,
+  holyDayName,
+  isRamadan,
+  nextHolyDay
+} from '@/services/hijri';
+import { computePrayerTimes, getActiveTeheccudWindow, getNextPrayer } from '@/services/prayerTimes';
 import type { ComputedPrayerTimes, PrayerKey } from '@/types';
 import { countdownParts, formatClockTime } from '@/utils/date';
 
@@ -14,6 +27,24 @@ const PULL_THRESHOLD = 56;
 export function computePullDistance(deltaY: number): number {
   if (deltaY <= 0) return 0;
   return Math.min(92, Math.round(Math.pow(deltaY, 0.85)));
+}
+
+function Countdown({ ms, size }: { ms: number; size: number }) {
+  const { t, fs } = useApp();
+  return (
+    <p className="text-2xl font-mono font-semibold whitespace-nowrap ml-auto" style={fs(size)}>
+      {countdownParts(ms, {
+        hour: t('unitHour'),
+        minute: t('unitMinute'),
+        second: t('unitSecond')
+      }).map(({ value, unit }, i) => (
+        <span key={unit} className={i > 0 ? 'ml-2' : ''}>
+          {value}
+          <span className="font-sans text-[0.6em] ml-0.5">{unit}</span>
+        </span>
+      ))}
+    </p>
+  );
 }
 
 const NextPrayerHero = memo(function NextPrayerHero({
@@ -42,6 +73,10 @@ const NextPrayerHero = memo(function NextPrayerHero({
     onBoundaryReached(next.key);
   }, [next.key, onBoundaryReached]);
 
+  const today = dayNumber(now);
+  const fasting = fastingTarget(prayerTimes, now, today);
+  if (fasting) return <FastingHero fasting={fasting} now={now} today={today} />;
+
   return (
     <div className="bg-gradient-to-br from-emerald-600 to-teal-800 rounded-2xl p-3 min-h-[100px] text-white shadow-lg relative overflow-hidden transition-colors duration-300">
       <div className="absolute top-0 right-0 opacity-10 transform translate-x-4 -translate-y-4">
@@ -59,18 +94,7 @@ const NextPrayerHero = memo(function NextPrayerHero({
           <h1 className="text-2xl font-bold" style={fs(1.5)}>
             {t(next.key)}
           </h1>
-          <p className="text-2xl font-mono font-semibold whitespace-nowrap ml-auto" style={fs(1.5)}>
-            {countdownParts(diffMs, {
-              hour: t('unitHour'),
-              minute: t('unitMinute'),
-              second: t('unitSecond')
-            }).map(({ value, unit }, i) => (
-              <span key={unit} className={i > 0 ? 'ml-2' : ''}>
-                {value}
-                <span className="font-sans text-[0.6em] ml-0.5">{unit}</span>
-              </span>
-            ))}
-          </p>
+          <Countdown ms={diffMs} size={1.5} />
         </div>
       </div>
       <div className="flex items-center space-x-2 text-xs text-emerald-100 bg-emerald-900/30 w-fit px-2 py-1 rounded-full backdrop-blur-sm relative z-10">
@@ -78,6 +102,122 @@ const NextPrayerHero = memo(function NextPrayerHero({
         <span style={fs(0.75)}>{locationName}</span>
       </div>
     </div>
+  );
+});
+
+/** Ramazan'da yeşil alan: gündüz iftara, gece imsaka kalan süre ve orucun geçen kısmı. */
+function FastingHero({ fasting, now, today }: { fasting: FastingTarget; now: Date; today: number }) {
+  const { t, fs, lang } = useApp();
+  const hijri = hijriOf(today);
+  const total = fasting.to.getTime() - fasting.from.getTime();
+  const done = Math.min(1, Math.max(0, (now.getTime() - fasting.from.getTime()) / total));
+  const iftar = fasting.kind === 'iftar';
+  return (
+    <div className="bg-gradient-to-br from-emerald-700 to-teal-800 rounded-2xl p-3 text-white shadow-lg relative overflow-hidden transition-colors duration-300">
+      <div className="absolute top-0 right-0 opacity-10 transform translate-x-4 -translate-y-4">
+        <Moon size={100} />
+      </div>
+      <div className="relative z-10">
+        <div className="flex flex-wrap justify-between items-baseline gap-x-3 text-emerald-100">
+          <p className="font-semibold" style={fs(0.69)}>
+            {hijri && formatHijri(hijri, lang)}
+          </p>
+          <p style={fs(0.69)}>
+            {hijri && isRamadan(today)
+              ? t('ramadanDay', { n: hijri.day, total: hijri.length })
+              : t('ramadanTomorrow')}
+          </p>
+        </div>
+        <h1 className="text-emerald-100 mt-2" style={fs(0.79)}>
+          {t(iftar ? 'untilIftar' : 'untilImsak')}
+        </h1>
+        <div className="flex">
+          <div className="-mt-0.5">
+            <Countdown ms={fasting.to.getTime() - now.getTime()} size={1.75} />
+          </div>
+        </div>
+        <div className="h-2 rounded-full bg-white/25 mt-2 overflow-hidden">
+          <div className="h-2 rounded-full bg-amber-300" style={{ width: `${(done * 100).toFixed(1)}%` }} />
+        </div>
+        <div className="flex flex-wrap justify-between gap-x-3 mt-1.5 text-emerald-50" style={fs(0.69)}>
+          <span>
+            {t(iftar ? 'fajr' : 'iftar')} <b className="font-mono">{formatClockTime(fasting.from)}</b>
+          </span>
+          <span>
+            {t(iftar ? 'iftar' : 'fajr')} <b className="font-mono">{formatClockTime(fasting.to)}</b>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Hicri tarih ve sıradaki mübarek gün; dokununca Takvim açılır. Ramazan'da iftar saati ve imsakiye. */
+const DateStrip = memo(function DateStrip({ onOpen }: { onOpen: (tab: CalendarTab) => void }) {
+  const { t, fs, lang, prayerTimes, coords, settings, localDateKey } = useApp();
+  const { methodId, asrMethod, offsets } = settings;
+  const [, tick] = useState(0);
+  // Akşam ezanıyla birlikte "yarın iftar" satırı ve imsakiye kısayolu güncellensin.
+  useEffect(() => {
+    const timer = window.setInterval(() => tick((n) => n + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const today = useMemo(() => {
+    const [y, m, d] = localDateKey.split('-').map(Number);
+    return dayNumber(new Date(y, m - 1, d));
+  }, [localDateKey]);
+  const tomorrowIftar = useMemo(
+    () => computePrayerTimes(coords, methodId, asrMethod, offsets, dateOfDay(today + 1)).times.maghrib,
+    [coords, methodId, asrMethod, offsets, today]
+  );
+
+  const hijri = hijriOf(today);
+  if (!hijri) return null;
+  const fasting = fastingTarget(prayerTimes, new Date(), today);
+  const next = nextHolyDay(today);
+  const left = next ? next.day - today : 0;
+  const nextText = !next
+    ? ''
+    : left <= 0
+      ? t('todayIs', { name: holyDayName(next.id, lang) })
+      : holyDayLeft(next.id, left, lang);
+
+  let title = formatHijri(hijri, lang);
+  let sub = nextText;
+  if (fasting) {
+    const todayFirst = fasting.kind === 'imsak' && new Date() < prayerTimes.times.fajr;
+    title = todayFirst
+      ? t('iftarToday', { time: formatClockTime(prayerTimes.times.maghrib) })
+      : isRamadan(today + 1)
+        ? t('iftarTomorrow', { time: formatClockTime(tomorrowIftar) })
+        : t('tomorrowIs', { name: holyDayName('eidFitr', lang) });
+    // Kadir Gecesi gibi günler Ramazan'da da görünsün.
+    sub = next && left <= 1 && next.id !== 'ramadan' && next.id !== 'eidFitr' ? nextText : '';
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(fasting ? 'table' : 'month')}
+      className="w-full min-h-[48px] flex items-center gap-3 px-3 py-1.5 text-left bg-white dark:bg-slate-850 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 transition-colors"
+    >
+      <span className="text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 p-1.5 rounded-lg shrink-0">
+        <CalendarDays size={18} />
+      </span>
+      <span className="flex-1 min-w-0 leading-snug">
+        <span className="block font-semibold text-slate-800 dark:text-slate-100" style={fs(0.79)}>
+          {title}
+        </span>
+        {sub && (
+          <span className="block text-slate-500 dark:text-slate-400" style={fs(0.65)}>
+            {sub}
+          </span>
+        )}
+      </span>
+      <span className="flex items-center font-semibold text-emerald-700 dark:text-emerald-400 shrink-0" style={fs(0.69)}>
+        {t(fasting ? 'calTable' : 'calendarTitle')}
+        <ChevronRight size={16} />
+      </span>
+    </button>
   );
 });
 
@@ -90,7 +230,11 @@ const PRAYER_ROWS: { key: PrayerKey; isSun: boolean }[] = [
   { key: 'isha', isSun: false }
 ];
 
-export const PrayerTimesView = memo(function PrayerTimesView() {
+export const PrayerTimesView = memo(function PrayerTimesView({
+  onOpenCalendar
+}: {
+  onOpenCalendar: (tab: CalendarTab) => void;
+}) {
   const { t, fs, prayerTimes, locationName, locationLoading, refreshAppState } = useApp();
   const [nextKey, setNextKey] = useState<PrayerKey>(() =>
     getNextPrayer(prayerTimes, new Date()).key
@@ -243,6 +387,7 @@ export const PrayerTimesView = memo(function PrayerTimesView() {
   }
 
   const teheccud = getActiveTeheccudWindow(prayerTimes, new Date());
+  const ramadanToday = isRamadan(dayNumber(prayerTimes.times.dhuhr));
   const isActivelyPulling = pullDistance > 0 && !refreshing && !feedbackKey;
   const pullProgress = Math.min(1, pullDistance / PULL_THRESHOLD);
   const pullLabel = refreshing
@@ -288,6 +433,8 @@ export const PrayerTimesView = memo(function PrayerTimesView() {
         onBoundaryReached={setNextKey}
       />
 
+      <DateStrip onOpen={onOpenCalendar} />
+
       <div className="bg-white dark:bg-slate-850 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden transition-colors duration-300">
         {PRAYER_ROWS.map(({ key, isSun }) => {
           const isNext = nextKey === key;
@@ -301,22 +448,32 @@ export const PrayerTimesView = memo(function PrayerTimesView() {
                   : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
               }`}
             >
-              <div className="flex items-center space-x-3 text-slate-700 dark:text-slate-300 font-medium">
+              <div className="flex items-center space-x-3 min-w-0 text-slate-700 dark:text-slate-300 font-medium">
                 <span className="text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 p-1.5 rounded-lg">
                   {isSun ? <Sun size={18} /> : <Moon size={18} />}
                 </span>
-                <span
-                  className={`text-sm ${
-                    isNext ? 'font-bold text-emerald-700 dark:text-emerald-300' : ''
-                  }`}
-                  style={fs(0.875)}
-                >
-                  {t(key)}
+                <span className="flex flex-wrap items-center gap-x-2.5 min-w-0">
+                  <span
+                    className={`text-sm ${
+                      isNext ? 'font-bold text-emerald-700 dark:text-emerald-300' : ''
+                    }`}
+                    style={fs(0.875)}
+                  >
+                    {t(key)}
+                  </span>
+                  {ramadanToday && (key === 'fajr' || key === 'maghrib') && (
+                    <span
+                      className="rounded-full bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 font-semibold px-2 py-0.5 whitespace-nowrap"
+                      style={fs(0.56)}
+                    >
+                      {t(key === 'fajr' ? 'suhoorEnds' : 'iftar')}
+                    </span>
+                  )}
                 </span>
               </div>
               <span
                 data-prayer-time={key}
-                className={`font-mono font-bold text-base ${
+                className={`font-mono font-bold text-base shrink-0 ${
                   isNext
                     ? 'text-emerald-700 dark:text-emerald-300'
                     : 'text-slate-800 dark:text-slate-200'
