@@ -44,7 +44,7 @@ export const DEFAULTS: {
     floatingVolumeKeys: true,
     zikrScreenMode: 'aod',
     autoZikrMode: true,
-    reminders: { minutes: {}, vibrate: true, sound: 'ney' }
+    reminders: { minutes: {}, vibrate: true, sound: 'ney', holyDays: 'off' }
   }
 };
 
@@ -101,8 +101,15 @@ function normalizeReminders(raw: Partial<ReminderSettings> | undefined): Reminde
     const value = raw?.minutes?.[key];
     if (typeof value === 'number' && value >= 0 && value <= 180) minutes[key] = Math.round(value);
   }
+  const before = (value: unknown) =>
+    typeof value === 'number' && value >= 0 && value <= 180 ? Math.round(value) : undefined;
+  const suhoor = before(raw?.suhoor);
+  const iftar = before(raw?.iftar);
   return {
     minutes,
+    ...(suhoor !== undefined && { suhoor }),
+    ...(iftar !== undefined && { iftar }),
+    holyDays: raw?.holyDays === 'before' || raw?.holyDays === 'morning' ? raw.holyDays : 'off',
     vibrate: raw?.vibrate !== false,
     sound: REMINDER_SOUNDS.includes(raw?.sound as ReminderSound) ? (raw?.sound as ReminderSound) : 'ney'
   };

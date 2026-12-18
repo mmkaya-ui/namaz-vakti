@@ -16,6 +16,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.namazvezikir.android.widget.BaseWidget
+import app.namazvezikir.android.widget.HolyDay
 import app.namazvezikir.android.widget.Prayer
 import app.namazvezikir.android.widget.WidgetStore
 import org.json.JSONObject
@@ -31,7 +32,10 @@ object PrayerReminders {
     private const val CHANNEL_PREFIX = "prayer_reminder_"
     private const val NOTIFICATION_ID = 4200
     private const val TEST_ID = 4299
+    private const val HOLY_ID = 4230
+    private const val FASTING_ID = 10
     private const val MAX_MINUTES = 180
+    private const val HOLY_KEEP_MS = 14 * 60 * 60_000L
 
     /** Telefon kapalıyken kaçan hatırlatma bu süreden eskiyse artık gösterilmez. */
     private const val LATE_MS = 10 * 60_000L
@@ -43,7 +47,7 @@ object PrayerReminders {
     private val SOUNDS = mapOf("ney" to "reminder_ney", "kanun" to "reminder_kanun", "water" to "reminder_water", "chime" to "reminder_chime")
     private val VIBRATION = longArrayOf(0, 350, 200, 350, 200, 600)
 
-    private class Config(val minutes: Map<Prayer, Int>, val vibrate: Boolean, val sound: String) {
+    private class Config(val rules: ReminderRules, val vibrate: Boolean, val sound: String) {
         val channel: String get() = CHANNEL_PREFIX + sound + if (vibrate) "_v" else ""
     }
 
@@ -56,8 +60,18 @@ object PrayerReminders {
             JSONObject()
         }
         val minutes = o.optJSONObject("minutes") ?: JSONObject()
+        fun before(key: String) = if (o.has(key) && !o.isNull(key)) o.optInt(key, 0).coerceIn(0, MAX_MINUTES) else null
         return Config(
-            minutes = Prayer.values().filter { minutes.has(it.key) }.associateWith { minutes.optInt(it.key, 0).coerceIn(0, MAX_MINUTES) },
+            rules = ReminderRules(
+                minutes = Prayer.values().filter { minutes.has(it.key) }.associateWith { minutes.optInt(it.key, 0).coerceIn(0, MAX_MINUTES) },
+                suhoor = before("suhoor"),
+                iftar = before("iftar"),
+                holyDays = when (o.optString("holyDays")) {
+                    "before" -> ReminderRules.Holy.BEFORE
+                    "morning" -> ReminderRules.Holy.MORNING
+                    else -> ReminderRules.Holy.OFF
+                }
+            ),
             vibrate = o.optBoolean("vibrate", true),
             sound = o.optString("sound", "ney").takeIf { it in SOUNDS || it == "system" || it == "none" } ?: "ney"
         )
@@ -70,7 +84,7 @@ object PrayerReminders {
 
     fun schedule(context: Context) {
         val app = context.applicationContext
-        val next = WidgetStore.data(app)?.let { ReminderPlan.next(it.days, config(app).minutes, System.currentTimeMillis()) }
+        val next = WidgetStore.data(app)?.let { ReminderPlan.next(it.days, config(app).rules, it.calendar, System.currentTimeMillis()) }
         val alarm = PendingIntent.getBroadcast(
             app,
             610,
@@ -92,16 +106,27 @@ object PrayerReminders {
         val data = WidgetStore.data(context)
         if (data != null) {
             val from = if (last > now) now else maxOf(last, now - LATE_MS)
-            for (r in ReminderPlan.due(data.days, config(context).minutes, from, now)) show(context, data, r, now)
+            for (r in ReminderPlan.due(data.days, config(context).rules, data.calendar, from, now)) show(context, data, r, now)
         }
         schedule(context)
     }
 
     private fun show(context: Context, data: WidgetStore.Data, reminder: Reminder, now: Long) {
+        if (reminder.holyDay != null) {
+            showHolyDay(context, data, reminder, reminder.holyDay)
+            return
+        }
         // Geç çalan hatırlatma, kalan süreyi doğru söylesin.
         val left = ((reminder.prayerMs - now + 59_999L) / 60_000L).toInt()
         val name = data.name(reminder.prayer)
-        val title = if (left > 0) {
+        val fasting = when (reminder.kind) {
+            Reminder.Kind.SUHOOR -> if (left > 0) "remindSuhoor" else "remindSuhoorEnd"
+            Reminder.Kind.IFTAR -> if (left > 0) "remindIftar" else "remindIftarNow"
+            else -> null
+        }
+        val title = if (fasting != null) {
+            Txt.get(data.lang, fasting).replace("{n}", "$left")
+        } else if (left > 0) {
             Txt.get(data.lang, "remindSoon").replace("{to}", data.until(reminder.prayer).removeSuffix(" kalan")).replace("{name}", name).replace("{n}", "$left")
         } else {
             when (reminder.prayer) {
@@ -110,7 +135,16 @@ object PrayerReminders {
             }
         }
         val text = listOf("$name ${BaseWidget.time(reminder.prayerMs)}", data.location).filter { it.isNotBlank() }.joinToString(" · ")
-        post(context, NOTIFICATION_ID + reminder.prayer.ordinal, title, text, data.lang, reminder.prayerMs - now + KEEP_MS)
+        // Sahur ve iftar, aynı vaktin kendi hatırlatmasını silmesin.
+        val id = NOTIFICATION_ID + reminder.prayer.ordinal + if (fasting != null) FASTING_ID else 0
+        post(context, id, title, text, data.lang, reminder.prayerMs - now + KEEP_MS, if (fasting != null) "calendar-table" else null)
+    }
+
+    private fun showHolyDay(context: Context, data: WidgetStore.Data, reminder: Reminder, day: HolyDay) {
+        val title = if (reminder.kind == Reminder.Kind.HOLY_TOMORROW) day.tomorrowText else day.todayText
+        val text = listOf(data.calendar?.hijriText(day.day).orEmpty(), day.whenText).filter { it.isNotBlank() }.joinToString(" · ")
+        // Bütün gün görünür kalsın; kullanıcı kaydırınca gider.
+        post(context, HOLY_ID, title, text, data.lang, HOLY_KEEP_MS, "calendar-days")
     }
 
     /** Ayar ekranındaki "Dene": seçilen ses ve titreşimle örnek bildirim. */
@@ -149,7 +183,7 @@ object PrayerReminders {
         }
     }
 
-    private fun post(context: Context, id: Int, title: String, text: String, lang: String, keepMs: Long) {
+    private fun post(context: Context, id: Int, title: String, text: String, lang: String, keepMs: Long, view: String? = null) {
         val config = config(context)
         channel(context, config, lang)
         val notification = NotificationCompat.Builder(context, config.channel)
@@ -164,7 +198,7 @@ object PrayerReminders {
             .setVibrate(if (config.vibrate) VIBRATION else null)
             .setAutoCancel(true)
             .setTimeoutAfter(keepMs)
-            .setContentIntent(BaseWidget.openApp(context, 32, "times"))
+            .setContentIntent(BaseWidget.openApp(context, 32, "times", view))
             .build()
         try {
             NotificationManagerCompat.from(context).notify(id, notification)

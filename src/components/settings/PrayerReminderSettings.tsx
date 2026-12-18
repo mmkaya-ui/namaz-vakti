@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useState } from 'react';
-import { Bell } from 'lucide-react';
+import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Bell, CalendarHeart, MoonStar } from 'lucide-react';
 import { GuideButton } from '@/components/HelpModal';
 import { useApp } from '@/context/AppContext';
 import type { GuideId } from '@/data/guide';
@@ -15,6 +15,9 @@ import type { ReminderKey, ReminderSettings, ReminderSound } from '@/types';
 
 const PRAYERS: ReminderKey[] = ['fajr', 'sunrise', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const MINUTES = [0, 5, 10, 15, 20, 30, 45, 60, 90];
+const SUHOOR_MINUTES = [15, 20, 30, 45, 60, 75, 90, 120];
+const IFTAR_MINUTES = [0, 5, 10, 15, 20, 30, 45, 60];
+const CARD = 'bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-2';
 const SOUNDS: { id: ReminderSound; label: string }[] = [
   { id: 'ney', label: 'soundNey' },
   { id: 'kanun', label: 'soundKanun' },
@@ -37,7 +40,11 @@ export const PrayerReminderSettings = memo(function PrayerReminderSettings({
   const { t, fs, settings, updateSetting } = useApp();
   const { reminders } = settings;
   const [status, setStatus] = useState<DeviceStatus | null>(null);
-  const anyOn = Object.keys(reminders.minutes).length > 0;
+  const anyOn =
+    Object.keys(reminders.minutes).length > 0 ||
+    reminders.suhoor !== undefined ||
+    reminders.iftar !== undefined ||
+    reminders.holyDays !== 'off';
 
   const refresh = useCallback(() => void getDeviceStatus().then(setStatus), []);
   useEffect(() => {
@@ -56,7 +63,16 @@ export const PrayerReminderSettings = memo(function PrayerReminderSettings({
     if (value === 'off') delete minutes[key];
     else minutes[key] = parseInt(value, 10);
     change({ minutes });
+    askPermission(value);
+  };
+
+  const askPermission = (value: string) => {
     if (value !== 'off' && !status?.notifications) void requestNotificationPermission().then(refresh);
+  };
+
+  const setFasting = (key: 'suhoor' | 'iftar', value: string) => {
+    change({ [key]: value === 'off' ? undefined : parseInt(value, 10) });
+    askPermission(value);
   };
 
   const test = async () => {
@@ -69,8 +85,11 @@ export const PrayerReminderSettings = memo(function PrayerReminderSettings({
     await testReminder();
   };
 
+  const when = (n: number) => (n === 0 ? t('reminderAtTime') : t('reminderBefore', { n }));
+
   return (
-    <div className="bg-white dark:bg-slate-850 p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-2">
+    <>
+    <div className={CARD}>
       <h3 className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 text-xs" style={fs(0.75)}>
         <Bell size={14} className="text-emerald-500" />
         <span className="flex-1">{t('remindersTitle')}</span>
@@ -92,7 +111,7 @@ export const PrayerReminderSettings = memo(function PrayerReminderSettings({
             <option value="off">{t('reminderOff')}</option>
             {MINUTES.map((n) => (
               <option key={n} value={n}>
-                {n === 0 ? t('reminderAtTime') : t('reminderBefore', { n })}
+                {when(n)}
               </option>
             ))}
           </select>
@@ -145,5 +164,83 @@ export const PrayerReminderSettings = memo(function PrayerReminderSettings({
         </div>
       )}
     </div>
+
+    <div className={CARD}>
+      <CardTitle icon={<MoonStar size={14} className="text-emerald-500" />}>{t('ramadanTitle')}</CardTitle>
+      {(
+        [
+          ['suhoor', 'remindSuhoor', 'remindSuhoorHint', SUHOOR_MINUTES],
+          ['iftar', 'iftar', 'remindIftarHint', IFTAR_MINUTES]
+        ] as const
+      ).map(([key, label, hint, options]) => (
+        <ReminderRow key={key} id={`reminder-${key}`} label={t(label)} hint={t(hint)}>
+          <select
+            id={`reminder-${key}`}
+            value={reminders[key] ?? 'off'}
+            onChange={(e) => setFasting(key, e.target.value)}
+            className={`${SELECT} ${reminders[key] === undefined ? '' : 'border-emerald-500 font-semibold'}`}
+            style={fs(0.7)}
+          >
+            <option value="off">{t('reminderOff')}</option>
+            {options.map((n) => (
+              <option key={n} value={n}>
+                {when(n)}
+              </option>
+            ))}
+          </select>
+        </ReminderRow>
+      ))}
+      <p className="text-slate-500 dark:text-slate-400 leading-snug" style={fs(0.6)}>
+        {t('remindRamadanOnly')}
+      </p>
+    </div>
+
+    <div className={CARD}>
+      <CardTitle icon={<CalendarHeart size={14} className="text-emerald-500" />}>{t('calDays')}</CardTitle>
+      <ReminderRow id="reminder-holy" label={t('remindHoly')} hint={t('remindHolyHint')}>
+        <select
+          id="reminder-holy"
+          value={reminders.holyDays}
+          onChange={(e) => {
+            change({ holyDays: e.target.value as ReminderSettings['holyDays'] });
+            askPermission(e.target.value);
+          }}
+          className={`${SELECT} ${reminders.holyDays === 'off' ? '' : 'border-emerald-500 font-semibold'}`}
+          style={fs(0.7)}
+        >
+          <option value="off">{t('reminderOff')}</option>
+          <option value="before">{t('remindDayBefore')}</option>
+          <option value="morning">{t('remindMorning')}</option>
+        </select>
+      </ReminderRow>
+    </div>
+    </>
   );
 });
+
+function CardTitle({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  const { fs } = useApp();
+  return (
+    <h3 className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 text-xs" style={fs(0.75)}>
+      {icon}
+      {children}
+    </h3>
+  );
+}
+
+function ReminderRow({ id, label, hint, children }: { id: string; label: string; hint: string; children: ReactNode }) {
+  const { fs } = useApp();
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="min-w-0 leading-snug">
+        <label htmlFor={id} className="block text-slate-700 dark:text-slate-300" style={fs(0.75)}>
+          {label}
+        </label>
+        <span className="block text-slate-500 dark:text-slate-400" style={fs(0.6)}>
+          {hint}
+        </span>
+      </span>
+      <span className="shrink-0">{children}</span>
+    </div>
+  );
+}

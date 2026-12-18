@@ -115,10 +115,24 @@ export interface NativeWidgetData {
   until: Record<string, string>;
   duha: string;
   since: string;
+  calendar: NativeCalendar;
   surahs: string[];
 }
 
-export type WidgetType = 'prayer' | 'next' | 'ayah' | 'tasks';
+export interface NativeCalendar {
+  /** [başlangıç günü, uzunluk, hicri yıl, hicri ay]. Günler 1 Ocak 1970'ten sayılır. */
+  months: number[][];
+  names: string[];
+  /** d: gün, s: kaç gün sürdüğü, n: ad, w: ne zaman, l / l1: kalan gün cümlesi, t0 / t1: bugün / yarın cümlesi. */
+  events: { d: number; s: number; id: string; n: string; w: string; l: string; l1: string; t0: string; t1: string }[];
+  monthsLong: string[];
+  monthsShort: string[];
+  /** Pazartesi ile başlar. */
+  weekdaysLong: string[];
+  weekdaysShort: string[];
+}
+
+export type WidgetType = 'prayer' | 'next' | 'ayah' | 'tasks' | 'ramadan' | 'calendar' | 'clock';
 
 /** Ana ekranda duran bir widget. Boyut dp, bgOpacity 0..1. */
 export interface PlacedWidget {

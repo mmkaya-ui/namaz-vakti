@@ -74,7 +74,7 @@ describe('Hatırlatma ayarı', () => {
     const { reminders } = normalizeStoredSettings({
       reminders: { minutes: { fajr: 30, asr: -5, isha: 'x' }, vibrate: false, sound: 'yok' }
     } as never);
-    expect(reminders).toEqual({ minutes: { fajr: 30 }, vibrate: false, sound: 'ney' });
+    expect(reminders).toEqual({ minutes: { fajr: 30 }, holyDays: 'off', vibrate: false, sound: 'ney' });
     expect(normalizeStoredSettings(null).reminders.minutes).toEqual({});
   });
 });

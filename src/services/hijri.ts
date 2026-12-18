@@ -1,4 +1,5 @@
 import {
+  BEGINNINGS,
   HIJRI_FIRST,
   HIJRI_LENGTHS,
   HIJRI_MONTHS,
@@ -167,6 +168,16 @@ export function holyDayLeft(id: HolyDayId, days: number, lang: Lang): string {
   const text = HOLY_DAYS[lang][id].left.replace('{n}', String(days));
   return days === 1 ? text.replace(...ONE_DAY[lang]) : text;
 }
+
+const ANNOUNCE: Record<Lang, { today: string; tomorrow: string }> = {
+  tr: { today: 'Bugün', tomorrow: 'Yarın' },
+  en: { today: 'Today:', tomorrow: 'Tomorrow:' },
+  de: { today: 'Heute:', tomorrow: 'Morgen:' }
+};
+
+/** "Bugün Miraç Kandili", "Ramazan yarın başlıyor". */
+export const holyDayAnnounce = (id: HolyDayId, when: 'today' | 'tomorrow', lang: Lang): string =>
+  BEGINNINGS[lang][id]?.[when] ?? `${ANNOUNCE[lang][when]} ${holyDayName(id, lang)}`;
 
 const SPAN_WORDS: Record<Lang, Record<number, string>> = {
   tr: { 3: 'üç gün', 4: 'dört gün' },

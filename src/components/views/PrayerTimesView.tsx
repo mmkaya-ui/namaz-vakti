@@ -13,8 +13,8 @@ import {
   fastingTarget,
   formatHijri,
   hijriOf,
+  holyDayAnnounce,
   holyDayLeft,
-  holyDayName,
   isRamadan,
   nextHolyDay
 } from '@/services/hijri';
@@ -179,7 +179,7 @@ const DateStrip = memo(function DateStrip({ onOpen }: { onOpen: (tab: CalendarTa
   const nextText = !next
     ? ''
     : left <= 0
-      ? t('todayIs', { name: holyDayName(next.id, lang) })
+      ? holyDayAnnounce(next.id, 'today', lang)
       : holyDayLeft(next.id, left, lang);
 
   let title = formatHijri(hijri, lang);
@@ -190,7 +190,7 @@ const DateStrip = memo(function DateStrip({ onOpen }: { onOpen: (tab: CalendarTa
       ? t('iftarToday', { time: formatClockTime(prayerTimes.times.maghrib) })
       : isRamadan(today + 1)
         ? t('iftarTomorrow', { time: formatClockTime(tomorrowIftar) })
-        : t('tomorrowIs', { name: holyDayName('eidFitr', lang) });
+        : holyDayAnnounce('eidFitr', 'tomorrow', lang);
     // Kadir Gecesi gibi günler Ramazan'da da görünsün.
     sub = next && left <= 1 && next.id !== 'ramadan' && next.id !== 'eidFitr' ? nextText : '';
   }

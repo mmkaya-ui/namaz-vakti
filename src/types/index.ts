@@ -20,6 +20,11 @@ export interface ReminderSettings {
   minutes: Partial<Record<ReminderKey, number>>;
   vibrate: boolean;
   sound: ReminderSound;
+  /** Yalnızca Ramazan'da: imsaktan ve akşamdan kaç dakika önce. Yoksa kapalı. */
+  suhoor?: number;
+  iftar?: number;
+  /** Kandiller, Ramazan ve bayramlar: bir gün önce akşam veya o günün sabahı. */
+  holyDays: 'off' | 'before' | 'morning';
 }
 
 export interface AppSettings {

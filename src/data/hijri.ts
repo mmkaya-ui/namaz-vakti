@@ -95,6 +95,22 @@ export const HOLY_DAYS: Record<Lang, Record<HolyDayId, HolyDayText>> = {
   }
 };
 
+/** Ad yerine fiille söylenen günler: "Yarın Ramazan başlıyor". Diğerleri "Yarın Berat Kandili" olur. */
+export const BEGINNINGS: Record<Lang, Partial<Record<HolyDayId, { today: string; tomorrow: string }>>> = {
+  tr: {
+    threeMonths: { today: 'Üç aylar bugün başladı', tomorrow: 'Üç aylar yarın başlıyor' },
+    ramadan: { today: 'Ramazan bugün başladı', tomorrow: 'Ramazan yarın başlıyor' }
+  },
+  en: {
+    threeMonths: { today: 'The three months begin today', tomorrow: 'The three months begin tomorrow' },
+    ramadan: { today: 'Ramadan begins today', tomorrow: 'Ramadan begins tomorrow' }
+  },
+  de: {
+    threeMonths: { today: 'Heute beginnen die drei Monate', tomorrow: 'Morgen beginnen die drei Monate' },
+    ramadan: { today: 'Heute beginnt der Ramadan', tomorrow: 'Morgen beginnt der Ramadan' }
+  }
+};
+
 /** Bir güne tekil cümle gerekir: "in 1 Tag", "1 day to". Türkçede ek değişmez. */
 export const ONE_DAY: Record<Lang, [from: string, to: string]> = {
   tr: ['1 gün', '1 gün'],

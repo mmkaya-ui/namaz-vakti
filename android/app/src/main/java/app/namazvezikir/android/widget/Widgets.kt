@@ -203,7 +203,8 @@ abstract class BaseWidget : AppWidgetProvider() {
         fun openApp(context: Context, code: Int, tab: String, mode: String? = null, page: Int = 0): PendingIntent =
             PendingIntent.getActivity(
                 context,
-                code,
+                // Android ek bilgilere bakmadan karşılaştırır; numara aynı olursa sonraki hedef öncekinin yerine geçer.
+                "$code|$tab|$mode".hashCode(),
                 Intent(context, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     .putExtra(MainActivity.EXTRA_TAB, tab)
