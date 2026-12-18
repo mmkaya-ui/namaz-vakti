@@ -262,7 +262,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     opacity: 'Opaklık',
     floatingVolumeKeys: 'Yüzen sayaç açıkken ses tuşuyla say',
     widgetsTitle: "Ana ekran widget'ları",
-    widgetsDesc: 'Renkleri, yazı tipini, boyutu ve opaklığı seç, sonra ana ekrana ekle. Ekledikten sonra üzerine uzun basıp boyutunu değiştirebilirsin; yazılar yeni boyuta uyar.',
+    widgetsDesc: 'Renkleri, yazı tipini, boyutu ve opaklığı seçin, sonra ana ekrana ekleyin. Ekledikten sonra üzerine uzun basıp boyutunu değiştirebilirsiniz; yazılar yeni boyuta uyar.',
     widgetPrayer: 'Namaz Vakitleri',
     widgetCalendar: 'Hicri Takvim',
     widgetClock: 'Saat ve Takvim',

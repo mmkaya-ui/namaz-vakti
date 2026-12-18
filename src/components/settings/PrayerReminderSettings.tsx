@@ -27,7 +27,7 @@ const SOUNDS: { id: ReminderSound; label: string }[] = [
   { id: 'none', label: 'soundNone' }
 ];
 const SELECT =
-  'bg-slate-50 dark:bg-slate-900 border dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs outline-none focus:border-emerald-500 text-slate-700 dark:text-slate-300';
+  'max-w-full bg-slate-50 dark:bg-slate-900 border dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs outline-none focus:border-emerald-500 text-slate-700 dark:text-slate-300';
 const BUTTON =
   'bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shrink-0 transition';
 
@@ -120,7 +120,7 @@ export const PrayerReminderSettings = memo(function PrayerReminderSettings({
 
       {anyOn && (
         <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <label htmlFor="reminder-sound" className="text-xs text-slate-700 dark:text-slate-300" style={fs(0.75)}>
               {t('reminderSound')}
             </label>
@@ -231,8 +231,9 @@ function CardTitle({ icon, children }: { icon: ReactNode; children: ReactNode })
 function ReminderRow({ id, label, hint, children }: { id: string; label: string; hint: string; children: ReactNode }) {
   const { fs } = useApp();
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="min-w-0 leading-snug">
+    // Büyük yazıda seçim kutusu, açıklamayı sıkıştırmadan alt satıra geçer.
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <span className="flex-1 basis-[42%] min-w-[7.5em] leading-snug" style={fs(0.75)}>
         <label htmlFor={id} className="block text-slate-700 dark:text-slate-300" style={fs(0.75)}>
           {label}
         </label>
@@ -240,7 +241,7 @@ function ReminderRow({ id, label, hint, children }: { id: string; label: string;
           {hint}
         </span>
       </span>
-      <span className="shrink-0">{children}</span>
+      <span className="ml-auto max-w-full">{children}</span>
     </div>
   );
 }

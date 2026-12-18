@@ -3,12 +3,24 @@ package app.namazvezikir.android
 import app.namazvezikir.android.widget.HijriCal
 import app.namazvezikir.android.widget.HolyDay
 import app.namazvezikir.android.widget.Prayer
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import java.util.TimeZone
 
 class ReminderPlanTest {
+    private val zone = TimeZone.getDefault()
+
+    /** Aşağıdaki vakitler saat dilimsiz yazıldığı için test her bilgisayarda aynı dilimde çalışır. */
+    @Before
+    fun sameZoneEverywhere() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+
+    @After
+    fun restoreZone() = TimeZone.setDefault(zone)
+
     private val day = 24 * 60 * 60_000L
     private fun clock(h: Int, m: Int) = (h * 60L + m) * 60_000L
     private val days = List(2) { d ->
