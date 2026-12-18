@@ -920,6 +920,15 @@ export const SettingsView = memo(function SettingsView() {
         <p className="text-[9px] text-slate-400 dark:text-slate-600" style={fs(0.65)}>
           v{__APP_VERSION__} • {t('appName')}
         </p>
+        <a
+          href="https://namazvezikir.app/downloads/LICENSE.txt"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block mt-0.5 py-1 text-[9px] text-slate-400 dark:text-slate-600 underline underline-offset-2"
+          style={fs(0.65)}
+        >
+          © Mert Mercankaya • {t('license')}
+        </a>
       </div>
 
       <HelpModal section={guide} onClose={closeGuide} />

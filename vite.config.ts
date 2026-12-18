@@ -59,7 +59,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webmanifest}'],
-        globIgnores: ['downloads/**'],
+        // Açılış resimlerini yalnızca iPhone, ana ekrana eklenirken indirir.
+        globIgnores: ['downloads/**', 'icons/acilis/**'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         navigateFallback: 'index.html',

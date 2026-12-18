@@ -10,8 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "android:sync": "npm run build && npx cap sync android && node -e \"require('fs').rmSync('android/app/src/main/assets/public/downloads', {recursive: true, force: true})\"",
-    "android:test:hazirla": "npm install --no-audit --no-fund && npm run build && npx cap copy android && node -e \"require('fs').rmSync('android/app/src/main/assets/public/downloads', {recursive: true, force: true})\"",
+    "android:sync": "npm run build && npx cap sync android && node -e \"for (const f of ['downloads', 'icons/acilis']) require('fs').rmSync('android/app/src/main/assets/public/' + f, {recursive: true, force: true})\"",
+    "android:test:hazirla": "npm install --no-audit --no-fund && npm run build && npx cap copy android && node -e \"for (const f of ['downloads', 'icons/acilis']) require('fs').rmSync('android/app/src/main/assets/public/' + f, {recursive: true, force: true})\"",
     "android:test": "node scripts/android-test.mjs",
     "android:publish": "node scripts/release-apk.mjs"
   },
