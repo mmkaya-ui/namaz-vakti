@@ -2,6 +2,7 @@ import type { Lang } from '@/types';
 
 export type GuideId =
   | 'times'
+  | 'calendar'
   | 'zikr'
   | 'quran'
   | 'reminders'
@@ -38,6 +39,17 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       ]
     },
     {
+      id: 'calendar',
+      title: 'Takvim ve Ramazan',
+      items: [
+        { label: 'Açma', text: 'Vakitler sayfasındaki tarih satırına dokunun.' },
+        { label: '{calTable}', text: 'Ramazan’da bütün ayın imsak ve iftarı, diğer zamanlarda içinde bulunduğunuz ayın vakitleri yer alır.' },
+        { label: '{calMonth}', text: 'Her günün altında hicri günü yazar. Bir güne dokununca o günün vakitleri açılır.' },
+        { label: '{calDays}', text: 'Kandiller, Ramazan ve bayramlar, kaç gün kaldığıyla birlikte sıralanır. 2027 sonuna kadar Diyanet takvimi esas alınır, sonrası tahminidir.' },
+        { label: 'Ramazan’da', text: 'Vakitler sayfasında gündüz iftara, gece imsaka kalan süre görünür.' }
+      ]
+    },
+    {
       id: 'zikr',
       title: 'Tesbihat ve Zikir',
       items: [
@@ -62,6 +74,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       only: 'app',
       items: [
         { label: 'Kurma', text: 'Ayarlar’daki “{remindersTitle}” bölümünde her vakit için ayrı seçim yaparsınız: vakit girince ya da 5 ile 90 dakika önce.' },
+        { label: 'Ramazan ve mübarek günler', text: 'Sahur için imsaktan önce, iftar için akşamdan önce veya vaktinde uyarı kurabilirsiniz; ikisi de yalnızca Ramazan’da çalışır. Kandil ve bayramlar bir gün önce akşam ya da o günün sabahı haber verilir.' },
         { label: 'Ses ve titreşim', text: 'Sesi seçer, titreşimi açıp kapatırsınız. “{reminderTest}” ile nasıl duyulacağını önceden dinleyebilirsiniz.' },
         { label: 'Uygulama kapalıyken', text: 'Hatırlatma yine gelir. Telefonunuz sessizdeyse ses çıkmaz.' },
         { label: 'Geç gelirse', text: 'Telefonunuzun pil ayarlarında bu uygulamanın arka planda çalışmasına izin verin.' }
@@ -108,6 +121,8 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Ekleme', text: 'Ayarlar’da “{widgetDesign}” düğmesine dokunun. Arka plan, yazı rengi, yazı tipi, boyut ve opaklık birbirinden bağımsızdır.' },
         { label: 'Boyut', text: 'Ana ekranda widget’a uzun basıp kenarından çekin; yazılar yeni boyuta uyar.' },
         { label: '{widgetPrayer}, {widgetNext}', text: 'Tasarım ekranındaki “Ek vakitler” bölümünden gün doğumu ve kuşluk vaktini ekleyebilirsiniz.' },
+        { label: '{widgetClock}', text: 'Saate dokununca telefonunuzun saat uygulaması, miladi tarihe dokununca telefonunuzun takvimi, hicri tarihe dokununca buradaki takvim, kalan süreye dokununca vakitler açılır. Tek hücreye kadar küçülür.' },
+        { label: '{widgetCalendar}, {ramadanTitle}', text: 'Tasarım ekranındaki “Görünüm” bölümünden birini seçersiniz. “Boyuta göre” seçiliyse widget büyüdükçe daha çok bilgi gösterir.' },
         { label: '{widgetAyah}', text: 'Arapçası, okunuşu ve mealinden hangilerini göreceğinizi ve ne sıklıkta değişeceğini siz seçersiniz. Dokununca ayetin bulunduğu sayfa açılır. İlk eklemede internet gerekir.' },
         { label: '{widgetTasks}', text: 'Kutucukları ana ekrandan işaretleyebilirsiniz; uygulamadaki listeyle birlikte değişir.' }
       ]
@@ -121,7 +136,8 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Güncelleme', text: 'Yeni sürüm çıkınca uygulama haber verir. “{checkForUpdate}” ile kendiniz de bakabilirsiniz.', only: 'app' },
         { label: 'Telefona ekleme', text: 'Tarayıcı menüsündeki “Ana ekrana ekle” ile siteyi uygulama gibi kullanabilirsiniz.', only: 'web' },
         { label: 'Bildirimler', text: 'İzin verirseniz site açıkken öğle, ikindi, akşam ve yatsıdan 30 dakika önce haber verilir. Site kapalıyken bildirim gelmez.', only: 'web' },
-        { label: '{resetAllData}', text: 'Bütün sayılarınızı, zikirlerinizi ve ayarlarınızı siler. Geri alınamaz.' }
+        { label: '{backupTitle}', text: '“{backupSave}” kişisel zikirlerinizi, sayılarınızı ve ayarlarınızı bir dosyaya yazar. Yeni telefonda “{backupRestore}” ile o dosyayı seçersiniz. Kur’an sayfaları yedeğe girmez, yeniden indirilir.' },
+        { label: '{resetAllData}', text: 'Bütün sayılarınızı, zikirlerinizi ve ayarlarınızı siler. Yalnızca yedeğiniz varsa geri getirebilirsiniz.' }
       ]
     }
   ],
@@ -134,6 +150,17 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Calculation', text: 'Times are calculated on your phone, with no internet needed. Choosing Standard or Hanafi changes only Asr.' },
         { label: 'Tahajjud and disliked times', text: 'Calculated afresh each day for where you are.' },
         { label: 'Minute differences', text: 'If your local calendar differs, add or subtract minutes for each prayer under “{timeAdjustments}” in Settings.' }
+      ]
+    },
+    {
+      id: 'calendar',
+      title: 'Calendar and Ramadan',
+      items: [
+        { label: 'Opening it', text: 'Tap the date row on the Times page.' },
+        { label: '{calTable}', text: 'In Ramadan, Fajr and iftar for the whole month; at other times, the current month’s prayer times.' },
+        { label: '{calMonth}', text: 'The Hijri day is written under each date. Tap a day to see its prayer times.' },
+        { label: '{calDays}', text: 'Blessed nights, Ramadan and the Eids, with the days left. Dates follow the Diyanet calendar until the end of 2027 and are estimates after that.' },
+        { label: 'In Ramadan', text: 'The Times page shows the time left until iftar by day and until Fajr by night.' }
       ]
     },
     {
@@ -161,6 +188,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       only: 'app',
       items: [
         { label: 'Setting up', text: 'Under “{remindersTitle}” in Settings, choose separately for each prayer: at prayer time, or 5 to 90 minutes before.' },
+        { label: 'Ramadan and blessed days', text: 'Set an alert before Fajr for suhoor, and before or at Maghrib for iftar; both work only in Ramadan. Blessed nights and Eids are announced the evening before or that morning.' },
         { label: 'Sound and vibration', text: 'Pick a sound and turn vibration on or off. “{reminderTest}” lets you hear it first.' },
         { label: 'When the app is closed', text: 'Reminders still arrive. There is no sound while your phone is on silent.' },
         { label: 'If one arrives late', text: 'Allow this app to run in the background in your phone’s battery settings.' }
@@ -207,6 +235,8 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Adding', text: 'Tap “{widgetDesign}” in Settings. Background, text colour, font, size and opacity are independent of each other.' },
         { label: 'Size', text: 'Press and hold the widget on your home screen and drag its edge; the text adapts to the new size.' },
         { label: '{widgetPrayer}, {widgetNext}', text: 'Add sunrise and Duha under “Extra times” on the design screen.' },
+        { label: '{widgetClock}', text: 'Tapping the clock opens your phone’s clock app, the Gregorian date your phone’s calendar, the Hijri date the calendar here, and the time left the prayer times. It shrinks down to one cell.' },
+        { label: '{widgetCalendar}, {ramadanTitle}', text: 'Pick a style under “Look” on the design screen. With “By size”, the widget shows more as it grows.' },
         { label: '{widgetAyah}', text: 'Choose whether to see the Arabic, transliteration and translation, and how often the verse changes. Tap to open its page. The first time needs internet.' },
         { label: '{widgetTasks}', text: 'Tick items off on your home screen; the list in the app changes with it.' }
       ]
@@ -220,7 +250,8 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Updates', text: 'The app tells you about new versions. You can also look yourself with “{checkForUpdate}”.', only: 'app' },
         { label: 'Adding to your phone', text: 'Use “Add to Home screen” in your browser menu to use the site like an app.', only: 'web' },
         { label: 'Notifications', text: 'If you allow them, you are told 30 minutes before Dhuhr, Asr, Maghrib and Isha while the site is open. Nothing arrives while it is closed.', only: 'web' },
-        { label: '{resetAllData}', text: 'Deletes all your counts, dhikr and settings. This cannot be undone.' }
+        { label: '{backupTitle}', text: '“{backupSave}” writes your personal dhikr, counts and settings to a file. On a new phone, choose that file with “{backupRestore}”. Quran pages are not included and are downloaded again.' },
+        { label: '{resetAllData}', text: 'Deletes all your counts, dhikr and settings. You can get them back only from a backup.' }
       ]
     }
   ],
@@ -233,6 +264,17 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Berechnung', text: 'Die Zeiten werden ohne Internet auf Ihrem Handy berechnet. Standard oder Hanafi ändert nur das Nachmittagsgebet (Assr).' },
         { label: 'Tahajjud und Kerahat', text: 'Werden jeden Tag für Ihren Ort neu berechnet.' },
         { label: 'Abweichende Minuten', text: 'Weicht Ihr örtlicher Kalender ab, können Sie unter „{timeAdjustments}“ in den Einstellungen für jede Zeit Minuten hinzufügen oder abziehen.' }
+      ]
+    },
+    {
+      id: 'calendar',
+      title: 'Kalender und Ramadan',
+      items: [
+        { label: 'Öffnen', text: 'Tippen Sie auf der Seite Zeiten auf die Datumszeile.' },
+        { label: '{calTable}', text: 'Im Ramadan Fadschr und Iftar für den ganzen Monat, sonst die Gebetszeiten des laufenden Monats.' },
+        { label: '{calMonth}', text: 'Unter jedem Datum steht der Hidschri-Tag. Tippen Sie auf einen Tag, um seine Zeiten zu sehen.' },
+        { label: '{calDays}', text: 'Gesegnete Nächte, Ramadan und Feste mit den verbleibenden Tagen. Bis Ende 2027 gilt der Diyanet-Kalender, danach sind die Daten geschätzt.' },
+        { label: 'Im Ramadan', text: 'Die Seite Zeiten zeigt tagsüber die Zeit bis zum Iftar und nachts bis Fadschr.' }
       ]
     },
     {
@@ -260,6 +302,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       only: 'app',
       items: [
         { label: 'Einrichten', text: 'Unter „{remindersTitle}“ in den Einstellungen wählen Sie für jede Zeit einzeln: zur Gebetszeit oder 5 bis 90 Minuten vorher.' },
+        { label: 'Ramadan und gesegnete Tage', text: 'Für Suhur erinnert die App vor Fadschr, für Iftar vor oder zu Maghrib; beides nur im Ramadan. Gesegnete Nächte und Feste werden am Abend zuvor oder am selben Morgen gemeldet.' },
         { label: 'Ton und Vibration', text: 'Wählen Sie einen Ton und schalten Sie die Vibration ein oder aus. Mit „{reminderTest}“ hören Sie ihn vorab.' },
         { label: 'Bei geschlossener App', text: 'Die Erinnerung kommt trotzdem. Ist das Handy lautlos, ertönt kein Ton.' },
         { label: 'Wenn sie zu spät kommt', text: 'Erlauben Sie dieser App in den Akku-Einstellungen Ihres Handys, im Hintergrund zu arbeiten.' }
@@ -306,6 +349,8 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Hinzufügen', text: 'Tippen Sie in den Einstellungen auf „{widgetDesign}“. Hintergrund, Schriftfarbe, Schriftart, Größe und Deckkraft sind voneinander unabhängig.' },
         { label: 'Größe', text: 'Halten Sie das Widget gedrückt und ziehen Sie am Rand; die Schrift passt sich an.' },
         { label: '{widgetPrayer}, {widgetNext}', text: 'Unter „Weitere Zeiten“ im Gestaltungsbildschirm ergänzen Sie Sonnenaufgang und Duha.' },
+        { label: '{widgetClock}', text: 'Antippen der Uhr öffnet die Uhr-App Ihres Handys, das gregorianische Datum den Kalender des Handys, das Hidschri-Datum den Kalender hier und die Restzeit die Gebetszeiten. Es lässt sich bis auf eine Zelle verkleinern.' },
+        { label: '{widgetCalendar}, {ramadanTitle}', text: 'Wählen Sie im Gestaltungsbildschirm unter „Ansicht“ eine Form. Bei „Nach Größe“ zeigt das Widget mit wachsender Größe mehr.' },
         { label: '{widgetAyah}', text: 'Sie bestimmen, ob Arabisch, Umschrift und Übersetzung erscheinen und wie oft der Vers wechselt. Antippen öffnet die Seite. Beim ersten Mal ist Internet nötig.' },
         { label: '{widgetTasks}', text: 'Haken Sie Aufgaben direkt auf dem Startbildschirm ab; die Liste in der App ändert sich mit.' }
       ]
@@ -319,7 +364,8 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Aktualisierung', text: 'Die App meldet neue Versionen. Mit „{checkForUpdate}“ können Sie auch selbst nachsehen.', only: 'app' },
         { label: 'Zum Handy hinzufügen', text: 'Über „Zum Startbildschirm hinzufügen“ im Browsermenü nutzen Sie die Seite wie eine App.', only: 'web' },
         { label: 'Benachrichtigungen', text: 'Mit Ihrer Erlaubnis werden Sie 30 Minuten vor Dhuhur, Assr, Maghrib und Ischa benachrichtigt, solange die Seite offen ist. Ist sie geschlossen, kommt nichts.', only: 'web' },
-        { label: '{resetAllData}', text: 'Löscht alle Zahlen, Dhikr und Einstellungen. Das lässt sich nicht rückgängig machen.' }
+        { label: '{backupTitle}', text: '„{backupSave}“ schreibt Ihre persönlichen Dhikr, Zähler und Einstellungen in eine Datei. Auf einem neuen Handy wählen Sie diese mit „{backupRestore}“. Koranseiten sind nicht enthalten und werden neu geladen.' },
+        { label: '{resetAllData}', text: 'Löscht alle Zahlen, Dhikr und Einstellungen. Nur mit einer Sicherung lassen sie sich wiederherstellen.' }
       ]
     }
   ]

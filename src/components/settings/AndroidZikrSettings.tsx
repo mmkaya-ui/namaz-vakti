@@ -40,6 +40,9 @@ const SCREEN_MODES: { id: ZikrScreenMode; label: string; desc: string }[] = [
 const WIDGETS: { type: WidgetType; label: string }[] = [
   { type: 'prayer', label: 'widgetPrayer' },
   { type: 'next', label: 'widgetNext' },
+  { type: 'clock', label: 'widgetClock' },
+  { type: 'calendar', label: 'widgetCalendar' },
+  { type: 'ramadan', label: 'ramadanTitle' },
   { type: 'ayah', label: 'widgetAyah' },
   { type: 'tasks', label: 'widgetTasks' }
 ];
