@@ -52,7 +52,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       id: 'quran',
       title: 'Kur’an-ı Kerim',
       items: [
-        { label: 'Okuma', text: 'Her açılışta Kur’an-ı Kerim’den bir sayfa Arapçası, okunuşu ve mealiyle gelir. Oklarla sayfalar arasında gezinir, yenile düğmesiyle başka bir sayfa açarsınız.' },
+        { label: 'Okuma', text: 'Kur’an-ı Kerim, en son açtığınız sayfadan Arapçası, okunuşu ve mealiyle devam eder. Oklarla sayfalar arasında gezinir, yenile düğmesiyle başka bir sayfa açarsınız.' },
         { label: 'İnternetsiz okuma', text: 'Ayarlar’daki “{downloadFull}” ile 604 sayfanın tamamı telefonunuza kaydedilir.' }
       ]
     },
@@ -151,7 +151,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       id: 'quran',
       title: 'The Noble Quran',
       items: [
-        { label: 'Reading', text: 'Each visit opens a page of the Noble Quran in Arabic, with transliteration and translation. Use the arrows to move between pages, or refresh for another page.' },
+        { label: 'Reading', text: 'The Noble Quran opens at the page you last had open, in Arabic with transliteration and translation. Use the arrows to move between pages, or refresh for another page.' },
         { label: 'Reading offline', text: '“{downloadFull}” in Settings saves all 604 pages to your phone.' }
       ]
     },
@@ -250,7 +250,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       id: 'quran',
       title: 'Der edle Koran',
       items: [
-        { label: 'Lesen', text: 'Bei jedem Öffnen erscheint eine Seite aus dem edlen Koran auf Arabisch, mit Umschrift und Übersetzung. Mit den Pfeilen blättern Sie, mit Aktualisieren öffnen Sie eine andere Seite.' },
+        { label: 'Lesen', text: 'Der edle Koran öffnet sich auf der zuletzt aufgeschlagenen Seite, auf Arabisch, mit Umschrift und Übersetzung. Mit den Pfeilen blättern Sie, mit Aktualisieren öffnen Sie eine andere Seite.' },
         { label: 'Ohne Internet lesen', text: '„{downloadFull}“ in den Einstellungen speichert alle 604 Seiten auf Ihrem Handy.' }
       ]
     },
