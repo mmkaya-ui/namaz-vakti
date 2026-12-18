@@ -3,6 +3,7 @@ package app.namazvezikir.android
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
+import androidx.activity.OnBackPressedCallback
 import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
@@ -10,6 +11,30 @@ class MainActivity : BridgeActivity() {
         registerPlugin(ZikrNativePlugin::class.java)
         if (savedInstanceState == null) readLaunchTarget(intent)
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, backButton)
+    }
+
+    /** Geri tuşunu önce ekrana sorar: pencere, takvim veya sekme kapanır; kapanacak bir şey yoksa uygulamadan çıkılır. */
+    private val backButton = object : OnBackPressedCallback(true) {
+        private var asking = false
+
+        override fun handleOnBackPressed() {
+            val web = bridge?.webView
+            // Ekran önceki basışa cevap veremediyse kullanıcı uygulamada hapsolmasın.
+            if (web == null || asking) return leave()
+            asking = true
+            web.evaluateJavascript("window.namazVeZikirBack ? window.namazVeZikirBack() : false") { handled ->
+                asking = false
+                if (handled != "true") leave()
+            }
+        }
+
+        private fun leave() {
+            asking = false
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+            isEnabled = true
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

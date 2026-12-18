@@ -82,6 +82,9 @@ object Phone {
     fun home() {
         wake()
         ui.pressHome()
+        // Öndeki uygulama ağırsa ana ekran geç gelir ve sonraki adımın açtığı ekranın üstüne çıkabilir.
+        val end = SystemClock.uptimeMillis() + 8_000
+        while ("launcher" !in ui.currentPackageName.orEmpty() && SystemClock.uptimeMillis() < end) SystemClock.sleep(200)
         ui.waitForIdle(2000)
     }
 

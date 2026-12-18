@@ -22,6 +22,7 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import app.namazvezikir.android.Evidence
+import app.namazvezikir.android.MainActivity
 import app.namazvezikir.android.Phone
 import app.namazvezikir.android.Phone.app
 import app.namazvezikir.android.Phone.note
@@ -102,6 +103,8 @@ class BoardPhoneTest {
     private fun lay(view: View, w: Int, h: Int) {
         val width = (w * density).toInt()
         val height = (h * density).toInt()
+        // Ekrana konmamış bir saatin yazısı boştur; ölçülebilsin diye doldurulur.
+        all(view).filterIsInstance<TextClock>().forEach { it.text = "08:58" }
         view.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
@@ -110,13 +113,13 @@ class BoardPhoneTest {
     }
 
     /** Canlı saat ve geri sayım widget'ın içinde mi ve resimdeki bir yazının üstüne binmiyor mu? */
-    private fun problems(view: AppWidgetHostView, name: String): List<String> {
+    private fun problems(view: AppWidgetHostView, name: String, exact: Boolean = true): List<String> {
         val found = ArrayList<String>()
         val image = (view.findViewById<ImageView>(R.id.board_image).drawable as android.graphics.drawable.BitmapDrawable).bitmap
-        if (kotlin.math.abs(image.width - view.width) > 1 || kotlin.math.abs(image.height - view.height) > 1) {
+        if (exact && (kotlin.math.abs(image.width - view.width) > 1 || kotlin.math.abs(image.height - view.height) > 1)) {
             found.add("$name resmi widget boyutunda değil: ${image.width}x${image.height}, widget ${view.width}x${view.height}")
         }
-        val readable = image.copy(Bitmap.Config.ARGB_8888, false)
+        val readable = Bitmap.createScaledBitmap(image.copy(Bitmap.Config.ARGB_8888, false), view.width, view.height, true)
         for (t in all(view).filterIsInstance<TextView>()) {
             val box = Rect(0, 0, t.width, t.height)
             view.offsetDescendantRectToMyCoords(t, box)
@@ -160,6 +163,9 @@ class BoardPhoneTest {
                 val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
                 view.draw(Canvas(picture))
                 pictures.add(Bitmap.createScaledBitmap(picture, (w * 1.5f).toInt(), (h * 1.5f).toInt(), true))
+                // Telefon widget'ı bildirdiğinden farklı boyda gösterse de canlı yazı resimdeki yerinde kalmalı.
+                lay(view, w * 11 / 10, h * 12 / 10)
+                found += problems(view, "$name ${w}x$h, büyük gösterim", exact = false)
             }
         }
         for (look in Look.of(CalendarWidget.KEY)) draw(CalendarWidget::class.java, look.key, look.width, look.height) { this.look = look.key }
@@ -309,5 +315,13 @@ class BoardPhoneTest {
         }
         SystemClock.sleep(600)
         Phone.shot("uygulama_hatirlatma")
+        Phone.clickButton("Sıfırla (Tüm")
+        Phone.waitJs("!!document.querySelector('[aria-modal=\"true\"]')")
+        Phone.ui.pressBack()
+        Phone.waitJs("!document.querySelector('[aria-modal=\"true\"]') && location.hash !== '#times'")
+        Phone.ui.pressBack()
+        Phone.waitJs("location.hash === '#times'")
+        Phone.ui.pressBack()
+        waitUntil("Vakitler'de geri tuşuyla çıkılması") { !MainActivity.isVisible }
     }
 }

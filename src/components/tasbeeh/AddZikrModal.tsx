@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import type { CustomZikr } from '@/types';
@@ -17,6 +17,14 @@ export function AddZikrModal({
   const [target, setTarget] = useState('33');
   const [durationMinutes, setDurationMinutes] = useState('5');
   const [minTarget, setMinTarget] = useState('33');
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [onClose]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();

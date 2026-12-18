@@ -11,6 +11,7 @@ import { QuranView } from '@/components/views/QuranView';
 import { SettingsView } from '@/components/views/SettingsView';
 import { TasbeehView } from '@/components/views/TasbeehView';
 import { useApp } from '@/context/AppContext';
+import { useBackButton } from '@/hooks/useBackButton';
 import { useNativeSync } from '@/hooks/useNativeSync';
 import { usePwaUpdate } from '@/hooks/usePwaUpdate';
 import { useZikrReminder } from '@/hooks/useZikrReminder';
@@ -101,6 +102,17 @@ export function App() {
     setCalendar(null);
   }, []);
   const calendarOpen = activeTab === 'times' && calendar !== null;
+
+  useBackButton(() => {
+    if (calendarOpen) {
+      closeCalendar();
+      return true;
+    }
+    if (activeTab === 'times') return false;
+    window.history.replaceState({ tab: 'times' }, '', '#times');
+    selectTab('times');
+    return true;
+  });
 
   return (
     <div className="flex flex-col h-full w-full">

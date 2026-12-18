@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Paint
+import android.view.Gravity
 import android.widget.RemoteViews
 import app.namazvezikir.android.R
 import app.namazvezikir.android.Txt
@@ -28,20 +29,32 @@ abstract class BoardWidget : BaseWidget() {
         return v
     }
 
-    /** Canlı yazıyı, resimde kendisine ayrılan yere iç boşlukla yerleştirir. */
+    /** Canlı yazıyı, resimde kendisine ayrılan yere oranla yerleştirir. */
     private fun slot(frame: WidgetFrame, board: Board, live: Live): RemoteViews {
-        val width = board.w.toInt()
-        val x = live.x.toInt()
-        val (layout, left, right) = when (live.align) {
-            Paint.Align.RIGHT -> Triple(R.layout.widget_board_right, 0, width - x)
-            Paint.Align.CENTER -> Triple(R.layout.widget_board_center, (2 * x - width).coerceAtLeast(0), (width - 2 * x).coerceAtLeast(0))
-            else -> Triple(R.layout.widget_board_left, x, 0)
+        val (side, width) = when (live.align) {
+            Paint.Align.RIGHT -> Gravity.LEFT to live.x
+            Paint.Align.CENTER -> around(live.x, board.w, Gravity.LEFT, Gravity.RIGHT)
+            else -> Gravity.RIGHT to board.w - live.x
         }
-        return RemoteViews(frame.context.packageName, layout).apply {
-            setViewPadding(R.id.board_slot, left, live.top.toInt().coerceAtLeast(0), right, 0)
+        val (edge, height) = around(live.middle, board.h, Gravity.TOP, Gravity.BOTTOM)
+        val align = when (live.align) {
+            Paint.Align.RIGHT -> Gravity.RIGHT
+            Paint.Align.CENTER -> Gravity.CENTER_HORIZONTAL
+            else -> Gravity.LEFT
+        }
+        return RemoteViews(frame.context.packageName, R.layout.widget_board_slot).apply {
+            setInt(R.id.slot_height, "setGravity", edge)
+            setFloat(R.id.slot_height, "setWeightSum", board.h / height)
+            setInt(R.id.slot_width, "setGravity", side)
+            setFloat(R.id.slot_width, "setWeightSum", board.w / width)
+            setInt(R.id.board_slot, "setGravity", align or Gravity.CENTER_VERTICAL)
             addView(R.id.board_slot, if (live.targetMs == null) frame.clock(live.color, live.sizePx) else frame.timer(live.targetMs, live.color, live.sizePx))
         }
     }
+
+    /** Ortası [middle] olan ve bir kenara yaslanan en geniş kutu: yaslandığı kenar ve uzunluğu. */
+    private fun around(middle: Float, total: Float, start: Int, end: Int): Pair<Int, Float> =
+        if (middle * 2 <= total) start to (middle * 2).coerceAtLeast(1f) else end to ((total - middle) * 2).coerceAtLeast(1f)
 
     private fun hit(frame: WidgetFrame, board: Board, zone: Zone, today: Long) =
         RemoteViews(frame.context.packageName, R.layout.widget_board_zone).apply {

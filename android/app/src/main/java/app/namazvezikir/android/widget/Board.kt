@@ -42,8 +42,8 @@ enum class Tap { CLOCK, PHONE_CALENDAR, MONTH, TIMETABLE, HOLY_DAYS, TIMES, PREV
 
 class Zone(val box: RectF, val tap: Tap, val label: String)
 
-/** Telefonun kendisinin yürüttüğü yazı: [targetMs] null ise saat, değilse o ana kadar geri sayım. */
-class Live(val targetMs: Long?, val x: Float, val top: Float, val align: Paint.Align, val sizePx: Float, val color: Int, val sample: String)
+/** Telefonun kendisinin yürüttüğü yazı: [targetMs] null ise saat, değilse o ana kadar geri sayım. [middle] satırın ortasıdır. */
+class Live(val targetMs: Long?, val x: Float, val middle: Float, val align: Paint.Align, val sizePx: Float, val color: Int, val sample: String)
 
 /**
  * Takvim, Ramazan ve saat widget'larının çizildiği tahta. Sabit her şey tek resme çizilir; böylece her
@@ -122,8 +122,8 @@ class Board(val widthDp: Int, val heightDp: Int, val density: Float, val style: 
     }
 
     private fun liveText(targetMs: Long?, sample: String, x: Float, cy: Float, size: Float, color: Int, align: Paint.Align) {
-        val ascent = pen(size, true).fontMetrics.ascent
-        live.add(Live(targetMs, x, cy + size * CAP / 2 + ascent, align, size, color, sample))
+        val line = pen(size, true).fontMetrics
+        live.add(Live(targetMs, x, cy + size * CAP / 2 + (line.ascent + line.descent) / 2, align, size, color, sample))
     }
 
     fun clock(x: Float, cy: Float, size: Float, color: Int, align: Paint.Align = Paint.Align.LEFT) =
