@@ -1,127 +1,71 @@
-NAMAZ VE ZİKİR - TESCİLLİ YAZILIM LİSANSI / PROPRIETARY SOFTWARE LICENSE
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 
-Copyright (c) 2026 mmkaya-ui (Namaz ve Zikir)
-Tüm hakları saklıdır. / All rights reserved.
+Copyright (c) 2025–2026 Mert Mercankaya (mmkaya-ui)
+All rights reserved.
 
-Türkçe metin esastır; İngilizce metin kolaylık için verilmiştir.
-The Turkish text prevails; the English text is provided for convenience.
+This software, source code, architecture, UI/UX design, documentation, and
+accompanying assets of "Namaz ve Zikir", including the website namazvezikir.app
+and the Android application package (the "APK") (collectively, the "Software"),
+are the exclusive proprietary property of Mert Mercankaya (mmkaya-ui). This
+license covers versions 3.2.0, 3.2.1, 3.2.2 and 3.2.3 and all later versions.
 
+1. NO LICENSE GRANTED
+Except as expressly stated in Section 2, no license, express or implied, is
+granted to copy, modify, merge, publish, distribute, sublicense, sell, rent,
+lease, host, or create derivative works from any part of the Software without
+the prior explicit written permission of the copyright holder.
 
-TÜRKÇE
-======
+2. PERMITTED USE
+You may, free of charge:
+  (a) Use the website and the app for personal purposes and install the app on
+      your own devices;
+  (b) Share the official APK with others, provided that it is unmodified, that
+      nothing is charged for it, and that it is not presented as your own work.
+This permission does not extend to the source code, and it ends automatically
+if the terms of this license are breached.
 
-1. Kapsam
-   Bu lisans "Namaz ve Zikir" yazılımını kapsar: bu deponun `main` dalındaki
-   kaynak kodu, namazvezikir.app sitesini ve Android uygulamasını (APK).
-   3.2.0, 3.2.1, 3.2.2 ve 3.2.3 sürümleri ile bunlardan sonraki bütün sürümler
-   için geçerlidir. `main` dalındaki daha eski sürümler (3.0.0 ve 3.1.0) için
-   de herhangi bir lisans verilmemiştir; onların da tüm hakları saklıdır.
+3. RESTRICTIONS
+Except as permitted in Section 2, without prior written authorization from the
+copyright holder, you may NOT:
+  (a) Copy, reproduce, or redistribute the Software in whole or in part;
+  (b) Modify, adapt, translate, or create derivative works based on the Software;
+  (c) Use the Software for any commercial, public, or organizational deployment;
+  (d) Remove, obscure, or alter any copyright or proprietary notices.
 
-2. İzin verilenler
-   a) Siteyi ve uygulamayı kişisel amaçla ücretsiz kullanmak.
-   b) Resmî adresten indirilen APK'yı kendi cihazlarına kurmak.
-   c) Sitenin ve indirme sayfasının bağlantısını paylaşmak.
+4. THIRD-PARTY CONTENT & APIS
+No rights are claimed in the text of the Qur'an, in supplications, or in dhikr.
+Quranic text, transliterations, and translations accessed at runtime remain
+subject to the respective terms of their originating providers (AlQuran Cloud),
+as does place search (Nominatim, OpenStreetMap contributors). Third-party
+components listed in THIRD-PARTY-NOTICES.txt remain governed by their own
+respective licenses.
 
-3. Yazılı izin gerektirenler
-   Hak sahibinin önceden verdiği yazılı izin olmadan:
-   a) kaynak kod veya uygulama, tamamen ya da kısmen kopyalanamaz,
-      değiştirilemez, çoğaltılamaz, yayımlanamaz, dağıtılamaz, satılamaz,
-      kiralanamaz ve alt lisansla devredilemez;
-   b) kod, tasarım, metin, simge ve sesler başka bir üründe kullanılamaz;
-   c) "Namaz ve Zikir" adı ve simgesi, resmî sürümle karıştırılabilecek
-      biçimde kullanılamaz;
-   d) uygulama tersine mühendisliğe tabi tutulamaz.
-   Yürürlükteki hukukun izinsiz yapılmasına olanak tanıdığı haller saklıdır.
+5. EARLIER VERSIONS
+No license was granted for versions 3.0.0 and 3.1.0 on the `main` branch; all
+rights in them are reserved. The separate, older code on the `master` branch
+(last commit 9a0750e, 15 May 2026) was marked as MIT in its README. The
+permission given for that code remains valid, but it does not extend to the
+`main` branch or to later versions.
 
-4. GitHub
-   Depo herkese açık olduğu sürece GitHub Hizmet Şartları'nın GitHub
-   kullanıcılarına tanıdığı haklar (depoyu görüntülemek ve GitHub içinde
-   çatallamak) saklıdır. Bunların dışında bir hak verilmiş sayılmaz.
+6. NO WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. Prayer times are
+calculated and may differ from the official timetable where you are. To the
+extent permitted by applicable law, the copyright holder is not liable for
+damages arising from the use of the Software.
 
-5. Başkalarına ait içerik
-   a) Üçüncü taraf bileşenler kendi lisanslarına tabidir; listesi
-      THIRD-PARTY-NOTICES.txt dosyasındadır. Bu lisans onların tanıdığı
-      hakları kısıtlamaz.
-   b) Kur'an-ı Kerim'in metni, dualar ve zikirler üzerinde hiçbir hak iddia
-      edilmez.
-   c) Mealler, okunuşlar ve dış hizmetlerden alınan veriler kendi
-      sahiplerinin koşullarına tabidir.
+For licensing inquiries or written permission, contact the repository owner via
+https://github.com/mmkaya-ui.
 
-6. MIT olarak sunulmuş eski kod
-   Deponun `master` dalındaki ayrı ve eski kod (son kayıt 9a0750e,
-   15 Mayıs 2026) README dosyasında MIT olarak belirtilmişti. O kod için
-   verilmiş izin geçerliliğini korur; `main` dalını ve sonraki sürümleri
-   kapsamaz.
+------------------------------------------------------------------------------
 
-7. Garanti ve sorumluluk
-   Yazılım "olduğu gibi" sunulur. Namaz vakitleri hesaplamayla bulunur ve
-   bulunduğunuz yerdeki resmî takvimden farklı olabilir. Hak sahibi,
-   yürürlükteki hukukun izin verdiği ölçüde, yazılımın kullanımından doğan
-   zararlardan sorumlu değildir.
+TÜRKÇE ÖZET (bilgi içindir; İngilizce metin esastır)
 
-8. Sona erme
-   Bu koşullara aykırı kullanımda, bu lisansla verilen izinler kendiliğinden
-   sona erer.
-
-9. İletişim
-   İzin talepleri için: https://github.com/mmkaya-ui
-
-
-ENGLISH
-=======
-
-1. Scope
-   This license covers the "Namaz ve Zikir" software: the source code on the
-   `main` branch of this repository, the website namazvezikir.app and the
-   Android app (APK). It applies to versions 3.2.0, 3.2.1, 3.2.2 and 3.2.3 and
-   to all later versions. No license was granted for the earlier versions on
-   the `main` branch (3.0.0 and 3.1.0) either; all rights in them are reserved.
-
-2. Permitted
-   a) Using the website and the app free of charge for personal purposes.
-   b) Installing the APK downloaded from the official address on your own
-      devices.
-   c) Sharing the link to the website and the download page.
-
-3. Written permission required
-   Without prior written permission from the copyright holder:
-   a) the source code or the app may not be copied, modified, reproduced,
-      published, distributed, sold, rented or sublicensed, in whole or in part;
-   b) code, design, texts, icons and sounds may not be used in another product;
-   c) the name "Namaz ve Zikir" and its icon may not be used in a way that
-      could be confused with the official release;
-   d) the app may not be reverse engineered.
-   Acts that applicable law allows without permission remain unaffected.
-
-4. GitHub
-   While the repository is public, the rights that the GitHub Terms of Service
-   give to GitHub users (viewing the repository and forking it within GitHub)
-   remain unaffected. No other rights are granted.
-
-5. Content that belongs to others
-   a) Third-party components are subject to their own licenses, listed in
-      THIRD-PARTY-NOTICES.txt. This license does not restrict the rights those
-      licenses grant.
-   b) No rights are claimed in the text of the Qur'an, in supplications or in
-      dhikr.
-   c) Translations, transliterations and data obtained from external services
-      are subject to the terms of their respective owners.
-
-6. Earlier code offered under MIT
-   The separate, older code on the `master` branch (last commit 9a0750e,
-   15 May 2026) was marked as MIT in its README. The permission given for that
-   code remains valid; it does not extend to the `main` branch or to later
-   versions.
-
-7. Warranty and liability
-   The software is provided "as is". Prayer times are calculated and may differ
-   from the official timetable where you are. To the extent permitted by
-   applicable law, the copyright holder is not liable for damages arising from
-   the use of the software.
-
-8. Termination
-   The permissions granted by this license end automatically if these terms are
-   breached.
-
-9. Contact
-   For permission requests: https://github.com/mmkaya-ui
+- Tüm hakları Mert Mercankaya'ya (mmkaya-ui) aittir.
+- Siteyi ve uygulamayı kişisel olarak ücretsiz kullanabilirsiniz.
+- Resmî APK'yı değiştirmeden, ücret almadan ve kendi eseriniz gibi göstermeden
+  başkalarıyla paylaşabilirsiniz.
+- Kaynak kodu kopyalamak, değiştirmek, dağıtmak veya başka bir üründe kullanmak
+  yazılı izin gerektirir.
+- Kur'an-ı Kerim'in metni, dualar ve zikirler üzerinde hiçbir hak iddia edilmez.
