@@ -573,8 +573,18 @@ class ZikrPhoneTest {
         val (w, h) = ui.displayWidth to ui.displayHeight
         waitUntil("50. sayfa", 30_000) { Phone.js("document.querySelectorAll('[data-testid=quran-page] p').length") != "0" }
         shot("kuran_once")
+        // Sayfanın her karedeki ve hareket bittiği andaki yeri (ekran genişliğinin yüzdesi).
+        Phone.js(
+            "window.__yer=[]; var ekle=function(){var c=document.querySelector('[data-testid=quran-current]'); if(c) window.__yer.push(Math.round(100*c.getBoundingClientRect().left/innerWidth))};" +
+                "document.addEventListener('transitionend', ekle, true); (function f(){ekle(); if(window.__yer.length<400) requestAnimationFrame(f)})(); 1"
+        )
         ui.swipe(w * 3 / 4, h / 2, w / 4, h / 2, 12)
         waitUntil("51. sayfa", detail = { Phone.stored("last_quran_page") }) { Phone.stored("last_quran_page") == "51" }
+        val path = Phone.js("window.__yer.filter(function(x,i,a){return x!==a[i-1]}).join(' ')")
+        note("kuran_kaydirma_yolu", path)
+        val out = path.split(" ").map { it.toInt() }
+        assertTrue("Sayfa yana tamamen çıkmadı: $path", out.min() <= -85)
+        assertTrue("Sayfa çevrilirken geri döndü: $path", out.take(out.indexOf(out.min()) + 1).zipWithNext().all { (a, b) -> b <= a })
         SystemClock.sleep(800)
         ui.swipe(w / 4, h / 2, w * 3 / 4, h / 2, 12)
         waitUntil("Yeniden 50. sayfa", detail = { Phone.stored("last_quran_page") }) { Phone.stored("last_quran_page") == "50" }
