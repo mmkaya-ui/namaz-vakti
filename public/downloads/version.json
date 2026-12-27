@@ -1,10 +1,10 @@
 {
-  "version": "3.3.1",
-  "versionCode": 8,
+  "version": "3.4.0",
+  "versionCode": 9,
   "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
   "notes": {
-    "tr": "Widget'lar pil tasarrufu açıkken de vakit girince sonraki vakte geçer. Zikir bitişindeki ses daha pes ve yumuşak oldu. Uzun okunuşlu ayetlerde yazı artık widget'la birlikte büyür.",
-    "en": "Widgets now move on to the next prayer time even when battery saver is on. The sound at the end of a dhikr is lower and softer. Verses with long transliterations now grow with the widget.",
-    "de": "Widgets wechseln jetzt auch im Energiesparmodus zur nächsten Gebetszeit. Der Ton am Ende eines Dhikr ist tiefer und sanfter. Verse mit langer Umschrift wachsen jetzt mit dem Widget mit."
+    "tr": "Kur'an'da sayfalar sağa sola kaydırarak çevrilir. Kişisel bir zikir açıkken telefonun geri tuşu zikir listesine döner. Konum artık daha çabuk bulunur; bulunamazsa nedeni yazar. Kerahat sürelerini Ayarlar'dan değiştirebilirsiniz.",
+    "en": "Swipe left or right to turn pages in the Quran. With a personal dhikr open, the phone's back button returns to your dhikr list. Your location is found faster, and if it isn't, the app tells you why. You can now change the disliked prayer times in Settings.",
+    "de": "Im Koran blättern Sie jetzt durch Wischen nach links oder rechts. Bei einem geöffneten eigenen Dhikr führt die Zurück-Taste zur Liste zurück. Ihr Standort wird schneller gefunden; klappt es nicht, nennt die App den Grund. Die verpönten Zeiten lassen sich in den Einstellungen anpassen."
   }
 }
