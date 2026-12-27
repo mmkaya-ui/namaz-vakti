@@ -116,8 +116,7 @@ class WidgetDraw(private val context: Context, private val font: WidgetFont = Wi
 
     /** Metinlerin toplam yüksekliği. Bir kelime satıra sığmıyorsa bölüneceği için "sığmaz" sayılır. */
     private fun ayahHeight(v: Verse, ar: Boolean, tl: Boolean, me: Boolean, textPx: Float, width: Int): Int {
-        // Okunuştaki uzun kelimeler tireden sonra alt satıra geçebilir.
-        val words = (if (tl) v.translit.split(WORD_END) else emptyList()) + (if (me) v.meal.split(WORD_END) else emptyList())
+        val words = (if (tl) v.translit.split(' ', SOFT_BREAK) else emptyList()) + (if (me) v.meal.split(' ') else emptyList())
         val longest = words.maxByOrNull { it.length }
         if (longest != null && width(longest, textPx, false) > width * 0.97f) return Int.MAX_VALUE
         var total = 0
@@ -178,11 +177,15 @@ class WidgetDraw(private val context: Context, private val font: WidgetFont = Wi
 
     companion object {
         const val MAX_SP = 22f
-        private val WORD_END = Regex(" |(?<=-)")
         const val MIN_SP = 13f
         const val ARABIC_SCALE = 1.4f
         const val TRANSLIT_SCALE = 0.9f
         const val LATIN_LINE = 1.1f
         const val GAP_DP = 6f
+
+        /** Görünmeyen bölme yeri: Android bir kelimeyi tireden sonra kendiliğinden alt satıra geçirmez. */
+        const val SOFT_BREAK = '\u200B'
+
+        fun breakable(translit: String) = translit.replace("-", "-$SOFT_BREAK")
     }
 }

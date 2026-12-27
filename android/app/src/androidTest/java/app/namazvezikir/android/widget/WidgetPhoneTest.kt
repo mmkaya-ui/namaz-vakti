@@ -508,7 +508,7 @@ class WidgetPhoneTest {
 
     @Test
     fun wa_tireli_okunus_widgetla_buyur() {
-        val verse = Verse(89, 27, 593, "يَـٰٓأَيَّتُهَا ٱلنَّفْسُ ٱلْمُطْمَئِنَّةُ", "yâ eyyetühe-nnefsü-lmuṭmeinneh.", "Ey huzur içinde olan can!")
+        val verse = Verse(89, 27, 593, "يَـٰٓأَيَّتُهَا ٱلنَّفْسُ ٱلْمُطْمَئِنَّةُ", WidgetDraw.breakable("yâ eyyetühe-nnefsü-lmuṭmeinneh."), "Ey huzur içinde olan can!")
         val draw = WidgetDraw(app, WidgetFont.SANS, 1f)
         fun size(h: Float, max: Float) =
             draw.fitAyah(verse, true, true, true, WidgetDraw.Box(draw.px(313f).toInt(), draw.px(h).toInt(), WidgetDraw.MIN_SP, max))!!.textPx
@@ -520,6 +520,6 @@ class WidgetPhoneTest {
         val paint = android.text.TextPaint().apply { textSize = big * WidgetDraw.TRANSLIT_SCALE }
         val lines = android.text.StaticLayout.Builder.obtain(verse.translit, 0, verse.translit.length, paint, draw.px(303f).toInt()).build()
         val ends = (0 until lines.lineCount - 1).map { verse.translit[lines.getLineEnd(it) - 1] }
-        assertTrue("Satır sonları: $ends", ends.isNotEmpty() && ends.all { it == '-' || it == ' ' })
+        assertTrue("Satır sonları: $ends", ends.isNotEmpty() && ends.all { it == WidgetDraw.SOFT_BREAK || it == ' ' })
     }
 }

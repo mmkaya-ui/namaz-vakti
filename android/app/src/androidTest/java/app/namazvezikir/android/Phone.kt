@@ -149,7 +149,7 @@ object Phone {
     }
 
     /** Web ekranında kod çalıştırır; sonucu metin olarak döner. */
-    fun js(code: String): String {
+    fun js(code: String, seconds: Long = 5): String {
         val view = activity()?.bridge?.webView ?: throw AssertionError("Uygulama ekranı açık değil")
         val latch = CountDownLatch(1)
         var raw = "null"
@@ -159,7 +159,7 @@ object Phone {
                 latch.countDown()
             }
         }
-        if (!latch.await(5, TimeUnit.SECONDS)) throw AssertionError("Web ekranı cevap vermedi: $code")
+        if (!latch.await(seconds, TimeUnit.SECONDS)) throw AssertionError("Web ekranı cevap vermedi: $code")
         return JSONTokener(raw).nextValue().toString()
     }
 
@@ -178,7 +178,8 @@ object Phone {
         openApp()
         val values = listOf("appLang" to "\"tr\"", "coords" to "{\"lat\":41.0082,\"lng\":28.9784}", "locName" to "\"İstanbul\"", "appSettings" to "{\"autoZikrMode\":false}") + stored
         val sets = values.joinToString("") { (k, v) -> "localStorage.setItem(${quote(k)}, ${quote(v)});" }
-        js("localStorage.clear(); $sets window.__old = true; history.replaceState(null, '', '/'); location.reload(); 1")
+        // Yeni açılmış sanal telefonda bütün sistem yavaştır; ilk sayfa birkaç saniyede hazır olmayabilir.
+        js("localStorage.clear(); $sets window.__old = true; history.replaceState(null, '', '/'); location.reload(); 1", 40)
         waitJs("!window.__old && document.querySelectorAll('nav button').length === 4", 60_000)
         SystemClock.sleep(1500)
     }

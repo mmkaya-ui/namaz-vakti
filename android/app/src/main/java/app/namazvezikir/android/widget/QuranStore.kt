@@ -74,7 +74,7 @@ object QuranStore {
     /** Rastgele bir ayet; accept onu kabul edene kadar en çok 120 kez dener. */
     fun pick(context: Context, lang: String, alsoShortest: Boolean, accept: (Verse) -> Boolean): Verse? {
         val (ar, tl, me) = load(context, lang) ?: return null
-        fun verse(i: Int) = Verse(ar[i].surah, ar[i].ayah, ar[i].page, stripBasmala(ar[i]), tl[i].text, me[i].text)
+        fun verse(i: Int) = Verse(ar[i].surah, ar[i].ayah, ar[i].page, stripBasmala(ar[i]), WidgetDraw.breakable(tl[i].text), me[i].text)
         repeat(TRIES) {
             verse(random.nextInt(ar.size)).let { if (accept(it)) return it }
         }
