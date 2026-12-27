@@ -28,14 +28,17 @@ object Alarms {
         }
     }
 
-    /** Telefonu uyandırmaz: telefon uyuyorsa ekran açıldığında çalışır. Widget'lar için. */
+    /**
+     * Telefonu uyandırmaz: telefon uyuyorsa ekran açıldığında çalışır. Widget'lar için.
+     * "AllowWhileIdle" olmayan alarmı pil tasarrufu, ekran açıkken bile bekletir ve widget eski vakitte kalır.
+     */
     fun setExactNoWakeup(context: Context, atMs: Long, intent: PendingIntent) {
         val am = manager(context) ?: return
         try {
-            if (canBeExact(context)) {
-                am.setExact(AlarmManager.RTC, atMs, intent)
-            } else {
-                am.setWindow(AlarmManager.RTC, atMs, 10 * 60_000L, intent)
+            when {
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.M -> am.setExact(AlarmManager.RTC, atMs, intent)
+                canBeExact(context) -> am.setExactAndAllowWhileIdle(AlarmManager.RTC, atMs, intent)
+                else -> am.setAndAllowWhileIdle(AlarmManager.RTC, atMs, intent)
             }
         } catch (_: SecurityException) {
             am.set(AlarmManager.RTC, atMs, intent)

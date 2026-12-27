@@ -24,8 +24,9 @@ object WidgetUpdater {
     )
 
     fun updateAll(context: Context) {
-        for (kind in ALL) update(context, kind.type)
+        // Sıradaki alarm çizimden önce kurulur: çizim yarıda kalsa da zincir kopmaz, çizim sürerken giren vakit de atlanmaz.
         WidgetScheduler.schedule(context)
+        for (kind in ALL) update(context, kind.type)
     }
 
     fun update(context: Context, type: Class<out BaseWidget>) {

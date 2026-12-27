@@ -119,12 +119,12 @@ abstract class BaseWidget : AppWidgetProvider() {
     protected open fun prepare(context: Context, id: Int, sizes: List<Pair<Int, Int>>) = Unit
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        WidgetScheduler.schedule(context)
         for (id in ids) {
             WidgetConfig.adoptDraft(context, javaClass, id)
             WidgetConfig.adoptDesign(context, javaClass, id)
             draw(context, manager, id)
         }
-        WidgetScheduler.schedule(context)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {

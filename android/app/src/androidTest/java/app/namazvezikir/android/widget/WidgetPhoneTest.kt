@@ -499,5 +499,10 @@ class WidgetPhoneTest {
         Phone.onMain { host.deleteHost() }
         assertTrue("Widget yenileme alarmı kurulmadı", ours.isNotEmpty())
         if (Build.VERSION.SDK_INT >= 33) assertTrue("Kesin alarm izni yok", Alarms.canBeExact(app))
+        // 0x4: pil tasarrufunda ve telefon uyurken de çalışabilen alarm. Yoksa widget eski vakitte kalır.
+        val at = alarms.indexOfFirst { it.contains(WidgetEventsReceiver.ACTION_TICK) }
+        val flags = alarms.drop(at).take(6).firstNotNullOfOrNull { Regex("flags=0x([0-9a-f]+)").find(it) }?.groupValues?.get(1)
+        note("widget_alarmi_bayrak", flags ?: "bulunamadı")
+        assertTrue("Pil tasarrufu widget alarmını bekletir: flags=$flags", flags != null && flags.toInt(16) and 0x4 != 0)
     }
 }
