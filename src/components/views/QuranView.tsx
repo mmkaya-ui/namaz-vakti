@@ -1,7 +1,8 @@
-import { memo, useCallback, useEffect, useState, type UIEvent } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type UIEvent } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { LoadingView } from '@/components/LoadingView';
 import { useApp } from '@/context/AppContext';
+import { useSwipe } from '@/hooks/useSwipe';
 import {
   getQuranPage,
   getRandomAvailableOfflinePage,
@@ -104,6 +105,10 @@ export const QuranView = memo(function QuranView({
     setPageInfo((p) => (p >= TOTAL_QURAN_PAGES || p <= 0 ? 1 : p + 1));
   }, []);
 
+  // Sola kaydırma sağ okla, sağa kaydırma sol okla aynı işi yapar.
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  const swipe = useSwipe(pageRef, { onLeft: goNextPage, onRight: goPrevPage });
+
   return (
     <div className="flex flex-col h-full space-y-3">
       <div className="flex justify-between items-center shrink-0 gap-2">
@@ -148,7 +153,11 @@ export const QuranView = memo(function QuranView({
         </div>
       </div>
 
-      <div className="flex-1 relative overflow-hidden rounded-2xl bg-slate-50 dark:bg-slate-900/50">
+      <div
+        data-testid="quran-page"
+        className="flex-1 relative overflow-hidden rounded-2xl bg-slate-50 dark:bg-slate-900/50"
+        {...(pageInfo > 0 && swipe)}
+      >
         {loading ? (
           <LoadingView />
         ) : errorMsg ? (
@@ -178,7 +187,8 @@ export const QuranView = memo(function QuranView({
         ) : (
           <>
             <div
-              className="h-full overflow-y-auto no-scrollbar space-y-3 pb-12 pr-1"
+              ref={pageRef}
+              className="h-full overflow-y-auto no-scrollbar space-y-3 pb-12 pr-1 [touch-action:pan-y_pinch-zoom]"
               onScroll={handleScroll}
             >
               {ayahs.map((a, i) => (

@@ -10,6 +10,13 @@ export type PrayerKey = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha
 
 export type TimeOffsets = Record<PrayerKey, number>;
 
+/** Kerahat vakitlerinin dakikası: güneşten sonra, öğleden önce, akşamdan önce. */
+export interface KerahatMinutes {
+  ishraq: number;
+  istiwa: number;
+  isfirar: number;
+}
+
 /** Hatırlatma kurulabilen vakitler: altı vakit ve kuşluk. */
 export type ReminderKey = PrayerKey | 'duha';
 
@@ -31,6 +38,7 @@ export interface AppSettings {
   methodId: CalcMethodId;
   asrMethod: AsrMethod;
   offsets: TimeOffsets;
+  kerahat: KerahatMinutes;
   fontSize: number;
   soundEnabled: boolean;
   vibrationEnabled: boolean;

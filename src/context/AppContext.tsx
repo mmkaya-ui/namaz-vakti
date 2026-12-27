@@ -10,6 +10,7 @@ import {
   type ReactNode
 } from 'react';
 import { TRANSLATIONS } from '@/data/translations';
+import { findLocation, type LocationProblem } from '@/services/location';
 import { computePrayerTimes, isDaytimeForAutoTheme } from '@/services/prayerTimes';
 import {
   cleanupLegacyStorageKeys,
@@ -31,6 +32,12 @@ import { getLocalDateKey } from '@/utils/date';
 
 const NOMINATIM_API = 'https://nominatim.openstreetmap.org';
 
+/** Konum aramasının sonucu; Ayarlar'da konum kutusunun altında yazar. */
+export interface LocationNotice {
+  kind: LocationProblem | 'found' | 'notFound' | 'offline';
+  place?: string;
+}
+
 interface AppContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
@@ -45,6 +52,7 @@ interface AppContextValue {
   coords: Coords;
   locationName: string;
   locationLoading: boolean;
+  locationNotice: LocationNotice | null;
   suggestions: NominatimResult[];
   setSuggestions: (items: NominatimResult[]) => void;
   getUserLocation: (isManual?: boolean) => Promise<void>;
@@ -102,6 +110,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     StorageService.get<string>(STORAGE_KEYS.LOC_NAME, DEFAULTS.LOC_NAME)
   );
   const [locationLoading, setLocationLoading] = useState<boolean>(false);
+  const [locationNotice, setLocationNotice] = useState<LocationNotice | null>(null);
   const [suggestions, setSuggestions] = useState<NominatimResult[]>([]);
   const [localDateKey, setLocalDateKey] = useState<string>(() => getLocalDateKey());
 
@@ -204,8 +213,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const prayerTimes = useMemo<ComputedPrayerTimes>(() => {
     const [y, m, d] = localDateKey.split('-').map(Number);
     const refDate = new Date(y, m - 1, d);
-    return computePrayerTimes(coords, settings.methodId, settings.asrMethod, settings.offsets, refDate);
-  }, [coords, settings.methodId, settings.asrMethod, settings.offsets, localDateKey]);
+    return computePrayerTimes(coords, settings.methodId, settings.asrMethod, settings.offsets, refDate, settings.kerahat);
+  }, [coords, settings.methodId, settings.asrMethod, settings.offsets, settings.kerahat, localDateKey]);
 
   // Theme selection, cycling & DOM application
   const setThemeMode = useCallback((mode: ThemeMode) => {
@@ -279,54 +288,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [themeMode, prayerTimes]);
 
   // Geolocation actions
+  const locatingRef = useRef(false);
+  const askedRef = useRef(false);
   const getUserLocation = useCallback(async (isManual = false) => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      if (isManual) window.alert(`${TRANSLATIONS[lang].error}: GPS`);
-      return;
-    }
+    // Açılıştaki sessiz arama sürerken düğmeye basıldıysa onun sonucu da yazılır.
+    if (isManual) askedRef.current = true;
+    if (locatingRef.current) return;
+    locatingRef.current = true;
     setLocationLoading(true);
+    setLocationNotice(null);
     try {
-      const pos = await new Promise<GeolocationPosition | null>((resolve) => {
-        try {
-          navigator.geolocation.getCurrentPosition(
-            (p) => resolve(p),
-            () => resolve(null),
-            { timeout: 10_000 }
-          );
-        } catch {
-          resolve(null);
-        }
-      });
-
-      if (pos) {
-        const nextCoords: Coords = {
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude
-        };
-        setCoords(nextCoords);
-        StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
-
-        let name = `${nextCoords.lat.toFixed(2)}, ${nextCoords.lng.toFixed(2)}`;
-        try {
-          const res = await fetch(
-            `${NOMINATIM_API}/reverse?format=json&lat=${encodeURIComponent(nextCoords.lat)}&lon=${encodeURIComponent(nextCoords.lng)}`
-          );
-          if (res.ok) {
-            const data = (await res.json()) as NominatimResult;
-            name = extractPlaceName(data);
-          }
-        } catch {
-          // Keep coordinate fallback name when reverse geocode is offline
-        }
-        setLocationName(name);
-        StorageService.set(STORAGE_KEYS.LOC_NAME, name);
-      } else if (isManual) {
-        window.alert(`${TRANSLATIONS[lang].error}: GPS`);
+      const found = await findLocation();
+      if ('problem' in found) {
+        if (askedRef.current) setLocationNotice({ kind: found.problem });
+        return;
       }
+      const nextCoords = found.coords;
+      setCoords(nextCoords);
+      StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
+
+      let name = `${nextCoords.lat.toFixed(2)}, ${nextCoords.lng.toFixed(2)}`;
+      try {
+        const res = await fetch(
+          `${NOMINATIM_API}/reverse?format=json&lat=${encodeURIComponent(nextCoords.lat)}&lon=${encodeURIComponent(nextCoords.lng)}`,
+          { signal: AbortSignal.timeout?.(10_000) }
+        );
+        if (res.ok) name = extractPlaceName((await res.json()) as NominatimResult);
+      } catch {
+        // Keep coordinate fallback name when reverse geocode is offline
+      }
+      setLocationName(name);
+      StorageService.set(STORAGE_KEYS.LOC_NAME, name);
+      if (askedRef.current) setLocationNotice({ kind: 'found', place: name });
     } finally {
+      locatingRef.current = false;
+      askedRef.current = false;
       setLocationLoading(false);
     }
-  }, [lang]);
+  }, []);
 
   useEffect(() => {
     if (!hadSavedCoords.current && typeof navigator !== 'undefined' && navigator.onLine) {
@@ -338,28 +337,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const trimmed = query.trim();
     if (!trimmed) return;
     setLocationLoading(true);
+    setLocationNotice(null);
     try {
       const res = await fetch(
         `${NOMINATIM_API}/search?format=json&addressdetails=1&q=${encodeURIComponent(trimmed)}`
       );
-      if (res.ok) {
-        const data = (await res.json()) as NominatimResult[];
-        if (data.length > 0) {
-          const first = data[0];
-          const nextCoords: Coords = {
-            lat: parseFloat(first.lat),
-            lng: parseFloat(first.lon)
-          };
-          const name = first.display_name.split(',')[0];
-          setCoords(nextCoords);
-          setLocationName(name);
-          StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
-          StorageService.set(STORAGE_KEYS.LOC_NAME, name);
-          setSuggestions([]);
-        }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as NominatimResult[];
+      if (data.length === 0) {
+        setLocationNotice({ kind: 'notFound', place: trimmed });
+        return;
       }
+      const first = data[0];
+      const nextCoords: Coords = {
+        lat: parseFloat(first.lat),
+        lng: parseFloat(first.lon)
+      };
+      const name = first.display_name.split(',')[0];
+      setCoords(nextCoords);
+      setLocationName(name);
+      StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
+      StorageService.set(STORAGE_KEYS.LOC_NAME, name);
+      setSuggestions([]);
+      setLocationNotice({ kind: 'found', place: name });
     } catch {
-      // Ignore search failures offline
+      setLocationNotice({ kind: 'offline' });
     } finally {
       setLocationLoading(false);
     }
@@ -395,6 +397,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
     StorageService.set(STORAGE_KEYS.LOC_NAME, name);
     setSuggestions([]);
+    setLocationNotice({ kind: 'found', place: name });
   }, []);
 
   const updateSetting = useCallback(<K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
@@ -445,6 +448,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       coords,
       locationName,
       locationLoading,
+      locationNotice,
       suggestions,
       setSuggestions,
       getUserLocation,
@@ -469,6 +473,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       coords,
       locationName,
       locationLoading,
+      locationNotice,
       suggestions,
       getUserLocation,
       searchLocation,

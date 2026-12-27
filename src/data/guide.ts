@@ -34,7 +34,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       items: [
         { label: 'Kalan süre', text: 'Yeşil alanda sıradaki namaz vaktine kalan süre ve seçtiğiniz konum yer alır.' },
         { label: 'Hesaplama', text: 'Vakitler internet gerekmeden telefonunuzda hesaplanır. Standart veya Hanefi seçimi yalnızca ikindi vaktini değiştirir.' },
-        { label: 'Vakt-i İcabet ve kerahat', text: 'Bulunduğunuz yere ve güne göre her gün yeniden hesaplanır.' },
+        { label: 'Vakt-i İcabet ve kerahat', text: 'Bulunduğunuz yere ve güne göre her gün yeniden hesaplanır. Kerahatin kaç dakika süreceğini Ayarlar’daki “{kerahatSettings}” bölümünden değiştirebilirsiniz.' },
         { label: 'Dakika farkı', text: 'Yaşadığınız yerin takvimiyle fark görürseniz Ayarlar’daki “{timeAdjustments}” bölümünden her vakte dakika ekleyip çıkarabilirsiniz.' }
       ]
     },
@@ -64,7 +64,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       id: 'quran',
       title: 'Kur’an-ı Kerim',
       items: [
-        { label: 'Okuma', text: 'Kur’an-ı Kerim, en son açtığınız sayfadan Arapçası, okunuşu ve mealiyle devam eder. Oklarla sayfalar arasında gezinir, yenile düğmesiyle başka bir sayfa açarsınız.' },
+        { label: 'Okuma', text: 'Kur’an-ı Kerim, en son açtığınız sayfadan Arapçası, okunuşu ve mealiyle devam eder. Oklarla veya sayfayı sağa sola kaydırarak gezinir, yenile düğmesiyle başka bir sayfa açarsınız.' },
         { label: 'İnternetsiz okuma', text: 'Ayarlar’daki “{downloadFull}” ile 604 sayfanın tamamı telefonunuza kaydedilir.' }
       ]
     },
@@ -148,7 +148,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       items: [
         { label: 'Time remaining', text: 'The green card shows the time left until the next prayer and the location you chose.' },
         { label: 'Calculation', text: 'Times are calculated on your phone, with no internet needed. Choosing Standard or Hanafi changes only Asr.' },
-        { label: 'Tahajjud and disliked times', text: 'Calculated afresh each day for where you are.' },
+        { label: 'Tahajjud and disliked times', text: 'Calculated afresh each day for where you are. You can change how long the disliked times last under “{kerahatSettings}” in Settings.' },
         { label: 'Minute differences', text: 'If your local calendar differs, add or subtract minutes for each prayer under “{timeAdjustments}” in Settings.' }
       ]
     },
@@ -178,7 +178,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       id: 'quran',
       title: 'The Noble Quran',
       items: [
-        { label: 'Reading', text: 'The Noble Quran opens at the page you last had open, in Arabic with transliteration and translation. Use the arrows to move between pages, or refresh for another page.' },
+        { label: 'Reading', text: 'The Noble Quran opens at the page you last had open, in Arabic with transliteration and translation. Use the arrows or swipe left and right to move between pages, or refresh for another page.' },
         { label: 'Reading offline', text: '“{downloadFull}” in Settings saves all 604 pages to your phone.' }
       ]
     },
@@ -262,7 +262,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       items: [
         { label: 'Verbleibende Zeit', text: 'Im grünen Feld stehen die Zeit bis zum nächsten Gebet und Ihr gewählter Ort.' },
         { label: 'Berechnung', text: 'Die Zeiten werden ohne Internet auf Ihrem Handy berechnet. Standard oder Hanafi ändert nur das Nachmittagsgebet (Assr).' },
-        { label: 'Tahajjud und Kerahat', text: 'Werden jeden Tag für Ihren Ort neu berechnet.' },
+        { label: 'Tahajjud und Kerahat', text: 'Werden jeden Tag für Ihren Ort neu berechnet. Wie lange die Kerahat-Zeiten dauern, ändern Sie unter „{kerahatSettings}“ in den Einstellungen.' },
         { label: 'Abweichende Minuten', text: 'Weicht Ihr örtlicher Kalender ab, können Sie unter „{timeAdjustments}“ in den Einstellungen für jede Zeit Minuten hinzufügen oder abziehen.' }
       ]
     },
@@ -292,7 +292,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       id: 'quran',
       title: 'Der edle Koran',
       items: [
-        { label: 'Lesen', text: 'Der edle Koran öffnet sich auf der zuletzt aufgeschlagenen Seite, auf Arabisch, mit Umschrift und Übersetzung. Mit den Pfeilen blättern Sie, mit Aktualisieren öffnen Sie eine andere Seite.' },
+        { label: 'Lesen', text: 'Der edle Koran öffnet sich auf der zuletzt aufgeschlagenen Seite, auf Arabisch, mit Umschrift und Übersetzung. Mit den Pfeilen oder durch Wischen nach links und rechts blättern Sie, mit Aktualisieren öffnen Sie eine andere Seite.' },
         { label: 'Ohne Internet lesen', text: '„{downloadFull}“ in den Einstellungen speichert alle 604 Seiten auf Ihrem Handy.' }
       ]
     },

@@ -1,4 +1,4 @@
-import type { AppSettings, Coords, Lang, ReminderKey, ReminderSettings, ReminderSound, ThemeMode } from '@/types';
+import type { AppSettings, Coords, KerahatMinutes, Lang, ReminderKey, ReminderSettings, ReminderSound, ThemeMode } from '@/types';
 
 export const STORAGE_KEYS = {
   LANG: 'appLang',
@@ -30,6 +30,7 @@ export const DEFAULTS: {
     methodId: 13,
     asrMethod: 0,
     offsets: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
+    kerahat: { ishraq: 45, istiwa: 45, isfirar: 45 },
     fontSize: 1.35,
     soundEnabled: true,
     vibrationEnabled: true,
@@ -115,10 +116,23 @@ function normalizeReminders(raw: Partial<ReminderSettings> | undefined): Reminde
   };
 }
 
+export const KERAHAT_MIN = 1;
+export const KERAHAT_MAX = 120;
+
+function normalizeKerahat(raw: Partial<KerahatMinutes> | undefined): KerahatMinutes {
+  const minutes = (key: keyof KerahatMinutes) => {
+    const value = raw?.[key];
+    return typeof value === 'number' && value >= KERAHAT_MIN && value <= KERAHAT_MAX
+      ? Math.round(value)
+      : DEFAULTS.SETTINGS.kerahat[key];
+  };
+  return { ishraq: minutes('ishraq'), istiwa: minutes('istiwa'), isfirar: minutes('isfirar') };
+}
+
 export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSettings {
   const base = DEFAULTS.SETTINGS;
   if (!raw || typeof raw !== 'object') {
-    return { ...base, offsets: { ...base.offsets }, reminders: normalizeReminders(undefined) };
+    return { ...base, offsets: { ...base.offsets }, kerahat: { ...base.kerahat }, reminders: normalizeReminders(undefined) };
   }
   const methodId = [13, 3, 2, 5, 4, 1].includes(Number(raw.methodId))
     ? (Number(raw.methodId) as AppSettings['methodId'])
@@ -135,6 +149,7 @@ export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSe
       maghrib: Number(raw.offsets?.maghrib) || 0,
       isha: Number(raw.offsets?.isha) || 0
     },
+    kerahat: normalizeKerahat(raw.kerahat),
     fontSize: typeof raw.fontSize === 'number' ? Math.min(2.0, Math.max(0.8, raw.fontSize)) : base.fontSize,
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : base.soundEnabled,
     vibrationEnabled: typeof raw.vibrationEnabled === 'boolean' ? raw.vibrationEnabled : base.vibrationEnabled,

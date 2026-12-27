@@ -95,7 +95,7 @@ export function buildCalendar(lang: Lang, now: Date, dayCount: number): NativeCa
 export function buildWidgetData(
   coords: Coords,
   location: string,
-  settings: Pick<AppSettings, 'methodId' | 'asrMethod' | 'offsets'>,
+  settings: Pick<AppSettings, 'methodId' | 'asrMethod' | 'offsets' | 'kerahat'>,
   lang: Lang,
   now: Date = new Date(),
   dayCount: number = WIDGET_DAYS
@@ -104,14 +104,16 @@ export function buildWidgetData(
   for (let i = 0; i < dayCount; i++) {
     // Dün de yazılır: gece yarısından sonra içinde olunan vakit dünkü yatsıdır.
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1 + i);
-    const { times } = computePrayerTimes(
+    const { times, kerahat } = computePrayerTimes(
       coords,
       settings.methodId,
       settings.asrMethod,
       settings.offsets,
-      day
+      day,
+      settings.kerahat
     );
-    days.push(ORDER.map((key) => Math.round(times[key].getTime() / 60_000)));
+    // Yedinci sütun kuşluktur: güneşten sonraki kerahat bitince başlar.
+    days.push([...ORDER.map((key) => times[key]), kerahat.ishraqEnd].map((time) => Math.round(time.getTime() / 60_000)));
   }
   const words = TRANSLATIONS[lang];
   return {

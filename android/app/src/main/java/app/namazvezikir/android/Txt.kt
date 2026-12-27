@@ -101,9 +101,9 @@ object Txt {
         "cfgSunrise" to Triple("Gün doğumu", "Sunrise", "Sonnenaufgang"),
         "cfgDuha" to Triple("Kuşluk (Duha)", "Duha", "Duha"),
         "cfgTimesHint" to Triple(
-            "Kuşluk, gün doğumundan 45 dakika sonra, kerahat çıkınca başlar.",
-            "Duha starts 45 minutes after sunrise, when the disliked time ends.",
-            "Duha beginnt 45 Minuten nach Sonnenaufgang, nach der verpönten Zeit."
+            "Kuşluk, gün doğumundan sonraki kerahat çıkınca başlar.",
+            "Duha starts when the disliked time after sunrise ends.",
+            "Duha beginnt nach der verpönten Zeit, die auf den Sonnenaufgang folgt."
         ),
         "remindChannel" to Triple("Namaz vakti hatırlatması", "Prayer time reminder", "Gebetszeit-Erinnerung"),
         "remindChannelDesc" to Triple(

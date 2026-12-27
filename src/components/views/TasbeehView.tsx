@@ -7,6 +7,7 @@ import { CounterCard } from '@/components/tasbeeh/CounterCard';
 import { FetchableZikrCard } from '@/components/tasbeeh/FetchableZikrCard';
 import { MultiAyahReadingCard } from '@/components/tasbeeh/MultiAyahReadingCard';
 import { useApp } from '@/context/AppContext';
+import { useBackStep } from '@/hooks/useBackButton';
 import { useNativeZikrSession } from '@/hooks/useNativeZikrSession';
 import { AudioService, triggerVibrate } from '@/services/audio';
 import {
@@ -524,13 +525,28 @@ const TasbeehContent = memo(function TasbeehContent({
 
   const openPersonalZikr = useCallback((id: string) => {
     const today = getLocalDateKey();
+    // Sitede tarayıcının geri hareketi de listeye dönsün.
+    if (!nativeAndroid) window.history.pushState({ tab: 'tasbeeh', zikr: true }, '', '#tasbeeh');
     setActivePersonalId(id);
     setCount(savedPersonalCount(id, today));
-  }, []);
+  }, [nativeAndroid]);
 
   const closePersonalZikr = useCallback(() => {
     setActivePersonalId(null);
     setCount(0);
+    if (!nativeAndroid && window.history.state?.zikr) window.history.back();
+  }, [nativeAndroid]);
+
+  useBackStep(isActive && activePersonalId !== null, closePersonalZikr);
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (!activePersonalIdRef.current || event.state?.zikr) return;
+      setActivePersonalId(null);
+      setCount(0);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const personalNext = useCallback(() => {

@@ -26,6 +26,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
@@ -521,5 +522,65 @@ class ZikrPhoneTest {
             PrayerReminders.save(app, JSONObject())
             manager.cancelAll()
         }
+    }
+
+    @Test
+    fun i1_konum_bulunur_ve_kapaliyken_soyler() {
+        fun notice() = Phone.js("(document.querySelector('[role=status]') || {}).innerText || ''")
+        fun locate() {
+            Phone.js("document.querySelector('button[aria-label=\"Bul\"]').click(); 1")
+            waitUntil("Konum sonucu", 40_000) { notice().isNotEmpty() }
+        }
+        try {
+            Phone.shell("cmd location set-location-enabled false")
+            Phone.resetApp()
+            Phone.tab("settings")
+            locate()
+            assertTrue("Konum kapalıyken: ${notice()}", notice().startsWith("Konum kapalı"))
+            shot("konum_kapali")
+            Phone.shell("cmd location set-location-enabled true")
+            val start = SystemClock.elapsedRealtime()
+            locate()
+            note("konum_bulma_ms", SystemClock.elapsedRealtime() - start)
+            shot("konum_acik")
+            assertTrue("Konum açıkken: ${notice()}", notice().startsWith("Konum: "))
+            assertFalse("Yer kaydedilmedi", Phone.stored("coords").contains("41.0082"))
+        } finally {
+            Phone.shell("cmd location set-location-enabled true")
+        }
+    }
+
+    @Test
+    fun i2_geri_tusu_kisisel_zikirden_listeye_doner() {
+        val zikr = "{\"id\":\"z1\",\"title\":\"Benim Zikrim\",\"type\":\"standard\",\"target\":33,\"duration\":0,\"minTarget\":0,\"text\":\"\"}"
+        Phone.resetApp("customZikrs" to "[$zikr]", "lastZikrMode" to "\"personal\"")
+        Phone.tab("tasbeeh")
+        Phone.js("[].slice.call(document.querySelectorAll('[role=button]')).filter(function(x){return x.innerText.indexOf('Benim Zikrim')>=0})[0].click(); 1")
+        val open = "[].slice.call(document.querySelectorAll('button')).some(function(x){return x.innerText.trim()==='Geri'})"
+        Phone.waitJs(open)
+        shot("kisisel_acik")
+        ui.pressBack()
+        Phone.waitJs("!($open) && document.body.innerText.indexOf('Benim Zikrim') >= 0")
+        shot("kisisel_liste")
+        ui.pressBack()
+        Phone.waitJs("location.hash === '#times'")
+    }
+
+    @Test
+    fun i3_kuran_sayfasi_kaydirilir() {
+        Phone.resetApp("last_quran_page" to "50")
+        Phone.tab("quran")
+        val (w, h) = ui.displayWidth to ui.displayHeight
+        waitUntil("50. sayfa", 30_000) { Phone.js("document.querySelectorAll('[data-testid=quran-page] p').length") != "0" }
+        shot("kuran_once")
+        ui.swipe(w * 3 / 4, h / 2, w / 4, h / 2, 12)
+        waitUntil("51. sayfa", detail = { Phone.stored("last_quran_page") }) { Phone.stored("last_quran_page") == "51" }
+        SystemClock.sleep(800)
+        ui.swipe(w / 4, h / 2, w * 3 / 4, h / 2, 12)
+        waitUntil("Yeniden 50. sayfa", detail = { Phone.stored("last_quran_page") }) { Phone.stored("last_quran_page") == "50" }
+        SystemClock.sleep(800)
+        ui.swipe(w / 2, h * 2 / 3, w / 2, h / 3, 12)
+        SystemClock.sleep(1000)
+        assertEquals("Aşağı kaydırma sayfayı değiştirdi", "50", Phone.stored("last_quran_page"))
     }
 }

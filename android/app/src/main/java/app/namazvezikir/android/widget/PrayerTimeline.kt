@@ -1,13 +1,13 @@
 package app.namazvezikir.android.widget
 
 /**
- * Günün vakitleri, sırasıyla. [column] vakit tablosundaki sütundur. Kuşluğun kendi sütunu yoktur:
- * güneş doğduktan sonraki 45 dakika kerahat vaktidir, kuşluk onun bitiminde başlar.
+ * Günün vakitleri, sırasıyla. [column] vakit tablosundaki sütundur. Kuşluk, güneş doğduktan sonraki
+ * kerahat bitince başlar; süresini kullanıcı seçer ve tablonun son sütununda gelir.
  */
-enum class Prayer(val key: String, private val column: Int, private val offsetMs: Long = 0L) {
+enum class Prayer(val key: String, private val column: Int) {
     FAJR("fajr", 0),
     SUNRISE("sunrise", 1),
-    DUHA("duha", 1, 45 * 60_000L),
+    DUHA("duha", 6),
     DHUHR("dhuhr", 2),
     ASR("asr", 3),
     MAGHRIB("maghrib", 4),
@@ -16,7 +16,9 @@ enum class Prayer(val key: String, private val column: Int, private val offsetMs
     /** Beş vakitten biri değil, isteğe bağlı gösterilen vakit. */
     val extra: Boolean get() = this == SUNRISE || this == DUHA
 
-    fun at(day: LongArray): Long? = day.getOrNull(column)?.plus(offsetMs)
+    /** 3.3.1 ve öncesinin yazdığı tabloda kuşluk sütunu yoktur; o zaman süre 45 dakikaydı. */
+    fun at(day: LongArray): Long? =
+        day.getOrNull(column) ?: if (this == DUHA) SUNRISE.at(day)?.plus(45 * 60_000L) else null
 }
 
 class PrayerNow(

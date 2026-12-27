@@ -152,6 +152,12 @@ export interface NativeTasksState {
   dirty: boolean;
 }
 
+export interface NativeLocation {
+  lat?: number;
+  lng?: number;
+  problem?: 'denied' | 'off' | 'timeout';
+}
+
 export interface LaunchTarget {
   tab?: string;
   mode?: string;
@@ -163,6 +169,8 @@ interface ZikrNativePluginInterface {
   checkOverlayPermission(): Promise<{ granted: boolean }>;
   requestOverlayPermission(): Promise<void>;
   openAppDetailsSettings(): Promise<void>;
+  getLocation(): Promise<NativeLocation>;
+  openLocationSettings(): Promise<void>;
   startSession(
     options: NativeSessionInput & { surface: ZikrSurface; settings: NativeZikrSettings }
   ): Promise<NativeSessionState>;
@@ -285,6 +293,14 @@ async function quietly<T>(work: () => Promise<T>): Promise<T | null> {
     return null;
   }
 }
+
+// ---- Konum ------------------------------------------------------------------
+
+/** Gerekirse izin ister. */
+export const getNativeLocation = () => quietly(() => ZikrNative.getLocation());
+
+/** Telefonun konumu açıp kapatma ekranı. */
+export const openLocationSettings = () => quietly(() => ZikrNative.openLocationSettings());
 
 // ---- Zikir oturumu ----------------------------------------------------------
 

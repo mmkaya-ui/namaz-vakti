@@ -8,7 +8,10 @@ declare global {
   }
 }
 
-/** Telefonun geri tuşu: açık pencere varsa önce onu kapatır, yoksa kararı [goBack] verir. */
+/** Sekmenin içinde açılmış ekranlar; geri tuşu en son açılanı kapatır. */
+const steps: (() => void)[] = [];
+
+/** Telefonun geri tuşu: önce açık pencereyi, sonra sekmenin içinde açılan ekranı kapatır; yoksa kararı [goBack] verir. */
 export function useBackButton(goBack: () => boolean) {
   const latest = useRef(goBack);
   latest.current = goBack;
@@ -20,10 +23,30 @@ export function useBackButton(goBack: () => boolean) {
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         return true;
       }
+      const step = steps[steps.length - 1];
+      if (step) {
+        step();
+        return true;
+      }
       return latest.current();
     };
     return () => {
       delete window.namazVeZikirBack;
     };
   }, []);
+}
+
+/** [open] iken geri tuşu sekmeden çıkmak yerine [close] çağırır. */
+export function useBackStep(open: boolean, close: () => void) {
+  const latest = useRef(close);
+  latest.current = close;
+
+  useEffect(() => {
+    if (!open) return;
+    const step = () => latest.current();
+    steps.push(step);
+    return () => {
+      steps.splice(steps.indexOf(step), 1);
+    };
+  }, [open]);
 }

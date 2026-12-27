@@ -50,6 +50,10 @@ import org.json.JSONObject
         Permission(
             alias = "notifications",
             strings = [Manifest.permission.POST_NOTIFICATIONS]
+        ),
+        Permission(
+            alias = "location",
+            strings = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION]
         )
     ]
 )
@@ -95,6 +99,37 @@ class ZikrNativePlugin : Plugin() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
+        call.resolve()
+    }
+
+    // ---- Konum --------------------------------------------------------------
+
+    @PluginMethod
+    fun getLocation(call: PluginCall) {
+        if (PhoneLocation.allowed(context)) findLocation(call)
+        else requestPermissionForAlias("location", call, "locationPermsCallback")
+    }
+
+    @PermissionCallback
+    private fun locationPermsCallback(call: PluginCall) {
+        if (PhoneLocation.allowed(context)) findLocation(call)
+        else call.resolve(JSObject().put("problem", "denied"))
+    }
+
+    private fun findLocation(call: PluginCall) {
+        mainHandler.post {
+            PhoneLocation.find(context) { found, problem ->
+                call.resolve(
+                    if (found != null) JSObject().put("lat", found.latitude).put("lng", found.longitude)
+                    else JSObject().put("problem", problem)
+                )
+            }
+        }
+    }
+
+    @PluginMethod
+    fun openLocationSettings(call: PluginCall) {
+        context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         call.resolve()
     }
 

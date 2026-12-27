@@ -9,11 +9,10 @@ import {
   HelpCircle,
   Lock,
   MapPin,
-  Minus,
   Moon,
   Navigation,
-  Plus,
   RefreshCw,
+  Search,
   Settings,
   Smartphone,
   Sun,
@@ -25,6 +24,9 @@ import {
 import { HelpModal } from '@/components/HelpModal';
 import { AndroidZikrSettings } from '@/components/settings/AndroidZikrSettings';
 import { BackupSettings } from '@/components/settings/BackupSettings';
+import { KerahatSettings } from '@/components/settings/KerahatSettings';
+import { LocationNoticeText } from '@/components/settings/LocationNoticeText';
+import { MinuteStepper } from '@/components/settings/MinuteStepper';
 import { PrayerReminderSettings } from '@/components/settings/PrayerReminderSettings';
 import { useApp } from '@/context/AppContext';
 import type { GuideId } from '@/data/guide';
@@ -92,7 +94,6 @@ export const SettingsView = memo(function SettingsView() {
   const [downloadStepKey, setDownloadStepKey] = useState('');
   const [downloadPct, setDownloadPct] = useState(0);
   const [cachedPagesCount, setCachedPagesCount] = useState(0);
-  const [offsetDrafts, setOffsetDrafts] = useState<Partial<Record<PrayerKey, string>>>({});
 
   const nativeAndroid = isNativeAndroid();
   const androidWebVisitor = isAndroidWebVisitor();
@@ -111,25 +112,6 @@ export const SettingsView = memo(function SettingsView() {
     checkForPwaUpdate,
     applyUpdate: applyPwaUpdate
   } = usePwaUpdateState();
-
-  const clampOffset = (val: number) => Math.max(-180, Math.min(180, val));
-
-  const clearOffsetDraft = (key: PrayerKey) => {
-    setOffsetDrafts((prev) => {
-      if (prev[key] === undefined) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-  };
-
-  const stepOffset = (key: PrayerKey, delta: number) => {
-    clearOffsetDraft(key);
-    updateSetting('offsets', {
-      ...settings.offsets,
-      [key]: clampOffset(settings.offsets[key] + delta)
-    });
-  };
 
   useEffect(() => {
     let cancelled = false;
@@ -170,6 +152,10 @@ export const SettingsView = memo(function SettingsView() {
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
     const val = searchInputRef.current?.value ?? '';
+    if (!val.trim()) {
+      searchInputRef.current?.focus();
+      return;
+    }
     void searchLocation(val);
   };
 
@@ -251,7 +237,7 @@ export const SettingsView = memo(function SettingsView() {
               aria-label={t('search')}
               className="bg-slate-800 dark:bg-slate-700 text-white px-2 rounded-lg flex items-center justify-center"
             >
-              <RefreshCw size={14} />
+              <Search size={14} />
             </button>
             <button
               type="button"
@@ -280,6 +266,7 @@ export const SettingsView = memo(function SettingsView() {
             </ul>
           )}
         </div>
+        <LocationNoticeText />
       </div>
 
       {/* Offline Full Quran Downloader */}
@@ -523,10 +510,7 @@ export const SettingsView = memo(function SettingsView() {
           </h3>
           <button
             type="button"
-            onClick={() => {
-              setOffsetDrafts({});
-              updateSetting('offsets', { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 });
-            }}
+            onClick={() => updateSetting('offsets', { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 })}
             className="text-[10px] text-emerald-600 dark:text-emerald-400 hover:underline"
             style={fs(0.65)}
           >
@@ -535,7 +519,6 @@ export const SettingsView = memo(function SettingsView() {
         </div>
         <div className="grid grid-cols-2 gap-2">
           {OFFSET_KEYS.map((k) => {
-            const displayVal = offsetDrafts[k] !== undefined ? offsetDrafts[k] : String(settings.offsets[k]);
             return (
               <div key={k} className="flex flex-col">
                 <label
@@ -545,59 +528,21 @@ export const SettingsView = memo(function SettingsView() {
                 >
                   {t(k)}
                 </label>
-                <div className="flex items-center bg-slate-50 dark:bg-slate-900 border dark:border-slate-700 rounded-lg overflow-hidden">
-                  <button
-                    type="button"
-                    aria-label={`${t(k)} -1`}
-                    onClick={() => stepOffset(k, -1)}
-                    className="px-2 py-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 active:scale-95 transition shrink-0"
-                  >
-                    <Minus size={12} />
-                  </button>
-                  <input
-                    id={`offset-${k}`}
-                    type="text"
-                    inputMode="text"
-                    value={displayVal}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      if (!/^-?\d*$/.test(raw)) return;
-                      setOffsetDrafts((prev) => ({ ...prev, [k]: raw }));
-                      if (/^-?\d+$/.test(raw)) {
-                        const parsed = clampOffset(parseInt(raw, 10));
-                        updateSetting('offsets', {
-                          ...settings.offsets,
-                          [k]: parsed
-                        });
-                      }
-                    }}
-                    onBlur={() => {
-                      const raw = offsetDrafts[k];
-                      if (raw === '' || raw === '-') {
-                        updateSetting('offsets', {
-                          ...settings.offsets,
-                          [k]: 0
-                        });
-                      }
-                      clearOffsetDraft(k);
-                    }}
-                    className="w-full min-w-0 bg-transparent px-1 py-1 text-xs font-mono text-center outline-none text-slate-700 dark:text-slate-300"
-                    style={fs(0.75)}
-                  />
-                  <button
-                    type="button"
-                    aria-label={`${t(k)} +1`}
-                    onClick={() => stepOffset(k, 1)}
-                    className="px-2 py-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 active:scale-95 transition shrink-0"
-                  >
-                    <Plus size={12} />
-                  </button>
-                </div>
+                <MinuteStepper
+                  id={`offset-${k}`}
+                  label={t(k)}
+                  value={settings.offsets[k]}
+                  min={-180}
+                  max={180}
+                  onChange={(value) => updateSetting('offsets', { ...settings.offsets, [k]: value })}
+                />
               </div>
             );
           })}
         </div>
       </div>
+
+      <KerahatSettings />
 
       {/* Language & Font Size */}
       <div className="grid grid-cols-2 gap-1.5">

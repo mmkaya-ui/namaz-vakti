@@ -6,11 +6,13 @@ import {
   PrayerTimes,
   type CalculationParameters
 } from 'adhan';
+import { DEFAULTS } from '@/services/storage';
 import type {
   AsrMethod,
   CalcMethodId,
   ComputedPrayerTimes,
   Coords,
+  KerahatMinutes,
   PrayerKey,
   TimeOffsets
 } from '@/types';
@@ -57,7 +59,8 @@ export function computePrayerTimes(
   methodId: CalcMethodId,
   asrMethod: AsrMethod,
   offsets: TimeOffsets,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  kerahat: KerahatMinutes = DEFAULTS.SETTINGS.kerahat
 ): ComputedPrayerTimes {
   const coordinates = new Coordinates(coords.lat, coords.lng);
   const params = getCalculationParameters(methodId, asrMethod);
@@ -93,9 +96,9 @@ export function computePrayerTimes(
     tomorrowFajr,
     yesterdayMaghrib,
     kerahat: {
-      ishraqEnd: addMinutes(times.sunrise, 45),
-      istiwaStart: addMinutes(times.dhuhr, -45),
-      isfirarStart: addMinutes(times.maghrib, -45)
+      ishraqEnd: addMinutes(times.sunrise, kerahat.ishraq),
+      istiwaStart: addMinutes(times.dhuhr, -kerahat.istiwa),
+      isfirarStart: addMinutes(times.maghrib, -kerahat.isfirar)
     }
   };
 }

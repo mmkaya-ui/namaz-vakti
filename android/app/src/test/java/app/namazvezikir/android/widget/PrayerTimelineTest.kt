@@ -37,7 +37,7 @@ class PrayerTimelineTest {
     }
 
     @Test
-    fun `kusluk gun dogumundan 45 dakika sonra baslar`() {
+    fun `kusluk sutunu olmayan eski tabloda 45 dakika sonra baslar`() {
         val before = PrayerTimeline.at(table(2), clock(8, 10))!!
         assertEquals(Prayer.SUNRISE, before.current)
         assertEquals(Prayer.DUHA, before.next)
@@ -45,6 +45,13 @@ class PrayerTimelineTest {
         val after = PrayerTimeline.at(table(2), clock(8, 45))!!
         assertEquals(Prayer.DUHA, after.current)
         assertEquals(Prayer.DHUHR, after.next)
+    }
+
+    @Test
+    fun `kusluk secilen kerahat suresinden sonra baslar`() {
+        val days = table(2).map { it + (it[1] + 30 * 60_000L) }
+        assertEquals(clock(8, 30), PrayerTimeline.at(days, clock(8, 10))!!.nextMs)
+        assertEquals(Prayer.DUHA, PrayerTimeline.at(days, clock(8, 30))!!.current)
     }
 
     @Test
