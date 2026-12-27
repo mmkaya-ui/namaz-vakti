@@ -28,6 +28,7 @@ import { KerahatSettings } from '@/components/settings/KerahatSettings';
 import { LocationNoticeText } from '@/components/settings/LocationNoticeText';
 import { MinuteStepper } from '@/components/settings/MinuteStepper';
 import { PrayerReminderSettings } from '@/components/settings/PrayerReminderSettings';
+import { WatchSettings } from '@/components/settings/WatchSettings';
 import { useApp } from '@/context/AppContext';
 import type { GuideId } from '@/data/guide';
 import { useAndroidAppUpdate } from '@/hooks/useAndroidAppUpdate';
@@ -635,6 +636,8 @@ export const SettingsView = memo(function SettingsView() {
       </div>
 
       {nativeAndroid && <PrayerReminderSettings onGuide={setGuide} />}
+
+      {nativeAndroid && <WatchSettings onGuide={setGuide} />}
 
       {nativeAndroid && <AndroidZikrSettings onGuide={setGuide} />}
 

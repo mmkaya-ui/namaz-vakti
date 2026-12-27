@@ -7,6 +7,7 @@ import { Navbar, type TabId } from '@/components/Navbar';
 import { PwaUpdateToast } from '@/components/PwaUpdateToast';
 import { CalendarView, type CalendarTab } from '@/components/views/CalendarView';
 import { PrayerTimesView } from '@/components/views/PrayerTimesView';
+import { QiblaView } from '@/components/views/QiblaView';
 import { QuranView } from '@/components/views/QuranView';
 import { SettingsView } from '@/components/views/SettingsView';
 import { TasbeehView } from '@/components/views/TasbeehView';
@@ -33,29 +34,38 @@ function getCalendarFromHash(): CalendarTab | null {
   return CALENDAR_TABS.includes(tab) ? tab : null;
 }
 
+const QIBLA_HASH = '#qibla';
+
 export function App() {
   const { prayerTimes } = useApp();
   const [activeTab, setActiveTab] = useState<TabId>(getTabFromHash);
   const [calendar, setCalendar] = useState<CalendarTab | null>(getCalendarFromHash);
+  const [qibla, setQibla] = useState(() => window.location.hash === QIBLA_HASH);
   const { needRefresh, applyUpdate, close } = usePwaUpdate();
 
   const openCalendar = useCallback((tab: CalendarTab) => {
-    window.history.pushState({ tab: 'times', calendar: true }, '', `#calendar-${tab}`);
+    window.history.pushState({ tab: 'times', inside: true }, '', `#calendar-${tab}`);
     setActiveTab('times');
+    setQibla(false);
     setCalendar(tab);
+  }, []);
+  const openQibla = useCallback(() => {
+    window.history.pushState({ tab: 'times', inside: true }, '', QIBLA_HASH);
+    setQibla(true);
   }, []);
   const switchCalendar = useCallback((tab: CalendarTab) => {
     window.history.replaceState(window.history.state, '', `#calendar-${tab}`);
     setCalendar(tab);
   }, []);
-  const closeCalendar = useCallback(() => {
+  const closeInside = useCallback(() => {
     // Uygulama içinden açıldıysa telefonun geri tuşuyla aynı yolu izler.
-    if (window.history.state?.calendar) {
+    if (window.history.state?.inside) {
       window.history.back();
       return;
     }
     window.history.replaceState({ tab: 'times' }, '', '#times');
     setCalendar(null);
+    setQibla(false);
   }, []);
 
   useZikrReminder(prayerTimes);
@@ -73,6 +83,7 @@ export function App() {
         window.history.pushState({ tab }, '', `#${tab}`);
         setActiveTab(tab);
         setCalendar(null);
+        setQibla(false);
         const view = target?.mode?.replace('calendar-', '') as CalendarTab;
         if (tab === 'times' && CALENDAR_TABS.includes(view)) openCalendar(view);
         if (target?.mode === 'ek') setZikrTarget({ mode: 'ek' });
@@ -86,6 +97,7 @@ export function App() {
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
       setCalendar(getCalendarFromHash());
+      setQibla(window.location.hash === QIBLA_HASH);
       const tabFromState = event.state?.tab as TabId | undefined;
       if (tabFromState && VALID_TABS.includes(tabFromState)) {
         setActiveTab(tabFromState);
@@ -100,12 +112,14 @@ export function App() {
   const selectTab = useCallback((tab: TabId) => {
     setActiveTab(tab);
     setCalendar(null);
+    setQibla(false);
   }, []);
-  const calendarOpen = activeTab === 'times' && calendar !== null;
+  // Vakitler sekmesinin içinde açılan ekranlar: Takvim ve Kıble.
+  const insideOpen = activeTab === 'times' && (qibla || calendar !== null);
 
   useBackButton(() => {
-    if (calendarOpen) {
-      closeCalendar();
+    if (insideOpen) {
+      closeInside();
       return true;
     }
     if (activeTab === 'times') return false;
@@ -116,18 +130,20 @@ export function App() {
 
   return (
     <div className="flex flex-col h-full w-full">
-      {!calendarOpen && <Header />}
-      <main className={`main-layout ${calendarOpen ? 'calendar-layout' : ''} flex-1 w-full max-w-md mx-auto relative overflow-hidden flex flex-col px-4`}>
+      {!insideOpen && <Header />}
+      <main className={`main-layout ${insideOpen ? 'calendar-layout' : ''} flex-1 w-full max-w-md mx-auto relative overflow-hidden flex flex-col px-4`}>
         <ErrorBoundary>
           <div className="flex-1 h-full overflow-hidden w-full flex flex-col">
             <div
               style={{ display: activeTab === 'times' ? 'flex' : 'none' }}
               className="flex-1 h-full overflow-hidden w-full flex-col"
             >
-              {calendarOpen && calendar ? (
-                <CalendarView tab={calendar} onTab={switchCalendar} onClose={closeCalendar} />
+              {insideOpen && qibla ? (
+                <QiblaView onClose={closeInside} />
+              ) : insideOpen && calendar ? (
+                <CalendarView tab={calendar} onTab={switchCalendar} onClose={closeInside} />
               ) : (
-                <PrayerTimesView onOpenCalendar={openCalendar} />
+                <PrayerTimesView onOpenCalendar={openCalendar} onOpenQibla={openQibla} />
               )}
             </div>
             <div
@@ -154,7 +170,7 @@ export function App() {
       <AndroidApkBanner />
       <AndroidUpdateToast />
       <PwaUpdateToast visible={!isNativeAndroid() && needRefresh} onUpdate={applyUpdate} onClose={close} />
-      <Navbar active={activeTab} setActive={selectTab} inside={calendarOpen} />
+      <Navbar active={activeTab} setActive={selectTab} inside={insideOpen} />
     </div>
   );
 }

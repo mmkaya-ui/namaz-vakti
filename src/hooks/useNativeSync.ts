@@ -6,6 +6,7 @@ import {
   getSession,
   isNativeAndroid,
   setReminders,
+  setWatchSettings,
   setWidgetData,
   updateZikrSettings
 } from '@/services/nativeBridge';
@@ -16,7 +17,7 @@ import { toNativeSettings } from '@/services/zikrSession';
 export function useNativeSync(): void {
   const { settings, updateSetting, coords, locationName, lang, localDateKey } = useApp();
   const native = isNativeAndroid();
-  const { methodId, asrMethod, offsets, kerahat, reminders } = settings;
+  const { methodId, asrMethod, offsets, kerahat, reminders, watch } = settings;
   const settingsJson = JSON.stringify(toNativeSettings(settings));
 
   // Yüzen sayacın üzerindeki ses tuşu düğmesi ayarı değiştirirse ayar ekranı da değişsin.
@@ -68,6 +69,10 @@ export function useNativeSync(): void {
   useEffect(() => {
     if (native) void setReminders(reminders);
   }, [native, reminders]);
+
+  useEffect(() => {
+    if (native) void setWatchSettings(watch);
+  }, [native, watch]);
 
   useEffect(() => {
     if (!native) return;

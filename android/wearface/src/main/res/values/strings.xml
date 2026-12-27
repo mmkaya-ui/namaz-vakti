@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Namaz ve Zikir</string>
+    <string name="ayar_gorunum">Görünüm</string>
+    <string name="ayar_renk">Renk</string>
+    <string name="gorunum_halka">Gün halkası</string>
+    <string name="gorunum_sayac">Geri sayım</string>
+    <string name="gorunum_tablo">Tablo</string>
+    <string name="gorunum_ibre">İbreli</string>
+    <string name="gorunum_ufuk">Ufuk</string>
+    <string name="gorunum_buyuk">Büyük yazı</string>
+    <string name="renk_yesil">Yeşil</string>
+    <string name="renk_altin">Altın</string>
+    <string name="renk_mavi">Gök</string>
+    <string name="renk_mercan">Mercan</string>
+    <string name="renk_beyaz">Beyaz</string>
+    <string name="yer_vakit">Vakit</string>
+    <string name="yer_halka">Gün halkası</string>
+    <string name="yer_tablo">Tablo</string>
+    <string name="yer_ufuk">Ufuk</string>
+    <string name="yer_ust">Üst</string>
+    <string name="yer_alt">Alt</string>
+    <string name="yer_sol">Sol</string>
+    <string name="yer_sag">Sağ</string>
+    <string name="sure_saat">%1$d sa %2$d dk</string>
+    <string name="sure_dakika">%1$d dk</string>
+    <string name="sure_saat_kaldi">%1$d sa %2$d dk kaldı</string>
+    <string name="sure_dakika_kaldi">%1$d dk kaldı</string>
+</resources>

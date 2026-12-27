@@ -3,9 +3,11 @@ import type { Lang } from '@/types';
 export type GuideId =
   | 'times'
   | 'calendar'
+  | 'qibla'
   | 'zikr'
   | 'quran'
   | 'reminders'
+  | 'watch'
   | 'screen'
   | 'volume'
   | 'floating'
@@ -50,6 +52,18 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       ]
     },
     {
+      id: 'qibla',
+      title: 'Kıble',
+      items: [
+        { label: 'Açma', text: 'Vakitler sayfasındaki “{qiblaTitle}” satırına dokunun. Konumunuz Ayarlar’da seçtiğiniz yerdir.' },
+        { label: '{qiblaCompass}', text: 'Telefonu yatay tutun, yazan yöne dönün. Metal, mıknatıslı kılıf ve araba pusulayı şaşırtır; ekran bunu fark ederse uyarır.' },
+        { label: '{qiblaSun}', text: 'Kamera gündüz güneşi, gece ayı bulur ve yönü saatten hesaplar. Ekrana bakın, güneşe değil. Görüntü telefonunuzdan çıkmaz.' },
+        { label: '{qiblaShadow}', text: 'Telefonu düz bir yere koyun, kalemi ortadaki noktaya dik tutun. Gölgesi çizgiye gelene kadar telefonu çevirin.' },
+        { label: '{qiblaMap}', text: 'Yeşil çizgi kıbleye gider. Evinizin duvarının veya sokağınızın çizgiyle yaptığı açıya bakın. İnternet gerekir.' },
+        { label: 'Seçenekler', text: 'Sağ üstteki düğmeyle yöntemleri açıp kapatır, hangisinin önce geleceğini seçersiniz.' }
+      ]
+    },
+    {
       id: 'zikr',
       title: 'Tesbihat ve Zikir',
       items: [
@@ -78,6 +92,18 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Ses ve titreşim', text: 'Sesi seçer, titreşimi açıp kapatırsınız. “{reminderTest}” ile nasıl duyulacağını önceden dinleyebilirsiniz.' },
         { label: 'Uygulama kapalıyken', text: 'Hatırlatma yine gelir. Telefonunuz sessizdeyse ses çıkmaz.' },
         { label: 'Geç gelirse', text: 'Telefonunuzun pil ayarlarında bu uygulamanın arka planda çalışmasına izin verin.' }
+      ]
+    },
+    {
+      id: 'watch',
+      title: 'Saat',
+      only: 'app',
+      items: [
+        { label: 'Bağlanma', text: 'Saatinizde Namaz ve Zikir yüklüyse vakitler, konum ve dil telefondan kendiliğinden gelir. İlk seferde telefon yakında olsun; sonra saat tek başına da gösterir.' },
+        { label: 'Kadran', text: 'Altı görünüm ve beş renk vardır. Kadrana basılı tutup düzenlemeyi açın. Vakitleri başka bir kadrana da element olarak ekleyebilirsiniz.' },
+        { label: 'Alarm', text: 'Saatteki zil düğmesinden her vakit için ayrı kurulur. İlk kurulumda telefondaki hatırlatmalarınız alınır; sonra saat kendi seçimini tutar.' },
+        { label: 'Takvim', text: 'Hicri günler büyük, miladi günler altında küçüktür. Bir güne dokununca o günün vakitleri açılır.' },
+        { label: 'Kıble', text: 'Saati yatay tutup yazan yöne dönün. Gündüz güneş düğmesi pusuladan daha doğru sonuç verir.' }
       ]
     },
     {
@@ -164,6 +190,18 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       ]
     },
     {
+      id: 'qibla',
+      title: 'Qibla',
+      items: [
+        { label: 'Opening it', text: 'Tap the “{qiblaTitle}” row on the Times page. It uses the location chosen in Settings.' },
+        { label: '{qiblaCompass}', text: 'Hold the phone flat and turn as shown. Metal, magnetic cases and cars disturb the compass; the screen warns you when it notices this.' },
+        { label: '{qiblaSun}', text: 'The camera finds the sun by day and the moon by night, and works out the direction from the time. Look at the screen, not at the sun. The picture stays on your phone.' },
+        { label: '{qiblaShadow}', text: 'Lay the phone on a level surface and hold a pen upright on the centre dot. Turn the phone until the shadow lies on the line.' },
+        { label: '{qiblaMap}', text: 'The green line leads to the qibla. Look at the angle it makes with your wall or street. Internet is needed.' },
+        { label: 'Options', text: 'The button at the top right turns methods on and off and chooses which one opens first.' }
+      ]
+    },
+    {
       id: 'zikr',
       title: 'Dhikr',
       items: [
@@ -192,6 +230,18 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Sound and vibration', text: 'Pick a sound and turn vibration on or off. “{reminderTest}” lets you hear it first.' },
         { label: 'When the app is closed', text: 'Reminders still arrive. There is no sound while your phone is on silent.' },
         { label: 'If one arrives late', text: 'Allow this app to run in the background in your phone’s battery settings.' }
+      ]
+    },
+    {
+      id: 'watch',
+      title: 'Watch',
+      only: 'app',
+      items: [
+        { label: 'Connecting', text: 'If Namaz ve Zikir is installed on your watch, times, location and language arrive from the phone by themselves. Keep the phone nearby the first time; after that the watch works on its own.' },
+        { label: 'Watch face', text: 'There are six looks and five colours. Press and hold the face to edit it. You can also add the times to any other face as a complication.' },
+        { label: 'Alarm', text: 'Set one for each prayer with the bell button on the watch. Your phone reminders are copied the first time; after that the watch keeps its own choices.' },
+        { label: 'Calendar', text: 'Hijri days are large, with the Gregorian day small below. Tap a day to see its times.' },
+        { label: 'Qibla', text: 'Hold the watch flat and turn as shown. By day, the sun button is more accurate than the compass.' }
       ]
     },
     {
@@ -278,6 +328,18 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       ]
     },
     {
+      id: 'qibla',
+      title: 'Qibla',
+      items: [
+        { label: 'Öffnen', text: 'Tippen Sie auf der Seite Zeiten auf die Zeile „{qiblaTitle}“. Es gilt der in den Einstellungen gewählte Ort.' },
+        { label: '{qiblaCompass}', text: 'Halten Sie das Telefon flach und drehen Sie sich wie angezeigt. Metall, Magnethüllen und Autos stören den Kompass; die Anzeige warnt, wenn sie das bemerkt.' },
+        { label: '{qiblaSun}', text: 'Die Kamera findet tagsüber die Sonne und nachts den Mond und berechnet die Richtung aus der Uhrzeit. Schauen Sie auf den Bildschirm, nicht in die Sonne. Das Bild bleibt auf dem Telefon.' },
+        { label: '{qiblaShadow}', text: 'Legen Sie das Telefon auf eine ebene Fläche und halten Sie einen Stift senkrecht auf den Mittelpunkt. Drehen Sie das Telefon, bis der Schatten auf der Linie liegt.' },
+        { label: '{qiblaMap}', text: 'Die grüne Linie führt zur Qibla. Achten Sie auf den Winkel zu Ihrer Wand oder Straße. Internet ist nötig.' },
+        { label: 'Optionen', text: 'Mit der Taste oben rechts schalten Sie Methoden ein und aus und wählen, welche zuerst erscheint.' }
+      ]
+    },
+    {
       id: 'zikr',
       title: 'Dhikr',
       items: [
@@ -306,6 +368,18 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
         { label: 'Ton und Vibration', text: 'Wählen Sie einen Ton und schalten Sie die Vibration ein oder aus. Mit „{reminderTest}“ hören Sie ihn vorab.' },
         { label: 'Bei geschlossener App', text: 'Die Erinnerung kommt trotzdem. Ist das Handy lautlos, ertönt kein Ton.' },
         { label: 'Wenn sie zu spät kommt', text: 'Erlauben Sie dieser App in den Akku-Einstellungen Ihres Handys, im Hintergrund zu arbeiten.' }
+      ]
+    },
+    {
+      id: 'watch',
+      title: 'Uhr',
+      only: 'app',
+      items: [
+        { label: 'Verbinden', text: 'Ist Namaz ve Zikir auf Ihrer Uhr installiert, kommen Zeiten, Standort und Sprache von selbst vom Handy. Beim ersten Mal muss das Handy in der Nähe sein; danach arbeitet die Uhr allein.' },
+        { label: 'Zifferblatt', text: 'Es gibt sechs Ansichten und fünf Farben. Halten Sie das Zifferblatt gedrückt, um es zu bearbeiten. Die Zeiten lassen sich auch in andere Zifferblätter einfügen.' },
+        { label: 'Alarm', text: 'Mit der Glocke auf der Uhr stellen Sie ihn für jedes Gebet einzeln. Beim ersten Mal werden die Erinnerungen vom Handy übernommen; danach behält die Uhr ihre eigene Auswahl.' },
+        { label: 'Kalender', text: 'Hidschri-Tage stehen groß, der gregorianische Tag klein darunter. Tippen Sie auf einen Tag, um seine Zeiten zu sehen.' },
+        { label: 'Qibla', text: 'Halten Sie die Uhr waagerecht und drehen Sie sich wie angezeigt. Tagsüber ist die Sonnen-Taste genauer als der Kompass.' }
       ]
     },
     {

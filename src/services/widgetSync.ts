@@ -118,6 +118,8 @@ export function buildWidgetData(
   const words = TRANSLATIONS[lang];
   return {
     days,
+    lat: coords.lat,
+    lng: coords.lng,
     location,
     lang,
     names: Object.fromEntries(ORDER.map((key) => [key, words[key]])),

@@ -61,6 +61,19 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- Saatteki uygulama açılınca vakitleri buradan ister. -->
+        <service
+            android:name=".WatchLinkService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:path="/vakit-iste"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".widget.PrayerTimesWidget"
             android:exported="false"
@@ -199,6 +212,12 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Kıble: kamera güneşi veya ayı bulur. Görüntü telefondan çıkmaz, kaydedilmez. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
 
     <!-- Telefondaki saat ve takvim uygulamasının hangisi olduğunu bulmak için. -->
     <queries>

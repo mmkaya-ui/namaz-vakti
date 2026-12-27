@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Namaz ve Zikir</string>
+    <string name="tile_label">Namaz vakitleri</string>
+    <string name="tile_desc">Sıradaki vakit, kalan süre ve sonrakiler</string>
+    <string name="el_time">Sıradaki vaktin saati</string>
+    <string name="el_left">Vakte kalan süre</string>
+    <string name="el_ring">Süre halkası</string>
+    <string name="el_row">Vakit satırı</string>
+    <string name="el_hijri">Hicri gün</string>
+    <string name="el_qibla">Kıble yönü</string>
+    <string name="el_open">Tüm vakitler</string>
+    <string name="el_face">Namaz ve Zikir kadranı için</string>
+</resources>

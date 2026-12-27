@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import type { ReminderSettings } from '@/types';
+import type { ReminderSettings, WatchSettings } from '@/types';
 
 export const ANDROID_APK_DOWNLOAD_URL = '/downloads/namaz-ve-zikir.apk';
 export const APK_VERSION_CHECK_URL = 'https://namazvezikir.app/downloads/version.json';
@@ -109,6 +109,9 @@ export interface DeviceStatus {
 
 export interface NativeWidgetData {
   days: number[][];
+  /** Saatteki kıble için. */
+  lat: number;
+  lng: number;
   location: string;
   lang: string;
   names: Record<string, string>;
@@ -158,6 +161,21 @@ export interface NativeLocation {
   problem?: 'denied' | 'off' | 'timeout';
 }
 
+/** Telefonun duruşu, dördey (x, y, z, w). abs manyetik kuzeye göre, rel yalnızca jiroskopla. Bilinmeyen değer -1. */
+export interface NativeOrientation {
+  abs?: number[];
+  rel?: number[];
+  error: number;
+  field: number;
+  run: number;
+}
+
+/** name: bağlı saatin adı, yoksa boş. app: uygulama o saatte yüklü. */
+export interface WatchStatus {
+  name: string;
+  app: boolean;
+}
+
 export interface LaunchTarget {
   tab?: string;
   mode?: string;
@@ -171,6 +189,8 @@ interface ZikrNativePluginInterface {
   openAppDetailsSettings(): Promise<void>;
   getLocation(): Promise<NativeLocation>;
   openLocationSettings(): Promise<void>;
+  startOrientation(): Promise<{ compass: boolean; focal?: number }>;
+  stopOrientation(): Promise<void>;
   startSession(
     options: NativeSessionInput & { surface: ZikrSurface; settings: NativeZikrSettings }
   ): Promise<NativeSessionState>;
@@ -185,6 +205,8 @@ interface ZikrNativePluginInterface {
   openLiveUpdateSettings(): Promise<void>;
   setWidgetData(options: NativeWidgetData): Promise<void>;
   setReminders(options: ReminderSettings): Promise<void>;
+  setWatchSettings(options: WatchSettings): Promise<void>;
+  getWatchStatus(): Promise<WatchStatus>;
   testReminder(): Promise<void>;
   requestNotifications(): Promise<{ granted: boolean }>;
   /** Tasarım ekranı: type ile yeni widget, id ile ana ekrandaki widget. */
@@ -302,6 +324,17 @@ export const getNativeLocation = () => quietly(() => ZikrNative.getLocation());
 /** Telefonun konumu açıp kapatma ekranı. */
 export const openLocationSettings = () => quietly(() => ZikrNative.openLocationSettings());
 
+// ---- Kıble ------------------------------------------------------------------
+
+/** focal: arka kameranın odak uzaklığı / algılayıcının uzun kenarı. */
+export const startOrientation = () => quietly(() => ZikrNative.startOrientation());
+
+export const stopOrientation = () => quietly(() => ZikrNative.stopOrientation());
+
+export function addOrientationListener(callback: (orientation: NativeOrientation) => void): () => void {
+  return subscribeNativeEvent<NativeOrientation>('orientation', callback);
+}
+
 // ---- Zikir oturumu ----------------------------------------------------------
 
 /** İzin verilmezse hata fırlatır; çağıran ekran açıklama gösterir. */
@@ -345,6 +378,10 @@ export const setWidgetData = (data: NativeWidgetData) =>
   quietly(() => ZikrNative.setWidgetData(data));
 
 export const setReminders = (reminders: ReminderSettings) => quietly(() => ZikrNative.setReminders(reminders));
+
+export const setWatchSettings = (settings: WatchSettings) => quietly(() => ZikrNative.setWatchSettings(settings));
+
+export const getWatchStatus = () => quietly(() => ZikrNative.getWatchStatus());
 
 /** Tesbihat sayfasına girildi; "Kapat" ile kapatılan siyah ekran yeniden görünebilir. */
 export const zikrPageOpened = () => quietly(() => ZikrNative.zikrPageOpened());

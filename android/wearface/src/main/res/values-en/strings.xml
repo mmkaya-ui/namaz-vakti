@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ayar_gorunum">Look</string>
+    <string name="ayar_renk">Colour</string>
+    <string name="gorunum_halka">Day ring</string>
+    <string name="gorunum_sayac">Countdown</string>
+    <string name="gorunum_tablo">Table</string>
+    <string name="gorunum_ibre">Hands</string>
+    <string name="gorunum_ufuk">Horizon</string>
+    <string name="gorunum_buyuk">Large text</string>
+    <string name="renk_yesil">Green</string>
+    <string name="renk_altin">Gold</string>
+    <string name="renk_mavi">Sky</string>
+    <string name="renk_mercan">Coral</string>
+    <string name="renk_beyaz">White</string>
+    <string name="yer_vakit">Prayer</string>
+    <string name="yer_halka">Day ring</string>
+    <string name="yer_tablo">Table</string>
+    <string name="yer_ufuk">Horizon</string>
+    <string name="yer_ust">Top</string>
+    <string name="yer_alt">Bottom</string>
+    <string name="yer_sol">Left</string>
+    <string name="yer_sag">Right</string>
+    <string name="sure_saat">%1$d h %2$d min</string>
+    <string name="sure_dakika">%1$d min</string>
+    <string name="sure_saat_kaldi">%1$d h %2$d min left</string>
+    <string name="sure_dakika_kaldi">%1$d min left</string>
+</resources>

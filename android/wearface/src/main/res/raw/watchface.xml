@@ -1,0 +1,1517 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Namaz ve Zikir kadranı. Kadran kod çalıştırmaz: saati kendisi yazar, vakitleri saat uygulamasının FaceElement servisinden alır. -->
+<WatchFace width="384" height="384">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+  <Metadata key="PREVIEW_TIME" value="14:06:00" />
+  <UserConfigurations>
+    <ListConfiguration id="look" displayName="ayar_gorunum" defaultValue="0">
+      <ListOption id="0" displayName="gorunum_halka" icon="kadran_halka" complicationSlotIds="0 1 4 5" />
+      <ListOption id="1" displayName="gorunum_sayac" icon="kadran_sayac" complicationSlotIds="0 5" />
+      <ListOption id="2" displayName="gorunum_tablo" icon="kadran_tablo" complicationSlotIds="0 2" />
+      <ListOption id="3" displayName="gorunum_ibre" icon="kadran_ibre" complicationSlotIds="0 4 6 7" />
+      <ListOption id="4" displayName="gorunum_ufuk" icon="kadran_ufuk" complicationSlotIds="0 3" />
+      <ListOption id="5" displayName="gorunum_buyuk" icon="kadran_buyuk" complicationSlotIds="0 5" />
+    </ListConfiguration>
+    <ColorConfiguration id="accent" displayName="ayar_renk" defaultValue="0">
+      <ColorOption id="0" displayName="renk_yesil" colors="#34D399" />
+      <ColorOption id="1" displayName="renk_altin" colors="#FCD34D" />
+      <ColorOption id="2" displayName="renk_mavi" colors="#7DD3FC" />
+      <ColorOption id="3" displayName="renk_mercan" colors="#FDA48F" />
+      <ColorOption id="4" displayName="renk_beyaz" colors="#FFFFFF" />
+    </ColorConfiguration>
+  </UserConfigurations>
+  <Scene backgroundColor="#FF000000">
+    <ListConfiguration id="look">
+      <ListOption id="0">
+        <Group x="0" y="0" width="384" height="384" name="g0">
+          <PartText x="0" y="109" width="384" height="127" alpha="255">
+            <Variant mode="AMBIENT" target="alpha" value="190" />
+            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+              <Font family="SYNC_TO_DEVICE" size="98" weight="SEMI_BOLD" color="#FFFFFF">
+                <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" />
+                <Parameter expression="[MINUTE_Z]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Group>
+    </ListOption>
+    <ListOption id="1">
+      <Group x="0" y="0" width="384" height="384" name="g1">
+        <PartText x="0" y="48" width="384" height="57" alpha="255">
+          <Variant mode="AMBIENT" target="alpha" value="190" />
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+            <Font family="SYNC_TO_DEVICE" size="44" weight="MEDIUM" color="#FFFFFF">
+              <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" />
+              <Parameter expression="[MINUTE_Z]" />
+            </Template>
+          </Font>
+        </Text>
+      </PartText>
+      <PartDraw x="0" y="0" width="384" height="384" name="iz" alpha="255">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+        <Arc centerX="192" centerY="192" width="348" height="348" startAngle="0" endAngle="360" direction="CLOCKWISE">
+          <Stroke color="#26332D" thickness="18" cap="BUTT" />
+        </Arc>
+      </PartDraw>
+    </Group>
+  </ListOption>
+  <ListOption id="2">
+    <Group x="0" y="0" width="384" height="384" name="g2">
+      <PartText x="0" y="15" width="384" height="107" alpha="255">
+        <Variant mode="AMBIENT" target="alpha" value="190" />
+        <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+          <Font family="SYNC_TO_DEVICE" size="82" weight="SEMI_BOLD" color="#FFFFFF">
+            <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" />
+            <Parameter expression="[MINUTE_Z]" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
+  </Group>
+</ListOption>
+<ListOption id="3">
+  <Group x="0" y="0" width="384" height="384" name="g3">
+    <PartDraw x="0" y="0" width="384" height="384" name="cizgi" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="150" />
+      <Line startX="192.0" startY="40.0" endX="192.0" endY="64.0">
+        <Stroke color="#FFFFFF" thickness="7" cap="ROUND" />
+      </Line>
+      <Line startX="268.0" startY="60.4" endX="263.0" endY="69.0">
+        <Stroke color="#6E7A74" thickness="4" cap="ROUND" />
+      </Line>
+      <Line startX="323.6" startY="116.0" endX="315.0" endY="121.0">
+        <Stroke color="#6E7A74" thickness="4" cap="ROUND" />
+      </Line>
+      <Line startX="323.6" startY="268.0" endX="315.0" endY="263.0">
+        <Stroke color="#6E7A74" thickness="4" cap="ROUND" />
+      </Line>
+      <Line startX="268.0" startY="323.6" endX="263.0" endY="315.0">
+        <Stroke color="#6E7A74" thickness="4" cap="ROUND" />
+      </Line>
+      <Line startX="192.0" startY="344.0" endX="192.0" endY="320.0">
+        <Stroke color="#FFFFFF" thickness="7" cap="ROUND" />
+      </Line>
+      <Line startX="116.0" startY="323.6" endX="121.0" endY="315.0">
+        <Stroke color="#6E7A74" thickness="4" cap="ROUND" />
+      </Line>
+      <Line startX="60.4" startY="268.0" endX="69.0" endY="263.0">
+        <Stroke color="#6E7A74" thickness="4" cap="ROUND" />
+      </Line>
+      <Line startX="60.4" startY="116.0" endX="69.0" endY="121.0">
+        <Stroke color="#6E7A74" thickness="4" cap="ROUND" />
+      </Line>
+      <Line startX="116.0" startY="60.4" endX="121.0" endY="69.0">
+        <Stroke color="#6E7A74" thickness="4" cap="ROUND" />
+      </Line>
+    </PartDraw>
+    <PartDraw x="0" y="0" width="384" height="384" name="iz2" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Arc centerX="192" centerY="192" width="348" height="348" startAngle="0" endAngle="360" direction="CLOCKWISE">
+        <Stroke color="#26332D" thickness="16" cap="BUTT" />
+      </Arc>
+    </PartDraw>
+  </Group>
+</ListOption>
+<ListOption id="4">
+  <Group x="0" y="0" width="384" height="384" name="g4">
+    <PartText x="0" y="27" width="384" height="101" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="190" />
+      <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+        <Font family="SYNC_TO_DEVICE" size="78" weight="SEMI_BOLD" color="#FFFFFF">
+          <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" />
+          <Parameter expression="[MINUTE_Z]" />
+        </Template>
+      </Font>
+    </Text>
+  </PartText>
+</Group>
+</ListOption>
+<ListOption id="5">
+<Group x="0" y="0" width="384" height="384" name="g5">
+  <PartText x="0" y="37" width="384" height="55" alpha="255">
+    <Variant mode="AMBIENT" target="alpha" value="190" />
+    <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+      <Font family="SYNC_TO_DEVICE" size="42" weight="MEDIUM" color="#B4C0BA">
+        <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" />
+        <Parameter expression="[MINUTE_Z]" />
+      </Template>
+    </Font>
+  </Text>
+</PartText>
+</Group>
+</ListOption>
+</ListConfiguration>
+<ComplicationSlot x="0" y="0" width="384" height="384" slotId="1" name="halka" displayName="yer_halka" supportedTypes="SMALL_IMAGE EMPTY" isCustomizable="FALSE">
+<DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.FaceElement" primaryProviderType="SMALL_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+<BoundingBox x="0" y="0" width="2" height="2" />
+<Complication type="SMALL_IMAGE">
+<Condition>
+<Expressions>
+  <Expression name="e0">
+    <![CDATA[[CONFIGURATION.look] == 0]]>
+  </Expression>
+</Expressions>
+<Compare expression="e0">
+  <Group x="0" y="0" width="384" height="384" name="k1">
+    <PartImage x="0" y="0" width="384" height="384" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+    </PartImage>
+    <PartImage x="0" y="0" width="384" height="384" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="255" />
+      <Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]" />
+    </PartImage>
+  </Group>
+</Compare>
+</Condition>
+</Complication>
+</ComplicationSlot>
+<ComplicationSlot x="0" y="0" width="384" height="384" slotId="3" name="ufuk" displayName="yer_ufuk" supportedTypes="MONOCHROMATIC_IMAGE EMPTY" isCustomizable="FALSE">
+<DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.FaceElement" primaryProviderType="MONOCHROMATIC_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+<BoundingBox x="2" y="0" width="2" height="2" />
+<Complication type="MONOCHROMATIC_IMAGE">
+<Condition>
+<Expressions>
+  <Expression name="e0">
+    <![CDATA[[CONFIGURATION.look] == 4]]>
+  </Expression>
+</Expressions>
+<Compare expression="e0">
+  <Group x="0" y="0" width="384" height="384" name="k3">
+    <PartImage x="0" y="0" width="384" height="384" tintColor="[CONFIGURATION.accent.0]">
+      <Variant mode="AMBIENT" target="alpha" value="150" />
+      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+    </PartImage>
+  </Group>
+</Compare>
+</Condition>
+</Complication>
+</ComplicationSlot>
+<ComplicationSlot x="0" y="0" width="384" height="384" slotId="0" name="vakit" displayName="yer_vakit" supportedTypes="RANGED_VALUE EMPTY" isCustomizable="FALSE">
+<DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.FaceElement" primaryProviderType="RANGED_VALUE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+<BoundingBox x="92" y="220" width="200" height="90" />
+<Complication type="RANGED_VALUE">
+<Condition>
+<Expressions>
+  <Expression name="e0">
+    <![CDATA[[CONFIGURATION.look] == 0]]>
+  </Expression>
+  <Expression name="e1">
+    <![CDATA[[CONFIGURATION.look] == 1]]>
+  </Expression>
+  <Expression name="e2">
+    <![CDATA[[CONFIGURATION.look] == 2]]>
+  </Expression>
+  <Expression name="e3">
+    <![CDATA[[CONFIGURATION.look] == 3]]>
+  </Expression>
+  <Expression name="e4">
+    <![CDATA[[CONFIGURATION.look] == 4]]>
+  </Expression>
+  <Expression name="e5">
+    <![CDATA[[CONFIGURATION.look] == 5]]>
+  </Expression>
+</Expressions>
+<Compare expression="e0">
+  <Group x="0" y="0" width="384" height="384" name="v0">
+    <PartText x="0" y="222" width="384" height="44" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="190" />
+      <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+        <Font family="SYNC_TO_DEVICE" size="34" weight="SEMI_BOLD" color="[CONFIGURATION.accent.0]">
+          <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+          <Parameter expression="subText([COMPLICATION.TEXT], 0, 5)" />
+        </Template>
+      </Font>
+    </Text>
+  </PartText>
+  <Condition>
+    <Expressions>
+      <Expression name="e0">
+        <![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) >= 60]]>
+      </Expression>
+    </Expressions>
+    <Compare expression="e0">
+      <PartText x="0" y="267" width="384" height="35" alpha="255">
+        <Variant mode="AMBIENT" target="alpha" value="190" />
+        <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+          <Font family="SYNC_TO_DEVICE" size="27" weight="NORMAL" color="#B4C0BA">
+            <Template>sure_saat<Parameter expression="round(floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+            <Parameter expression="round((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) - 60 * floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
+  </Compare>
+  <Default>
+    <PartText x="0" y="267" width="384" height="35" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="190" />
+      <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+        <Font family="SYNC_TO_DEVICE" size="27" weight="NORMAL" color="#B4C0BA">
+          <Template>sure_dakika<Parameter expression="round((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) - 60 * floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+        </Template>
+      </Font>
+    </Text>
+  </PartText>
+</Default>
+</Condition>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="384" height="384" name="v1">
+<PartDraw x="0" y="0" width="384" height="384" name="dolu" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="0" />
+<Arc centerX="192" centerY="192" width="348" height="348" startAngle="0" endAngle="360" direction="CLOCKWISE">
+  <Transform target="endAngle" value="360 * clamp(1 - (([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)" />
+  <Stroke color="[CONFIGURATION.accent.0]" thickness="18" cap="ROUND" />
+</Arc>
+</PartDraw>
+<PartDraw x="0" y="0" width="384" height="384" name="dolu2" alpha="0">
+<Variant mode="AMBIENT" target="alpha" value="255" />
+<Arc centerX="192" centerY="192" width="348" height="348" startAngle="0" endAngle="360" direction="CLOCKWISE">
+  <Transform target="endAngle" value="360 * clamp(1 - (([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)" />
+  <Stroke color="#AEB8B3" thickness="3" cap="BUTT" />
+</Arc>
+</PartDraw>
+<PartText x="62" y="106" width="260" height="36" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+  <Font family="SYNC_TO_DEVICE" size="28" weight="NORMAL" color="#B4C0BA">
+    <Template>%s<Parameter expression="subText([COMPLICATION.TEXT], 5, textLength([COMPLICATION.TEXT]))" />
+  </Template>
+</Font>
+</Text>
+</PartText>
+<PartText x="0" y="127" width="384" height="148" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="114" weight="BOLD" color="#FFFFFF">
+  <Template>%s:%s<Parameter expression="round(floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+  <Parameter expression="numberFormat(&quot;00&quot;, round((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) - 60 * floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60)))" />
+</Template>
+</Font>
+</Text>
+</PartText>
+<PartText x="0" y="259" width="384" height="55" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="42" weight="SEMI_BOLD" color="[CONFIGURATION.accent.0]">
+<Template>%s<Parameter expression="subText([COMPLICATION.TEXT], 0, 5)" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e2">
+<Group x="0" y="0" width="384" height="384" name="v2">
+<PartImage x="0" y="0" width="384" height="384" tintColor="[CONFIGURATION.accent.0]" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="150" />
+<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+</PartImage>
+</Group>
+</Compare>
+<Compare expression="e3">
+<Group x="0" y="0" width="384" height="384" name="v3">
+<PartDraw x="0" y="0" width="384" height="384" name="yol" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="0" />
+<Arc centerX="192" centerY="192" width="348" height="348" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Transform target="startAngle" value="([HOUR_0_11_MINUTE] * 30)" />
+<Transform target="endAngle" value="([HOUR_0_11_MINUTE] * 30) + (([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 2" />
+<Stroke color="[CONFIGURATION.accent.0]" thickness="16" cap="ROUND" />
+</Arc>
+</PartDraw>
+<PartDraw x="0" y="0" width="384" height="384" name="yol2" alpha="0">
+<Variant mode="AMBIENT" target="alpha" value="255" />
+<Arc centerX="192" centerY="192" width="348" height="348" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Transform target="startAngle" value="([HOUR_0_11_MINUTE] * 30)" />
+<Transform target="endAngle" value="([HOUR_0_11_MINUTE] * 30) + (([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 2" />
+<Stroke color="#AEB8B3" thickness="4" cap="ROUND" />
+</Arc>
+</PartDraw>
+<PartText x="0" y="235" width="384" height="35" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="27" weight="NORMAL" color="#B4C0BA">
+<Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+<PartText x="0" y="264" width="384" height="49" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="38" weight="SEMI_BOLD" color="[CONFIGURATION.accent.0]">
+<Template>%s<Parameter expression="subText([COMPLICATION.TEXT], 0, 5)" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e4">
+<Group x="0" y="0" width="384" height="384" name="v4">
+<PartText x="0" y="270" width="384" height="47" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="36" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+<Parameter expression="subText([COMPLICATION.TEXT], 0, 5)" />
+</Template>
+</Font>
+</Text>
+</PartText>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) >= 60]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<PartText x="0" y="315" width="384" height="35" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="27" weight="NORMAL" color="#B4C0BA">
+<Template>sure_saat<Parameter expression="round(floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+<Parameter expression="round((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) - 60 * floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Compare>
+<Default>
+<PartText x="0" y="315" width="384" height="35" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="27" weight="NORMAL" color="#B4C0BA">
+<Template>sure_dakika<Parameter expression="round((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) - 60 * floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Default>
+</Condition>
+</Group>
+</Compare>
+<Compare expression="e5">
+<Group x="0" y="0" width="384" height="384" name="v5">
+<PartText x="27" y="89" width="330" height="68" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="52" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+<PartText x="0" y="124" width="384" height="172" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="132" weight="BOLD" color="[CONFIGURATION.accent.0]">
+<Template>%s<Parameter expression="subText([COMPLICATION.TEXT], 0, 5)" />
+</Template>
+</Font>
+</Text>
+</PartText>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) >= 60]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<PartText x="0" y="276" width="384" height="39" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="30" weight="MEDIUM" color="#FFFFFF">
+<Template>sure_saat_kaldi<Parameter expression="round(floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+<Parameter expression="round((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) - 60 * floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Compare>
+<Default>
+<PartText x="0" y="276" width="384" height="39" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="190" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="30" weight="MEDIUM" color="#FFFFFF">
+<Template>sure_dakika_kaldi<Parameter expression="round((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) - 60 * floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Default>
+</Condition>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+</ComplicationSlot>
+<ComplicationSlot x="0" y="0" width="384" height="384" slotId="2" name="tablo" displayName="yer_tablo" supportedTypes="PHOTO_IMAGE EMPTY" isCustomizable="FALSE">
+<DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.FaceElement" primaryProviderType="PHOTO_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+<BoundingBox x="4" y="0" width="2" height="2" />
+<Complication type="PHOTO_IMAGE">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 2]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="384" height="384" name="k2">
+<PartImage x="0" y="0" width="384" height="384">
+<Variant mode="AMBIENT" target="alpha" value="170" />
+<Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+</PartImage>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+</ComplicationSlot>
+<ComplicationSlot x="92" y="88" width="200" height="36" slotId="4" name="ust" displayName="yer_ust" supportedTypes="SHORT_TEXT LONG_TEXT EMPTY" isCustomizable="TRUE">
+<DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.HijriElement" primaryProviderType="SHORT_TEXT" defaultSystemProvider="DAY_AND_DATE" defaultSystemProviderType="SHORT_TEXT" />
+<BoundingBox x="0" y="0" width="200" height="36" />
+<Complication type="SHORT_TEXT">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 0 || [CONFIGURATION.look] == 3]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="200" height="36" name="c4">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[COMPLICATION.TITLE] != null]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<PartText x="0" y="0" width="200" height="36">
+<Variant mode="AMBIENT" target="alpha" value="170" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="25" weight="MEDIUM" color="#B4C0BA">
+<Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" />
+<Parameter expression="[COMPLICATION.TITLE]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Compare>
+<Default>
+<PartText x="0" y="0" width="200" height="36">
+<Variant mode="AMBIENT" target="alpha" value="170" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="25" weight="MEDIUM" color="#B4C0BA">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Default>
+</Condition>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+<Complication type="LONG_TEXT">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 0 || [CONFIGURATION.look] == 3]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="200" height="36" name="d4">
+<PartText x="0" y="0" width="200" height="36">
+<Variant mode="AMBIENT" target="alpha" value="170" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="25" weight="MEDIUM" color="#B4C0BA">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+</ComplicationSlot>
+<ComplicationSlot x="114" y="304" width="156" height="36" slotId="5" name="alt" displayName="yer_alt" supportedTypes="SHORT_TEXT LONG_TEXT EMPTY" isCustomizable="TRUE">
+<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+<BoundingBox x="0" y="0" width="156" height="36" />
+<Complication type="SHORT_TEXT">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 0 || [CONFIGURATION.look] == 1 || [CONFIGURATION.look] == 5]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="156" height="36" name="c5">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[COMPLICATION.TITLE] != null]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<PartText x="0" y="0" width="156" height="36">
+<Variant mode="AMBIENT" target="alpha" value="170" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="22" weight="MEDIUM" color="#B4C0BA">
+<Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" />
+<Parameter expression="[COMPLICATION.TITLE]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Compare>
+<Default>
+<PartText x="0" y="0" width="156" height="36">
+<Variant mode="AMBIENT" target="alpha" value="170" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="22" weight="MEDIUM" color="#B4C0BA">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Default>
+</Condition>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+<Complication type="LONG_TEXT">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 0 || [CONFIGURATION.look] == 1 || [CONFIGURATION.look] == 5]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="156" height="36" name="d5">
+<PartText x="0" y="0" width="156" height="36">
+<Variant mode="AMBIENT" target="alpha" value="170" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="22" weight="MEDIUM" color="#B4C0BA">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+</ComplicationSlot>
+<ComplicationSlot x="56" y="148" width="88" height="88" slotId="6" name="sol" displayName="yer_sol" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+<DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" />
+<BoundingOval x="0" y="0" width="88" height="88" />
+<Complication type="SHORT_TEXT">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 3]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="s6">
+<PartDraw x="0" y="0" width="88" height="88" alpha="255">
+<Arc centerX="44" centerY="44" width="80" height="80" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Stroke color="#26332D" thickness="3" cap="ROUND" />
+</Arc>
+</PartDraw>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[[COMPLICATION.TITLE] != null]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="r6a">
+<PartImage x="31" y="14" width="26" height="26" tintColor="[CONFIGURATION.accent.0]">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+</PartImage>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y6c">
+<PartText x="8" y="43" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y6b">
+<PartText x="8" y="40" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y6a">
+<PartText x="8" y="40" width="72" height="32">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="25" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="r6b">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y6c">
+<PartText x="8" y="21" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y6b">
+<PartText x="8" y="18" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y6a">
+<PartText x="8" y="16" width="72" height="38">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="29" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+<PartText x="8" y="49" width="72" height="22">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="17" weight="MEDIUM" color="[CONFIGURATION.accent.0]">
+<Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y6c">
+<PartText x="8" y="30" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y6b">
+<PartText x="8" y="28" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y6a">
+<PartText x="8" y="26" width="72" height="36">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="28" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+</Default>
+</Condition>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+<Complication type="RANGED_VALUE">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 3]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="t6">
+<PartDraw x="0" y="0" width="88" height="88" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="0" />
+<Arc centerX="44" centerY="44" width="80" height="80" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Stroke color="#26332D" thickness="7" cap="ROUND" />
+</Arc>
+</PartDraw>
+<PartDraw x="0" y="0" width="88" height="88" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="150" />
+<Arc centerX="44" centerY="44" width="80" height="80" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Transform target="endAngle" value="360 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])" />
+<Stroke color="[CONFIGURATION.accent.0]" thickness="7" cap="ROUND" />
+</Arc>
+</PartDraw>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[[COMPLICATION.TITLE] != null]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="r6a">
+<PartImage x="31" y="14" width="26" height="26" tintColor="[CONFIGURATION.accent.0]">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+</PartImage>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y6c">
+<PartText x="8" y="43" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y6b">
+<PartText x="8" y="40" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y6a">
+<PartText x="8" y="40" width="72" height="32">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="25" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="r6b">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y6c">
+<PartText x="8" y="21" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y6b">
+<PartText x="8" y="18" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y6a">
+<PartText x="8" y="16" width="72" height="38">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="29" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+<PartText x="8" y="49" width="72" height="22">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="17" weight="MEDIUM" color="[CONFIGURATION.accent.0]">
+<Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y6c">
+<PartText x="8" y="30" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y6b">
+<PartText x="8" y="28" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y6a">
+<PartText x="8" y="26" width="72" height="36">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="28" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+</Default>
+</Condition>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+<Complication type="MONOCHROMATIC_IMAGE">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 3]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="u6">
+<PartDraw x="0" y="0" width="88" height="88" alpha="255">
+<Arc centerX="44" centerY="44" width="80" height="80" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Stroke color="#26332D" thickness="3" cap="ROUND" />
+</Arc>
+</PartDraw>
+<PartImage x="24" y="24" width="40" height="40" tintColor="[CONFIGURATION.accent.0]">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+</PartImage>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+</ComplicationSlot>
+<ComplicationSlot x="240" y="148" width="88" height="88" slotId="7" name="sag" displayName="yer_sag" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+<DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.QiblaElement" primaryProviderType="SHORT_TEXT" defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" />
+<BoundingOval x="0" y="0" width="88" height="88" />
+<Complication type="SHORT_TEXT">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 3]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="s7">
+<PartDraw x="0" y="0" width="88" height="88" alpha="255">
+<Arc centerX="44" centerY="44" width="80" height="80" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Stroke color="#26332D" thickness="3" cap="ROUND" />
+</Arc>
+</PartDraw>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[[COMPLICATION.TITLE] != null]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="r7a">
+<PartImage x="31" y="14" width="26" height="26" tintColor="[CONFIGURATION.accent.0]">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+</PartImage>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y7c">
+<PartText x="8" y="43" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y7b">
+<PartText x="8" y="40" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y7a">
+<PartText x="8" y="40" width="72" height="32">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="25" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="r7b">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y7c">
+<PartText x="8" y="21" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y7b">
+<PartText x="8" y="18" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y7a">
+<PartText x="8" y="16" width="72" height="38">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="29" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+<PartText x="8" y="49" width="72" height="22">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="17" weight="MEDIUM" color="[CONFIGURATION.accent.0]">
+<Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y7c">
+<PartText x="8" y="30" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y7b">
+<PartText x="8" y="28" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y7a">
+<PartText x="8" y="26" width="72" height="36">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="28" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+</Default>
+</Condition>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+<Complication type="RANGED_VALUE">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 3]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="t7">
+<PartDraw x="0" y="0" width="88" height="88" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="0" />
+<Arc centerX="44" centerY="44" width="80" height="80" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Stroke color="#26332D" thickness="7" cap="ROUND" />
+</Arc>
+</PartDraw>
+<PartDraw x="0" y="0" width="88" height="88" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="150" />
+<Arc centerX="44" centerY="44" width="80" height="80" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Transform target="endAngle" value="360 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])" />
+<Stroke color="[CONFIGURATION.accent.0]" thickness="7" cap="ROUND" />
+</Arc>
+</PartDraw>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[[COMPLICATION.TITLE] != null]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="r7a">
+<PartImage x="31" y="14" width="26" height="26" tintColor="[CONFIGURATION.accent.0]">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+</PartImage>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y7c">
+<PartText x="8" y="43" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y7b">
+<PartText x="8" y="40" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y7a">
+<PartText x="8" y="40" width="72" height="32">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="25" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="r7b">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y7c">
+<PartText x="8" y="21" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y7b">
+<PartText x="8" y="18" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y7a">
+<PartText x="8" y="16" width="72" height="38">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="29" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+<PartText x="8" y="49" width="72" height="22">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="17" weight="MEDIUM" color="[CONFIGURATION.accent.0]">
+<Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 5]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[textLength([COMPLICATION.TEXT]) > 4]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="y7c">
+<PartText x="8" y="30" width="72" height="25">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="19" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Compare expression="e1">
+<Group x="0" y="0" width="88" height="88" name="y7b">
+<PartText x="8" y="28" width="72" height="31">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="24" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="88" height="88" name="y7a">
+<PartText x="8" y="26" width="72" height="36">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Text align="CENTER" ellipsis="TRUE" maxLines="1">
+<Font family="SYNC_TO_DEVICE" size="28" weight="SEMI_BOLD" color="#FFFFFF">
+<Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+</Template>
+</Font>
+</Text>
+</PartText>
+</Group>
+</Default>
+</Condition>
+</Default>
+</Condition>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+<Complication type="MONOCHROMATIC_IMAGE">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[[CONFIGURATION.look] == 3]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="88" height="88" name="u7">
+<PartDraw x="0" y="0" width="88" height="88" alpha="255">
+<Arc centerX="44" centerY="44" width="80" height="80" startAngle="0" endAngle="360" direction="CLOCKWISE">
+<Stroke color="#26332D" thickness="3" cap="ROUND" />
+</Arc>
+</PartDraw>
+<PartImage x="24" y="24" width="40" height="40" tintColor="[CONFIGURATION.accent.0]">
+<Variant mode="AMBIENT" target="alpha" value="180" />
+<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+</PartImage>
+</Group>
+</Compare>
+</Condition>
+</Complication>
+</ComplicationSlot>
+<ListConfiguration id="look">
+<ListOption id="0">
+<Group x="0" y="0" width="384" height="384" name="g0">
+<PartDraw x="0" y="0" width="384" height="384" pivotX="0.5" pivotY="0.5" angle="0" name="simdi">
+<Transform target="angle" value="180 + ([HOUR_0_23] * 60 + [MINUTE]) / 4" />
+<Ellipse x="177" y="3" width="30" height="30">
+<Fill color="#000000" />
+</Ellipse>
+<Ellipse x="182" y="8" width="20" height="20">
+<Fill color="#FFFFFF" />
+</Ellipse>
+</PartDraw>
+</Group>
+</ListOption>
+<ListOption id="3">
+<Group x="0" y="0" width="384" height="384" name="g3">
+<PartDraw x="0" y="0" width="384" height="384" pivotX="0.5" pivotY="0.5" angle="0" name="saat">
+<Transform target="angle" value="[HOUR_0_11_MINUTE] * 30" />
+<RoundRectangle x="181.5" y="105" width="21" height="97.5" cornerRadiusX="10.5" cornerRadiusY="10.5">
+<Fill color="#000000" />
+</RoundRectangle>
+<RoundRectangle x="184.5" y="108" width="15" height="91.5" cornerRadiusX="7.5" cornerRadiusY="7.5">
+<Fill color="#FFFFFF" />
+</RoundRectangle>
+</PartDraw>
+<PartDraw x="0" y="0" width="384" height="384" pivotX="0.5" pivotY="0.5" angle="0" name="dakika">
+<Transform target="angle" value="[MINUTE] * 6" />
+<RoundRectangle x="184.5" y="57" width="15" height="142.5" cornerRadiusX="7.5" cornerRadiusY="7.5">
+<Fill color="#000000" />
+</RoundRectangle>
+<RoundRectangle x="187.5" y="60" width="9" height="136.5" cornerRadiusX="4.5" cornerRadiusY="4.5">
+<Fill color="#FFFFFF" />
+</RoundRectangle>
+</PartDraw>
+<PartDraw x="0" y="0" width="384" height="384" name="gobek" alpha="255">
+<Variant mode="AMBIENT" target="alpha" value="150" />
+<Ellipse x="181" y="181" width="22" height="22">
+<Fill color="[CONFIGURATION.accent.0]" />
+</Ellipse>
+<Ellipse x="188" y="188" width="8" height="8">
+<Fill color="#000000" />
+</Ellipse>
+</PartDraw>
+</Group>
+</ListOption>
+</ListConfiguration>
+</Scene>
+</WatchFace>

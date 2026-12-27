@@ -49,18 +49,15 @@ object WidgetStore {
         prefs(context).edit().putString(KEY_DATA, json.toString()).apply()
     }
 
+    /** Uygulamanın son yazdığı tablo, olduğu gibi. */
+    fun raw(context: Context): String? = prefs(context).getString(KEY_DATA, null)
+
     fun data(context: Context): Data? {
-        val raw = prefs(context).getString(KEY_DATA, null) ?: return null
+        val raw = raw(context) ?: return null
         return try {
             val o = JSONObject(raw)
-            val arr = o.getJSONArray("days")
-            val days = ArrayList<LongArray>(arr.length())
-            for (i in 0 until arr.length()) {
-                val row = arr.getJSONArray(i)
-                days.add(LongArray(row.length()) { row.getLong(it) * 60_000L })
-            }
             Data(
-                days = days,
+                days = TimesJson.days(o.getJSONArray("days")),
                 location = o.optString("location", ""),
                 lang = o.optString("lang", "tr"),
                 names = o.optJSONObject("names") ?: JSONObject(),
@@ -68,35 +65,11 @@ object WidgetStore {
                 duha = o.optString("duha", ""),
                 since = o.optString("since", ""),
                 surahs = o.optJSONArray("surahs") ?: JSONArray(),
-                calendar = o.optJSONObject("calendar")?.let { calendar(it, o.optString("lang", "tr")) }
+                calendar = o.optJSONObject("calendar")?.let { TimesJson.calendar(it, o.optString("lang", "tr")) }
             )
         } catch (_: Exception) {
             null
         }
-    }
-
-    private fun calendar(o: JSONObject, lang: String): HijriCal? = try {
-        fun texts(key: String): List<String> = o.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) } }
-        val months = o.getJSONArray("months")
-        val events = o.getJSONArray("events")
-        HijriCal(
-            lang = lang,
-            months = List(months.length()) { i -> months.getJSONArray(i).let { row -> LongArray(row.length()) { row.getLong(it) } } },
-            names = texts("names"),
-            events = List(events.length()) { i ->
-                val e = events.getJSONObject(i)
-                HolyDay(
-                    e.getString("id"), e.getLong("d"), e.getInt("s"), e.getString("n"), e.getString("w"),
-                    e.getString("l"), e.getString("l1"), e.getString("t0"), e.getString("t1")
-                )
-            },
-            monthsLong = texts("monthsLong"),
-            monthsShort = texts("monthsShort"),
-            weekdaysLong = texts("weekdaysLong"),
-            weekdaysShort = texts("weekdaysShort")
-        )
-    } catch (_: Exception) {
-        null
     }
 
     fun lang(context: Context): String = data(context)?.lang ?: "tr"

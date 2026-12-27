@@ -133,6 +133,40 @@ class ZikrNativePlugin : Plugin() {
         call.resolve()
     }
 
+    // ---- Kıble --------------------------------------------------------------
+
+    private val orientation by lazy {
+        OrientationSensor(context) { notifyListeners("orientation", JSObject.fromJSONObject(it)) }
+    }
+    private var orientationWanted = false
+
+    @PluginMethod
+    fun startOrientation(call: PluginCall) {
+        orientationWanted = true
+        orientation.start()
+        call.resolve(
+            JSObject().put("compass", orientation.hasCompass).put("focal", OrientationSensor.cameraFocal(context))
+        )
+    }
+
+    @PluginMethod
+    fun stopOrientation(call: PluginCall) {
+        orientationWanted = false
+        orientation.stop()
+        call.resolve()
+    }
+
+    // Ekran arkadayken sensör dinlenmez.
+    override fun handleOnPause() {
+        if (orientationWanted) orientation.stop()
+        super.handleOnPause()
+    }
+
+    override fun handleOnResume() {
+        super.handleOnResume()
+        if (orientationWanted) orientation.start()
+    }
+
     @PluginMethod
     fun getAppInfo(call: PluginCall) {
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -567,8 +601,24 @@ class ZikrNativePlugin : Plugin() {
             WidgetStore.saveData(context, data)
             WidgetUpdater.updateAll(context)
             PrayerReminders.schedule(context)
+            WatchLink.push(context)
         }
         call.resolve()
+    }
+
+    @PluginMethod
+    fun setWatchSettings(call: PluginCall) {
+        val settings = JSONObject(call.data.toString())
+        background { WatchLink.saveSettings(context, settings) }
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun getWatchStatus(call: PluginCall) {
+        background {
+            val (name, app) = WatchLink.status(context)
+            call.resolve(JSObject().put("name", name ?: "").put("app", app))
+        }
     }
 
     // ---- Vakit hatırlatmaları ------------------------------------------------
@@ -576,7 +626,10 @@ class ZikrNativePlugin : Plugin() {
     @PluginMethod
     fun setReminders(call: PluginCall) {
         val config = JSONObject(call.data.toString())
-        background { PrayerReminders.save(context, config) }
+        background {
+            PrayerReminders.save(context, config)
+            WatchLink.push(context)
+        }
         call.resolve()
     }
 

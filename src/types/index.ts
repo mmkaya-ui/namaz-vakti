@@ -34,6 +34,28 @@ export interface ReminderSettings {
   holyDays: 'off' | 'before' | 'morning';
 }
 
+export type QiblaMethod = 'compass' | 'sun' | 'shadow' | 'map';
+
+/** Kıble ekranı: açık yöntemler. Pusula hep açıktır. */
+export interface QiblaSettings {
+  /** Açılınca koşula göre en hassası; kapalıysa en son kullanılan yöntem gelir. */
+  auto: boolean;
+  sun: boolean;
+  shadow: boolean;
+  map: boolean;
+  last: QiblaMethod;
+}
+
+/** Saat uygulamasının telefondan seçilen yanları. Kadranın görünümü ve rengi saatte seçilir. */
+export interface WatchSettings {
+  /** Takvimde büyük yazılan gün; öbürü altında küçük durur. */
+  bigDay: 'hijri' | 'gregorian';
+  duha: boolean;
+  tile: 'next' | 'all';
+  alarm: 'both' | 'vibrate' | 'sound';
+  qibla: 'auto' | 'sun' | 'compass';
+}
+
 export interface AppSettings {
   methodId: CalcMethodId;
   asrMethod: AsrMethod;
@@ -57,6 +79,8 @@ export interface AppSettings {
   /** Tesbihat sayfasına geçince günün vaktine uyan liste açılır. */
   autoZikrMode: boolean;
   reminders: ReminderSettings;
+  qibla: QiblaSettings;
+  watch: WatchSettings;
 }
 
 export interface Coords {

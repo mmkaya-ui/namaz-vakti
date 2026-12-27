@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">Prayer times</string>
+    <string name="tile_desc">Next prayer, time left and what follows</string>
+    <string name="el_time">Time of the next prayer</string>
+    <string name="el_left">Time to the next prayer</string>
+    <string name="el_ring">Countdown ring</string>
+    <string name="el_row">Prayer line</string>
+    <string name="el_hijri">Hijri day</string>
+    <string name="el_qibla">Qibla direction</string>
+    <string name="el_open">All times</string>
+    <string name="el_face">For the Namaz ve Zikir face</string>
+</resources>

@@ -1,0 +1,28 @@
+apply plugin: 'com.android.application'
+
+def phone = rootProject.file('app/build.gradle').text
+
+// Kadran ayrı bir uygulamadır: Google, kodlu bir uygulamanın içinde bu biçimde kadran taşınmasına izin vermez.
+android {
+    namespace "app.namazvezikir.android.face"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.namazvezikir.android.face"
+        minSdkVersion 33
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode((phone =~ /versionCode\s+(\d+)/)[0][1].toInteger())
+        versionName((phone =~ /versionName\s+"([^"]+)"/)[0][1])
+    }
+    buildTypes {
+        // Kod olmadığından dex dosyası da olmamalı; küçültme boş dex'i atar.
+        debug {
+            minifyEnabled true
+        }
+        release {
+            minifyEnabled true
+            shrinkResources false
+        }
+    }
+}
+
+apply from: '../imza.gradle'

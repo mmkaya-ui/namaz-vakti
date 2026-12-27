@@ -175,7 +175,7 @@ function makeAvd(image) {
     'hw.accelerometer': 'yes',
     'hw.audioInput': 'no',
     'hw.battery': 'yes',
-    'hw.camera.back': 'none',
+    'hw.camera.back': 'emulated',
     'hw.camera.front': 'none',
     'hw.cpu.arch': image.abi === 'x86_64' ? 'x86_64' : 'arm64',
     'hw.cpu.ncore': '4',

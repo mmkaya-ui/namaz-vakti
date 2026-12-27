@@ -593,4 +593,30 @@ class ZikrPhoneTest {
         SystemClock.sleep(1000)
         assertEquals("Aşağı kaydırma sayfayı değiştirdi", "50", Phone.stored("last_quran_page"))
     }
+
+    @Test
+    fun i4_kible_yonu_ve_kamera() {
+        // Güneşin tepeye yakın olduğu bir boylam seçilir; test günün her saatinde kamerayı dener.
+        val hour = (System.currentTimeMillis() / 3_600_000.0) % 24
+        val lng = ((12 - hour) * 15).let { if (it < -180) it + 360 else it }
+        Phone.resetApp("coords" to "{\"lat\":30,\"lng\":$lng}", "appSettings" to "{\"autoZikrMode\":false,\"qibla\":{\"auto\":false,\"last\":\"compass\"}}")
+        Phone.clickButton("Kıble")
+        val title = "document.querySelector('[data-testid=qibla-title]').innerText"
+        Phone.waitJs("/dön|Kıble burada/.test($title)")
+        note("kible_pusula", Phone.js("document.querySelector('section[aria-label=\"Kıble\"]').innerText"))
+        shot("kible_pusula")
+        Phone.clickButton("Gölge")
+        Phone.waitJs("document.querySelector('[data-angle]')")
+        shot("kible_golge")
+        Phone.clickButton("Güneş")
+        Phone.clickButton("Kamerayı aç")
+        Phone.waitJs("document.querySelector('video') && document.querySelector('video').videoWidth > 0", 20_000)
+        note("kible_kamera", Phone.js("(function(){var v=document.querySelector('video'); return v.videoWidth+'x'+v.videoHeight+' '+JSON.stringify(v.srcObject.getVideoTracks()[0].getCapabilities().exposureCompensation||null)})()"))
+        shot("kible_kamera")
+        Phone.clickButton("Harita")
+        SystemClock.sleep(3000)
+        shot("kible_harita")
+        ui.pressBack()
+        Phone.waitJs("location.hash !== '#qibla' && document.querySelector('[data-prayer-row]')")
+    }
 }

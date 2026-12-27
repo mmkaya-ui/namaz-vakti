@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, MapPin, Moon, RefreshCw, Sun } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, Compass, MapPin, Moon, RefreshCw, Sun } from 'lucide-react';
 import { LoadingView } from '@/components/LoadingView';
 import type { CalendarTab } from '@/components/views/CalendarView';
+import { formatKm } from '@/components/views/QiblaView';
 import { useApp } from '@/context/AppContext';
 import { checkForUpdates } from '@/hooks/useAndroidAppUpdate';
 import { checkForPwaUpdate } from '@/hooks/usePwaUpdate';
@@ -19,6 +20,7 @@ import {
   nextHolyDay
 } from '@/services/hijri';
 import { computePrayerTimes, getActiveTeheccudWindow, getNextPrayer } from '@/services/prayerTimes';
+import { kaabaDistanceKm, qiblaBearing } from '@/services/qibla';
 import type { ComputedPrayerTimes, PrayerKey } from '@/types';
 import { countdownParts, formatClockTime } from '@/utils/date';
 
@@ -221,6 +223,33 @@ const DateStrip = memo(function DateStrip({ onOpen }: { onOpen: (tab: CalendarTa
   );
 });
 
+const QiblaStrip = memo(function QiblaStrip({ onOpen }: { onOpen: () => void }) {
+  const { t, fs, coords, lang } = useApp();
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="w-full min-h-[48px] flex items-center gap-3 px-3 py-1.5 text-left bg-white dark:bg-slate-850 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 transition-colors"
+    >
+      <span className="text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 p-1.5 rounded-lg shrink-0">
+        <Compass size={18} />
+      </span>
+      <span className="flex-1 min-w-0 leading-snug">
+        <span className="block font-semibold text-slate-800 dark:text-slate-100" style={fs(0.79)}>
+          {t('qiblaTitle')}
+        </span>
+        <span className="block text-slate-500 dark:text-slate-400" style={fs(0.65)}>
+          {t('qiblaRow', { deg: Math.round(qiblaBearing(coords)), km: formatKm(kaabaDistanceKm(coords), lang) })}
+        </span>
+      </span>
+      <span className="flex items-center font-semibold text-emerald-700 dark:text-emerald-400 shrink-0" style={fs(0.69)}>
+        {t('qiblaFind')}
+        <ChevronRight size={16} />
+      </span>
+    </button>
+  );
+});
+
 const PRAYER_ROWS: { key: PrayerKey; isSun: boolean }[] = [
   { key: 'fajr', isSun: false },
   { key: 'sunrise', isSun: true },
@@ -231,9 +260,11 @@ const PRAYER_ROWS: { key: PrayerKey; isSun: boolean }[] = [
 ];
 
 export const PrayerTimesView = memo(function PrayerTimesView({
-  onOpenCalendar
+  onOpenCalendar,
+  onOpenQibla
 }: {
   onOpenCalendar: (tab: CalendarTab) => void;
+  onOpenQibla: () => void;
 }) {
   const { t, fs, prayerTimes, locationName, locationLoading, refreshAppState } = useApp();
   const [nextKey, setNextKey] = useState<PrayerKey>(() =>
@@ -434,6 +465,8 @@ export const PrayerTimesView = memo(function PrayerTimesView({
       />
 
       <DateStrip onOpen={onOpenCalendar} />
+
+      <QiblaStrip onOpen={onOpenQibla} />
 
       <div className="bg-white dark:bg-slate-850 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden transition-colors duration-300">
         {PRAYER_ROWS.map(({ key, isSun }) => {

@@ -1,4 +1,16 @@
-import type { AppSettings, Coords, KerahatMinutes, Lang, ReminderKey, ReminderSettings, ReminderSound, ThemeMode } from '@/types';
+import type {
+  AppSettings,
+  Coords,
+  KerahatMinutes,
+  Lang,
+  QiblaMethod,
+  QiblaSettings,
+  WatchSettings,
+  ReminderKey,
+  ReminderSettings,
+  ReminderSound,
+  ThemeMode
+} from '@/types';
 
 export const STORAGE_KEYS = {
   LANG: 'appLang',
@@ -14,7 +26,8 @@ export const STORAGE_KEYS = {
   LAST_PICKED_QURAN_PAGE: 'last_picked_quran_page',
   LAST_PICKED_ASR_PAGE: 'last_picked_asr_page',
   MIGRATED_IDB_V3: 'migrated_to_idb_v3',
-  APK_BANNER_DISMISSED: 'apkBannerDismissed'
+  APK_BANNER_DISMISSED: 'apkBannerDismissed',
+  QIBLA_CAMERA: 'qiblaCamera'
 } as const;
 
 export const DEFAULTS: {
@@ -45,7 +58,9 @@ export const DEFAULTS: {
     floatingVolumeKeys: true,
     zikrScreenMode: 'aod',
     autoZikrMode: true,
-    reminders: { minutes: {}, vibrate: true, sound: 'ney', holyDays: 'off' }
+    reminders: { minutes: {}, vibrate: true, sound: 'ney', holyDays: 'off' },
+    qibla: { auto: true, sun: true, shadow: true, map: true, last: 'compass' },
+    watch: { bigDay: 'hijri', duha: false, tile: 'next', alarm: 'both', qibla: 'auto' }
   }
 };
 
@@ -129,10 +144,33 @@ function normalizeKerahat(raw: Partial<KerahatMinutes> | undefined): KerahatMinu
   return { ishraq: minutes('ishraq'), istiwa: minutes('istiwa'), isfirar: minutes('isfirar') };
 }
 
+const QIBLA_METHODS: QiblaMethod[] = ['compass', 'sun', 'shadow', 'map'];
+
+function normalizeQibla(raw: Partial<QiblaSettings> | undefined): QiblaSettings {
+  return {
+    auto: raw?.auto !== false,
+    sun: raw?.sun !== false,
+    shadow: raw?.shadow !== false,
+    map: raw?.map !== false,
+    last: QIBLA_METHODS.includes(raw?.last as QiblaMethod) ? (raw?.last as QiblaMethod) : 'compass'
+  };
+}
+
+function normalizeWatch(raw: Partial<WatchSettings> | undefined): WatchSettings {
+  const one = <T extends string>(value: unknown, options: readonly T[]): T => (options.includes(value as T) ? (value as T) : options[0]);
+  return {
+    bigDay: one(raw?.bigDay, ['hijri', 'gregorian']),
+    duha: raw?.duha === true,
+    tile: one(raw?.tile, ['next', 'all']),
+    alarm: one(raw?.alarm, ['both', 'vibrate', 'sound']),
+    qibla: one(raw?.qibla, ['auto', 'sun', 'compass'])
+  };
+}
+
 export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSettings {
   const base = DEFAULTS.SETTINGS;
   if (!raw || typeof raw !== 'object') {
-    return { ...base, offsets: { ...base.offsets }, kerahat: { ...base.kerahat }, reminders: normalizeReminders(undefined) };
+    return { ...base, offsets: { ...base.offsets }, kerahat: { ...base.kerahat }, reminders: normalizeReminders(undefined), qibla: normalizeQibla(undefined), watch: normalizeWatch(undefined) };
   }
   const methodId = [13, 3, 2, 5, 4, 1].includes(Number(raw.methodId))
     ? (Number(raw.methodId) as AppSettings['methodId'])
@@ -155,6 +193,8 @@ export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSe
     vibrationEnabled: typeof raw.vibrationEnabled === 'boolean' ? raw.vibrationEnabled : base.vibrationEnabled,
     autoZikrMode: raw.autoZikrMode !== false,
     reminders: normalizeReminders(raw.reminders),
+    qibla: normalizeQibla(raw.qibla),
+    watch: normalizeWatch(raw.watch),
     wakeLockEnabled: typeof raw.wakeLockEnabled === 'boolean' ? raw.wakeLockEnabled : base.wakeLockEnabled,
     volumeButtonZikr:
       typeof raw.volumeButtonZikr === 'boolean' ? raw.volumeButtonZikr : base.volumeButtonZikr,

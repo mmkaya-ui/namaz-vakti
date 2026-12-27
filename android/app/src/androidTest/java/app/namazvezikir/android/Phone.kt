@@ -66,6 +66,7 @@ object Phone {
         // Konum penceresi açılıp ekranların önünü kapatmasın.
         shell("pm grant $pkg android.permission.ACCESS_COARSE_LOCATION")
         shell("pm grant $pkg android.permission.ACCESS_FINE_LOCATION")
+        shell("pm grant $pkg android.permission.CAMERA")
         shell("appops set $pkg SYSTEM_ALERT_WINDOW allow")
         shell("appwidget grantbind --package $pkg --user 0")
         waitUntil("Üstte gösterme izni") { ZikrNativePlugin.canDrawOverlays(app) }

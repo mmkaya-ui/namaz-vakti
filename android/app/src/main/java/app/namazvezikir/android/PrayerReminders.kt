@@ -77,6 +77,10 @@ object PrayerReminders {
         )
     }
 
+    /** Vakit hatırlatmaları: vakit adı ve kaç dakika önce. Saat ilk kurulduğunda bunlarla başlar. */
+    fun minutes(context: Context): JSONObject =
+        JSONObject().apply { for ((prayer, n) in config(context).rules.minutes) put(prayer.key, n) }
+
     fun save(context: Context, json: JSONObject) {
         prefs(context).edit().putString(KEY_CONFIG, json.toString()).putLong(KEY_LAST, System.currentTimeMillis()).apply()
         schedule(context)
@@ -137,7 +141,7 @@ object PrayerReminders {
         val text = listOf("$name ${BaseWidget.time(reminder.prayerMs)}", data.location).filter { it.isNotBlank() }.joinToString(" · ")
         // Sahur ve iftar, aynı vaktin kendi hatırlatmasını silmesin.
         val id = NOTIFICATION_ID + reminder.prayer.ordinal + if (fasting != null) FASTING_ID else 0
-        post(context, id, title, text, data.lang, reminder.prayerMs - now + KEEP_MS, if (fasting != null) "calendar-table" else null)
+        post(context, id, title, text, data.lang, reminder.prayerMs - now + KEEP_MS, if (fasting != null) "calendar-table" else null, reminder.prayer.takeIf { fasting == null })
     }
 
     private fun showHolyDay(context: Context, data: WidgetStore.Data, reminder: Reminder, day: HolyDay) {
@@ -183,7 +187,7 @@ object PrayerReminders {
         }
     }
 
-    private fun post(context: Context, id: Int, title: String, text: String, lang: String, keepMs: Long, view: String? = null) {
+    private fun post(context: Context, id: Int, title: String, text: String, lang: String, keepMs: Long, view: String? = null, prayer: Prayer? = null) {
         val config = config(context)
         channel(context, config, lang)
         val notification = NotificationCompat.Builder(context, config.channel)
@@ -199,6 +203,8 @@ object PrayerReminders {
             .setAutoCancel(true)
             .setTimeoutAfter(keepMs)
             .setContentIntent(BaseWidget.openApp(context, 32, "times", view))
+            // Saat bu vakti kendisi çalıyorsa aynı hatırlatma oraya ikinci kez gitmez.
+            .apply { if (prayer != null) extend(NotificationCompat.WearableExtender().setBridgeTag("vakit-${prayer.key}")) }
             .build()
         try {
             NotificationManagerCompat.from(context).notify(id, notification)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">Gebetszeiten</string>
+    <string name="tile_desc">Nächstes Gebet, Restzeit und die folgenden</string>
+    <string name="el_time">Zeit des nächsten Gebets</string>
+    <string name="el_left">Zeit bis zum nächsten Gebet</string>
+    <string name="el_ring">Countdown-Ring</string>
+    <string name="el_row">Gebetszeile</string>
+    <string name="el_hijri">Hidschri-Tag</string>
+    <string name="el_qibla">Qibla-Richtung</string>
+    <string name="el_open">Alle Zeiten</string>
+    <string name="el_face">Für das Namaz-ve-Zikir-Zifferblatt</string>
+</resources>
