@@ -1,10 +1,10 @@
 {
-  "version": "3.3.0",
-  "versionCode": 7,
+  "version": "3.3.1",
+  "versionCode": 8,
   "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
   "notes": {
-    "tr": "Hicri takvim, mübarek günler ve aylık imsakiye eklendi; Vakitler'deki tarihe dokununca açılır. Sahur, iftar ve mübarek gün hatırlatmaları, Ramazan, takvim ve saat widget'ları geldi. Zikirler, sayılar, ayarlar ve widget tasarımları dosyaya yedeklenebilir. Geri tuşu artık uygulamayı kapatmak yerine önceki ekrana döner.",
-    "en": "Added a Hijri calendar, holy days and a monthly timetable: tap the date on the Times page. New suhoor, iftar and holy day reminders, and Ramadan, calendar and clock widgets. Dhikr, counts, settings and widget designs can be backed up to a file. The back button now returns to the previous screen instead of closing the app.",
-    "de": "Neu: Hidschri-Kalender, gesegnete Tage und Monatstabelle, per Tipp auf das Datum unter Zeiten. Dazu Erinnerungen für Suhur, Iftar und gesegnete Tage sowie Widgets für Ramadan, Kalender und Uhr. Dhikr, Zählstände, Einstellungen und Widget-Designs lassen sich in einer Datei sichern. Die Zurück-Taste führt jetzt zum vorherigen Bildschirm, statt die App zu schließen."
+    "tr": "Widget'lar pil tasarrufu açıkken de vakit girince sonraki vakte geçer. Zikir bitişindeki ses daha pes ve yumuşak oldu. Uzun okunuşlu ayetlerde yazı artık widget'la birlikte büyür.",
+    "en": "Widgets now move on to the next prayer time even when battery saver is on. The sound at the end of a dhikr is lower and softer. Verses with long transliterations now grow with the widget.",
+    "de": "Widgets wechseln jetzt auch im Energiesparmodus zur nächsten Gebetszeit. Der Ton am Ende eines Dhikr ist tiefer und sanfter. Verse mit langer Umschrift wachsen jetzt mit dem Widget mit."
   }
 }
