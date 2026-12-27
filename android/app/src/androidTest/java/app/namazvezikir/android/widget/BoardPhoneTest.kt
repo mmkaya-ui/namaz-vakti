@@ -220,7 +220,10 @@ class BoardPhoneTest {
 
         Phone.home()
         tap(view, calendar.fullDate(today))
-        waitUntil("Telefonun takvimi", 12_000, { Phone.ui.currentPackageName }) { "calendar" in Phone.ui.currentPackageName }
+        // Google hesabı olmayan telefonda takvim açılır açılmaz kendi hesap ekranını öne getirir.
+        waitUntil("Telefonun takvimi", 12_000, { Phone.ui.currentPackageName }) {
+            "calendar" in Phone.ui.currentPackageName || Phone.ui.currentPackageName == "com.google.android.gms"
+        }
         note("takvim_uygulamasi", Phone.ui.currentPackageName)
         Phone.shot("dokunma_takvim")
 

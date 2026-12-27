@@ -505,4 +505,21 @@ class WidgetPhoneTest {
         note("widget_alarmi_bayrak", flags ?: "bulunamadı")
         assertTrue("Pil tasarrufu widget alarmını bekletir: flags=$flags", flags != null && flags.toInt(16) and 0x4 != 0)
     }
+
+    @Test
+    fun wa_tireli_okunus_widgetla_buyur() {
+        val verse = Verse(89, 27, 593, "يَـٰٓأَيَّتُهَا ٱلنَّفْسُ ٱلْمُطْمَئِنَّةُ", "yâ eyyetühe-nnefsü-lmuṭmeinneh.", "Ey huzur içinde olan can!")
+        val draw = WidgetDraw(app, WidgetFont.SANS, 1f)
+        fun size(h: Float, max: Float) =
+            draw.fitAyah(verse, true, true, true, WidgetDraw.Box(draw.px(313f).toInt(), draw.px(h).toInt(), WidgetDraw.MIN_SP, max))!!.textPx
+        val small = size(162f, 22f)
+        val big = size(562f, 40f)
+        note("tireli_okunus_px", "$small -> $big")
+        assertTrue("Yazı büyümedi: $small -> $big", big > small * 1.15f)
+        // Satır, kelimenin ortasından değil tireden veya boşluktan bölünmeli.
+        val paint = android.text.TextPaint().apply { textSize = big * WidgetDraw.TRANSLIT_SCALE }
+        val lines = android.text.StaticLayout.Builder.obtain(verse.translit, 0, verse.translit.length, paint, draw.px(303f).toInt()).build()
+        val ends = (0 until lines.lineCount - 1).map { verse.translit[lines.getLineEnd(it) - 1] }
+        assertTrue("Satır sonları: $ends", ends.isNotEmpty() && ends.all { it == '-' || it == ' ' })
+    }
 }
