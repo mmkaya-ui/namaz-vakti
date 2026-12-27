@@ -1,10 +1,10 @@
 {
-  "version": "3.4.0",
-  "versionCode": 9,
+  "version": "3.4.1",
+  "versionCode": 10,
   "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
   "notes": {
-    "tr": "Kur'an'da sayfalar sağa sola kaydırarak çevrilir. Kişisel bir zikir açıkken telefonun geri tuşu zikir listesine döner. Konum artık daha çabuk bulunur; bulunamazsa nedeni yazar. Kerahat sürelerini Ayarlar'dan değiştirebilirsiniz.",
-    "en": "Swipe left or right to turn pages in the Quran. With a personal dhikr open, the phone's back button returns to your dhikr list. Your location is found faster, and if it isn't, the app tells you why. You can now change the disliked prayer times in Settings.",
-    "de": "Im Koran blättern Sie jetzt durch Wischen nach links oder rechts. Bei einem geöffneten eigenen Dhikr führt die Zurück-Taste zur Liste zurück. Ihr Standort wird schneller gefunden; klappt es nicht, nennt die App den Grund. Die verpönten Zeiten lassen sich in den Einstellungen anpassen."
+    "tr": "Kur'an'da sayfa geçişi artık kesintisiz: kaydırırken yandaki sayfa görünür, bırakınca yerine kayarak oturur. Önceki ve sonraki okları da aynı geçişi kullanır. Konumu yeni açtığınızda da yeriniz bulunur.",
+    "en": "Turning pages in the Quran is now seamless: the next page appears as you swipe and slides into place when you let go. The previous and next arrows use the same transition. Your location is now found even right after you turn location on.",
+    "de": "Das Blättern im Koran ist jetzt fließend: Beim Wischen erscheint die nächste Seite und gleitet beim Loslassen an ihren Platz. Die Pfeile nutzen denselben Übergang. Ihr Standort wird jetzt auch direkt nach dem Einschalten der Ortung gefunden."
   }
 }
