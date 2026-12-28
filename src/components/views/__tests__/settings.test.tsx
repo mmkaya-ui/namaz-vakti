@@ -96,6 +96,32 @@ describe('Konum', () => {
     await settle();
     expect(screen.getByRole('status').textContent).toContain('İnternet bağlantısı yok');
   });
+
+  it('kendiliğinden başlayan arama, sonradan elle seçilen şehrin üzerine yazmaz', async () => {
+    localStorage.removeItem('coords');
+    let arrive: (value: unknown) => void = () => {};
+    phone.location = new Promise((resolve) => (arrive = resolve)) as never;
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => [{ lat: '40.19', lon: '29.06', display_name: 'Bursa, Türkiye' }] }));
+    await show();
+    const box = screen.getByPlaceholderText('Şehir...') as HTMLInputElement;
+    fireEvent.change(box, { target: { value: 'Bursa' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ara' }));
+    await settle();
+    arrive({ lat: 52.5, lng: 13.4 });
+    await settle();
+    expect(read('locName')).toBe('Bursa');
+    expect(read('coords')).toEqual({ lat: 40.19, lng: 29.06 });
+    // Yazarken bekleyen öneri isteği listeyi sonradan açmaz.
+    await act(async () => void (await new Promise((r) => setTimeout(r, 600))));
+    expect(screen.queryByRole('listitem')).toBeNull();
+  });
+
+  it('bozuk kayıtlı konum yerine varsayılan kullanılır', async () => {
+    localStorage.setItem('coords', '{"lat":"x"}');
+    phone.location = { problem: 'denied' };
+    await show();
+    expect(document.body.textContent).not.toContain('NaN');
+  });
 });
 
 describe('Kerahat süreleri', () => {

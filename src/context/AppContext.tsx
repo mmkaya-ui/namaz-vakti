@@ -16,6 +16,8 @@ import { computePrayerTimes, isDaytimeForAutoTheme } from '@/services/prayerTime
 import {
   cleanupLegacyStorageKeys,
   DEFAULTS,
+  dropOldDayKeys,
+  normalizeCoords,
   normalizeStoredSettings,
   normalizeStoredTheme,
   STORAGE_KEYS,
@@ -100,13 +102,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     normalizeStoredSettings(StorageService.getNullable<Partial<AppSettings>>(STORAGE_KEYS.SETTINGS))
   );
 
-  const hadSavedCoords = useRef<boolean>(
-    StorageService.getNullable<Coords>(STORAGE_KEYS.COORDS) !== null
-  );
-
   const [coords, setCoords] = useState<Coords>(
-    () => StorageService.getNullable<Coords>(STORAGE_KEYS.COORDS) ?? DEFAULTS.COORDS
+    () => normalizeCoords(StorageService.getNullable(STORAGE_KEYS.COORDS)) ?? DEFAULTS.COORDS
   );
+  const hadSavedCoords = useRef<boolean>(coords !== DEFAULTS.COORDS);
   const [locationName, setLocationName] = useState<string>(() =>
     StorageService.get<string>(STORAGE_KEYS.LOC_NAME, DEFAULTS.LOC_NAME)
   );
@@ -119,6 +118,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     cleanupLegacyStorageKeys();
   }, []);
+
+  useEffect(() => dropOldDayKeys(localDateKey), [localDateKey]);
 
   // Midnight local-date rollover check (without causing 1s global re-renders)
   useEffect(() => {
@@ -292,11 +293,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Geolocation actions
   const locatingRef = useRef(false);
   const askedRef = useRef(false);
+  /** Konum her değiştiğinde artar; geç gelen cevap, kullanıcının sonradan seçtiği yerin üzerine yazılmaz. */
+  const placeRef = useRef(0);
+  const setPlace = useCallback((next: Coords, name: string) => {
+    placeRef.current++;
+    setCoords(next);
+    setLocationName(name);
+    StorageService.set(STORAGE_KEYS.COORDS, next);
+    StorageService.set(STORAGE_KEYS.LOC_NAME, name);
+  }, []);
   const getUserLocation = useCallback(async (isManual = false) => {
     // Açılıştaki sessiz arama sürerken düğmeye basıldıysa onun sonucu da yazılır.
     if (isManual) askedRef.current = true;
     if (locatingRef.current) return;
     locatingRef.current = true;
+    let place = placeRef.current;
     setLocationLoading(true);
     setLocationNotice(null);
     try {
@@ -305,11 +316,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (askedRef.current) setLocationNotice({ kind: found.problem });
         return;
       }
+      if (place !== placeRef.current) return;
       const nextCoords = found.coords;
-      setCoords(nextCoords);
-      StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
-
       let name = `${nextCoords.lat.toFixed(2)}, ${nextCoords.lng.toFixed(2)}`;
+      // Vakitler yer adını beklemez.
+      setPlace(nextCoords, name);
+      place = placeRef.current;
       try {
         const res = await fetch(
           // Yer adı için bir kilometrelik konum yeter; tam konum telefondan çıkmaz.
@@ -320,15 +332,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } catch {
         // Keep coordinate fallback name when reverse geocode is offline
       }
-      setLocationName(name);
-      StorageService.set(STORAGE_KEYS.LOC_NAME, name);
+      if (place !== placeRef.current) return;
+      setPlace(nextCoords, name);
       if (askedRef.current) setLocationNotice({ kind: 'found', place: name });
     } finally {
       locatingRef.current = false;
       askedRef.current = false;
       setLocationLoading(false);
     }
-  }, []);
+  }, [setPlace]);
 
   useEffect(() => {
     if (!hadSavedCoords.current && typeof navigator !== 'undefined' && navigator.onLine) {
@@ -336,14 +348,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [getUserLocation]);
 
+  /** Yazarken gelen önerilerden yalnızca son istenenler gösterilir; arama veya seçim bekleyenleri düşürür. */
+  const suggestRef = useRef(0);
+
   const searchLocation = useCallback(async (query: string) => {
     const trimmed = query.trim();
     if (!trimmed) return;
+    suggestRef.current++;
     setLocationLoading(true);
     setLocationNotice(null);
     try {
       const res = await fetch(
-        `${NOMINATIM_API}/search?format=json&addressdetails=1&q=${encodeURIComponent(trimmed)}`
+        `${NOMINATIM_API}/search?format=json&addressdetails=1&q=${encodeURIComponent(trimmed)}`,
+        { signal: AbortSignal.timeout?.(15_000) }
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as NominatimResult[];
@@ -357,10 +374,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         lng: parseFloat(first.lon)
       };
       const name = first.display_name.split(',')[0];
-      setCoords(nextCoords);
-      setLocationName(name);
-      StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
-      StorageService.set(STORAGE_KEYS.LOC_NAME, name);
+      setPlace(nextCoords, name);
       setSuggestions([]);
       setLocationNotice({ kind: 'found', place: name });
     } catch {
@@ -368,9 +382,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setLocationLoading(false);
     }
-  }, []);
+  }, [setPlace]);
 
   const liveSearch = useCallback(async (query: string) => {
+    const turn = ++suggestRef.current;
     const trimmed = query.trim();
     if (trimmed.length < 3) {
       setSuggestions([]);
@@ -382,7 +397,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       if (res.ok) {
         const data = (await res.json()) as NominatimResult[];
-        setSuggestions(data);
+        if (turn === suggestRef.current) setSuggestions(data);
       }
     } catch {
       // Ignore live search failures offline
@@ -395,13 +410,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       lng: parseFloat(item.lon)
     };
     const name = item.display_name.split(',')[0];
-    setCoords(nextCoords);
-    setLocationName(name);
-    StorageService.set(STORAGE_KEYS.COORDS, nextCoords);
-    StorageService.set(STORAGE_KEYS.LOC_NAME, name);
+    suggestRef.current++;
+    setPlace(nextCoords, name);
     setSuggestions([]);
     setLocationNotice({ kind: 'found', place: name });
-  }, []);
+  }, [setPlace]);
 
   const updateSetting = useCallback(<K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: val }));
@@ -412,7 +425,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       let text = TRANSLATIONS[lang]?.[key] ?? key;
       if (vars) {
         for (const [k, v] of Object.entries(vars)) {
-          text = text.replace(`{${k}}`, String(v));
+          // İşlevle verilir: yer adındaki "$" gibi işaretler özel sayılmasın.
+          text = text.replace(`{${k}}`, () => String(v));
         }
       }
       return text;

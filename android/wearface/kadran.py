@@ -4,6 +4,8 @@ NOW='([HOUR_0_23] * 60 + [MINUTE])'
 MAX='[COMPLICATION.RANGED_VALUE_MAX]'; MIN='[COMPLICATION.RANGED_VALUE_MIN]'
 LEFT=f'(({MAX} - {NOW} + 2880) % 1440)'
 FRAC=f'clamp(1 - {LEFT} / ({MAX} - {MIN}), 0, 1)'
+# Saat, elementin anlattığı aralığın dışındaysa (düzenleme ekranındaki örnek saat, vakit girdikten sonraki ilk an) kalan süre yazılmaz.
+LIVE=f'{LEFT} <= {MAX} - {MIN}'
 H=f'round(floor({LEFT} / 60))'; M=f'round({LEFT} - 60 * floor({LEFT} / 60))'
 ACC='[CONFIGURATION.accent.0]'
 CLOCK=['%s:%s','[HOUR_0_23_Z]','[MINUTE_Z]']
@@ -29,7 +31,7 @@ def cond(cases,default=''):
     return f'<Condition><Expressions>{e}</Expressions>{b}{"<Default>"+default+"</Default>" if default else ""}</Condition>'
 def group(name,inner): return f'<Group x="0" y="0" width="384" height="384" name="{name}">{inner}</Group>'
 def left_text(y,size,color,weight='NORMAL',suffix=''):
-    return cond([(f'{LEFT} >= 60',text([f'sure_saat{suffix}',H,M],y,size,color,weight))],text([f'sure_dakika{suffix}',M],y,size,color,weight))
+    return cond([(f'{LIVE} && {LEFT} >= 60',text([f'sure_saat{suffix}',H,M],y,size,color,weight)),(LIVE,text([f'sure_dakika{suffix}',M],y,size,color,weight))])
 def looks(d): return '<ListConfiguration id="look">'+''.join(f'<ListOption id="{i}">{group("g"+str(i),x)}</ListOption>' for i,x in d.items() if x)+'</ListConfiguration>'
 
 # Yazı iki parçadır: ilk beş harf vaktin saati, gerisi "İkindiye kalan" (telefondaki dilde).
@@ -59,11 +61,12 @@ kalan='[COMPLICATION.RANGED_VALUE_MAX]'
 s={}
 s[0]=text(['%s %s',N,T],256,34,ACC)+left_text(294,27,SOFT)
 s[1]=(full('dolu',arc(ACC,18,cap='ROUND',tr=tr('endAngle',f'360 * {FRAC}')),255,0)+full('dolu2',arc('#AEB8B3',3,tr=tr('endAngle',f'360 * {FRAC}')),0,255)
-  +text(U,134,28,SOFT,'NORMAL',w=260,x=62)+text(['%s:%s',H,f'numberFormat("00", {M})'],242,114,W,'BOLD')+text(T,302,42,ACC))
+  +cond([(LIVE,group('v1a',text(U,134,28,SOFT,'NORMAL',w=260,x=62)+text(['%s:%s',H,f'numberFormat("00", {M})'],242,114,W,'BOLD')+text(T,302,42,ACC)))],
+    group('v1b',text(N,134,28,SOFT,'NORMAL',w=260,x=62)+text(T,242,114,ACC,'BOLD'))))
 s[2]='<PartImage x="0" y="0" width="384" height="384" tintColor="'+ACC+'" alpha="255">'+amb(150)+'<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
 HA='([HOUR_0_11_MINUTE] * 30)'
 def far(color,th): return arc(color,th,cap='ROUND',tr=tr('startAngle',HA)+tr('endAngle',f'{HA} + {LEFT} / 2'))
-s[3]=full('yol',far(ACC,16),255,0)+full('yol2',far('#AEB8B3',4),0,255)+text(N,262,27,SOFT,'NORMAL')+text(T,302,38,ACC)
+s[3]=cond([(LIVE,group('v3a',full('yol',far(ACC,16),255,0)+full('yol2',far('#AEB8B3',4),0,255)))])+text(N,262,27,SOFT,'NORMAL')+text(T,302,38,ACC)
 s[4]=text(['%s %s',N,T],306,36,W)+left_text(342,27,SOFT)
 s[5]=text(N,142,52,W,w=330,x=27)+text(T,258,132,ACC,'BOLD')+left_text(306,30,W,'MEDIUM','_kaldi')
 FACE='app.namazvezikir.android/app.namazvezikir.android.watch.'
@@ -77,13 +80,15 @@ def only(looks,inner,w=384,h=384,n='o'):
     return cond([(' || '.join(f'[CONFIGURATION.look] == {l}' for l in looks),f'<Group x="0" y="0" width="{w}" height="{h}" name="{n}">{inner}</Group>')])
 img=lambda res,extra='': f'<PartImage x="0" y="0" width="384" height="384"{extra}><Image resource="{res}" /></PartImage>'
 bb=lambda x,y,w,h: f'<BoundingBox x="{x}" y="{y}" width="{w}" height="{h}" />'
+# Wear OS 6.1 elementi bu kutunun dışında çizmez; kutu çizimin tamamını kaplamazsa görünüm siyah kalır.
+ALL=bb(0,0,384,384)
 ring=('<PartImage x="0" y="0" width="384" height="384" alpha="255">'+amb(0)+'<Image resource="[COMPLICATION.SMALL_IMAGE]" /></PartImage>'
       '<PartImage x="0" y="0" width="384" height="384" alpha="0">'+amb(255)+'<Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]" /></PartImage>')
 fixed=[
- slot(1,'halka',0,0,384,384,'SMALL_IMAGE EMPTY',own('FaceElement','SMALL_IMAGE'),f'<Complication type="SMALL_IMAGE">{only([0],ring,n="k1")}</Complication>',bb(0,0,2,2),'FALSE'),
- slot(3,'ufuk',0,0,384,384,'MONOCHROMATIC_IMAGE EMPTY',own('FaceElement','MONOCHROMATIC_IMAGE'),'<Complication type="MONOCHROMATIC_IMAGE">'+only([4],f'<PartImage x="0" y="0" width="384" height="384" tintColor="{ACC}">{amb(150)}<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>',n='k3')+'</Complication>',bb(2,0,2,2),'FALSE'),
- slot(0,'vakit',0,0,384,384,'RANGED_VALUE EMPTY',own('FaceElement','RANGED_VALUE'),'<Complication type="RANGED_VALUE">'+cond([(f'[CONFIGURATION.look] == {i}',group(f'v{i}',x)) for i,x in s.items()])+'</Complication>',bb(92,220,200,90),'FALSE'),
- slot(2,'tablo',0,0,384,384,'PHOTO_IMAGE EMPTY',own('FaceElement','PHOTO_IMAGE'),'<Complication type="PHOTO_IMAGE">'+only([2],f'<PartImage x="0" y="0" width="384" height="384">{amb(170)}<Image resource="[COMPLICATION.PHOTO_IMAGE]" /></PartImage>',n='k2')+'</Complication>',bb(4,0,2,2),'FALSE'),
+ slot(1,'halka',0,0,384,384,'SMALL_IMAGE EMPTY',own('FaceElement','SMALL_IMAGE'),f'<Complication type="SMALL_IMAGE">{only([0],ring,n="k1")}</Complication>',ALL,'FALSE'),
+ slot(3,'ufuk',0,0,384,384,'MONOCHROMATIC_IMAGE EMPTY',own('FaceElement','MONOCHROMATIC_IMAGE'),'<Complication type="MONOCHROMATIC_IMAGE">'+only([4],f'<PartImage x="0" y="0" width="384" height="384" tintColor="{ACC}">{amb(150)}<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>',n='k3')+'</Complication>',ALL,'FALSE'),
+ slot(0,'vakit',0,0,384,384,'RANGED_VALUE EMPTY',own('FaceElement','RANGED_VALUE'),'<Complication type="RANGED_VALUE">'+cond([(f'[CONFIGURATION.look] == {i}',group(f'v{i}',x)) for i,x in s.items()])+'</Complication>',ALL,'FALSE'),
+ slot(2,'tablo',0,0,384,384,'PHOTO_IMAGE EMPTY',own('FaceElement','PHOTO_IMAGE'),'<Complication type="PHOTO_IMAGE">'+only([2],f'<PartImage x="0" y="0" width="384" height="384">{amb(170)}<Image resource="[COMPLICATION.PHOTO_IMAGE]" /></PartImage>',n='k2')+'</Complication>',ALL,'FALSE'),
 ]
 # --- kullanıcının seçtiği elementler
 T='[COMPLICATION.TEXT]'

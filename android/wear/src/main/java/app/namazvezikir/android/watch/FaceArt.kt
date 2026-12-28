@@ -25,13 +25,17 @@ fun prayerColor(p: Prayer): Int = Color.parseColor(
     }
 )
 
+/** Yerel saatle, 1 Ocak 1970'ten beri geçen dakika. [zoneAt]: hangi anın saat farkı kullanılacak. */
+fun localMinute(ms: Long, zoneAt: Long = ms): Long = (ms + java.util.TimeZone.getDefault().getOffset(zoneAt)) / 60_000L
+
 /** Kadranın vakte bağlı çizimleri. Ölçüler 384 birimlik ekrana göredir; zemin saydamdır. */
 class FaceArt(private val data: WatchData, day: Long, private val now: Long, private val at: PrayerNow) {
-    private val midnight = app.namazvezikir.android.widget.Days.at(day, 0)
+    private val midnight = day * 1440
     private val today = data.times(day)
     private val shown = data.shown.mapNotNull { p -> today?.let { p.at(it) }?.let { p to it } }
 
-    private fun minute(ms: Long) = (ms - midnight) / 60_000f
+    /** Duvar saatine göre: yaz saatine geçilen günde halka ve noktalar bir saat kaymaz. */
+    private fun minute(ms: Long) = (localMinute(ms) - midnight).toFloat()
 
     private fun draw(paint: (Canvas) -> Unit): Bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888).also {
         val canvas = Canvas(it)

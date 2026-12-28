@@ -712,7 +712,7 @@ class AyahWidget : BaseWidget() {
     }
 
     /** Ayet altı vakitte değişir; kuşluk girince ayrıca değişmez. */
-    private fun lastPrayer(days: List<LongArray>, now: Long): Long? = days.flatMap { it.asList() }.filter { it <= now }.maxOrNull()
+    private fun lastPrayer(days: List<LongArray>, now: Long): Long? = days.flatMap { it.take(6) }.filter { it <= now }.maxOrNull()
 
     companion object {
         private const val ACTION_REFRESH = "app.namazvezikir.android.WIDGET_REFRESH_AYAH"

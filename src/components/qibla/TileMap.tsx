@@ -75,7 +75,7 @@ export function TileMap({ coords, onProblem }: { coords: Coords; onProblem: (fai
   const change = (next: number) => setZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)));
   const gapOf = () => {
     const [a, b] = [...touches.current.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y);
+    return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
   };
   const release = (id: number) => {
     touches.current.delete(id);

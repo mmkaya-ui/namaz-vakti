@@ -22,6 +22,13 @@ object Words {
         "both" to Triple("Titreşim ve ses", "Vibration and sound", "Vibration und Ton"),
         "vibrate" to Triple("Yalnız titreşim", "Vibration only", "Nur Vibration"),
         "sound" to Triple("Yalnız ses", "Sound only", "Nur Ton"),
+        "length" to Triple("Çalma süresi", "Alarm length", "Weckdauer"),
+        "times1" to Triple("kez çalar", "time", "Mal"),
+        "timesN" to Triple("kez çalar", "times", "Mal"),
+        "about" to Triple("Yaklaşık {t}", "About {t}", "Etwa {t}"),
+        "repeat" to Triple("{n} kez, {t}", "{n}×, {t}", "{n}×, {t}"),
+        "s" to Triple("sn", "s", "Sek."),
+        "done" to Triple("Tamam", "Done", "Fertig"),
         "set" to Triple("Kur", "Set", "Stellen"),
         "less" to Triple("Azalt", "Less", "Weniger"),
         "more" to Triple("Artır", "More", "Mehr"),
@@ -93,5 +100,12 @@ object Words {
         val hours = "$h ${get(lang, "h")}"
         val mins = "$m ${get(lang, "m")}"
         return if (h == 0) mins else if (m == 0) hours else "$hours $mins"
+    }
+
+    /** "23 sn", "1 dk 30 sn". */
+    fun seconds(lang: String, ms: Long): String {
+        val all = ((ms + 500) / 1000).toInt()
+        val s = "${all % 60} ${get(lang, "s")}"
+        return if (all < 60) s else "${all / 60} ${get(lang, "m")}" + if (all % 60 == 0) "" else " $s"
     }
 }

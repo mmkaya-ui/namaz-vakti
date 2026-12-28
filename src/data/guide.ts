@@ -100,9 +100,11 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       only: 'app',
       items: [
         { label: 'Bağlanma', text: 'Saatinizde Namaz ve Zikir yüklüyse vakitler, konum ve dil telefondan kendiliğinden gelir. İlk seferde telefon yakında olsun; sonra saat tek başına da gösterir.' },
-        { label: 'Kadran', text: 'Altı görünüm ve beş renk vardır. Kadrana basılı tutup düzenlemeyi açın. Vakitleri başka bir kadrana da element olarak ekleyebilirsiniz.' },
-        { label: 'Alarm', text: 'Saatteki zil düğmesinden her vakit için ayrı kurulur. İlk kurulumda telefondaki hatırlatmalarınız alınır; sonra saat kendi seçimini tutar.' },
+        { label: 'Gezinme', text: 'Ana ekranda sola kaydırınca takvim, sağa kaydırınca bütün vakitler, yukarı kaydırınca kıble, aşağı kaydırınca zikir sayacı açılır.' },
+        { label: 'Kadran', text: 'Altı görünüm ve beş renk vardır. Kadrana basılı tutup düzenlemeyi açın. Kadrana dokununca uygulama açılır. Vakitleri başka bir kadrana da element olarak ekleyebilirsiniz.' },
+        { label: 'Alarm', text: 'Saatteki zil düğmesinden her vakit için ayrı kurulur. İlk kurulumda telefondaki hatırlatmalarınız alınır; sonra saat kendi seçimini tutar. Bir alarm yalnız sıradaki sefer için atlanabilir. Çalan alarm saatin tuşuna basınca susar; kaç kez çalacağını listenin sonundaki “Çalma süresi” belirler.' },
         { label: 'Takvim', text: 'Hicri günler büyük, miladi günler altında küçüktür. Bir güne dokununca o günün vakitleri açılır.' },
+        { label: 'Zikir', text: 'Ekranın her yerine dokunarak veya tekerleği çevirerek sayılır. Sayı, siz sıfırlayana kadar saklanır.' },
         { label: 'Kıble', text: 'Saati yatay tutup yazan yöne dönün. Gündüz güneş düğmesi pusuladan daha doğru sonuç verir.' }
       ]
     },
@@ -238,9 +240,11 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       only: 'app',
       items: [
         { label: 'Connecting', text: 'If Namaz ve Zikir is installed on your watch, times, location and language arrive from the phone by themselves. Keep the phone nearby the first time; after that the watch works on its own.' },
-        { label: 'Watch face', text: 'There are six looks and five colours. Press and hold the face to edit it. You can also add the times to any other face as a complication.' },
-        { label: 'Alarm', text: 'Set one for each prayer with the bell button on the watch. Your phone reminders are copied the first time; after that the watch keeps its own choices.' },
+        { label: 'Moving around', text: 'On the main screen swipe left for the calendar, right for all times, up for the qibla and down for the dhikr counter.' },
+        { label: 'Watch face', text: 'There are six looks and five colours. Press and hold the face to edit it. Tap the face to open the app. You can also add the times to any other face as a complication.' },
+        { label: 'Alarm', text: 'Set one for each prayer with the bell button on the watch. Your phone reminders are copied the first time; after that the watch keeps its own choices. You can also skip an alarm just once. Pressing the watch button silences a ringing alarm; “Alarm length” at the end of the list sets how many times it rings.' },
         { label: 'Calendar', text: 'Hijri days are large, with the Gregorian day small below. Tap a day to see its times.' },
+        { label: 'Dhikr', text: 'Tap anywhere on the screen or turn the crown to count. The count is kept until you reset it.' },
         { label: 'Qibla', text: 'Hold the watch flat and turn as shown. By day, the sun button is more accurate than the compass.' }
       ]
     },
@@ -376,9 +380,11 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       only: 'app',
       items: [
         { label: 'Verbinden', text: 'Ist Namaz ve Zikir auf Ihrer Uhr installiert, kommen Zeiten, Standort und Sprache von selbst vom Handy. Beim ersten Mal muss das Handy in der Nähe sein; danach arbeitet die Uhr allein.' },
-        { label: 'Zifferblatt', text: 'Es gibt sechs Ansichten und fünf Farben. Halten Sie das Zifferblatt gedrückt, um es zu bearbeiten. Die Zeiten lassen sich auch in andere Zifferblätter einfügen.' },
-        { label: 'Alarm', text: 'Mit der Glocke auf der Uhr stellen Sie ihn für jedes Gebet einzeln. Beim ersten Mal werden die Erinnerungen vom Handy übernommen; danach behält die Uhr ihre eigene Auswahl.' },
+        { label: 'Bedienung', text: 'Auf der Startansicht nach links wischen zeigt den Kalender, nach rechts alle Zeiten, nach oben die Qibla und nach unten den Dhikr-Zähler.' },
+        { label: 'Zifferblatt', text: 'Es gibt sechs Ansichten und fünf Farben. Halten Sie das Zifferblatt gedrückt, um es zu bearbeiten. Ein Tippen auf das Zifferblatt öffnet die App. Die Zeiten lassen sich auch in andere Zifferblätter einfügen.' },
+        { label: 'Alarm', text: 'Mit der Glocke auf der Uhr stellen Sie ihn für jedes Gebet einzeln. Beim ersten Mal werden die Erinnerungen vom Handy übernommen; danach behält die Uhr ihre eigene Auswahl. Ein Alarm lässt sich auch nur einmal auslassen. Ein Druck auf die Uhrtaste stoppt den Wecker; wie oft er klingelt, bestimmt „Weckdauer“ am Ende der Liste.' },
         { label: 'Kalender', text: 'Hidschri-Tage stehen groß, der gregorianische Tag klein darunter. Tippen Sie auf einen Tag, um seine Zeiten zu sehen.' },
+        { label: 'Dhikr', text: 'Tippen Sie irgendwo auf den Bildschirm oder drehen Sie die Krone, um zu zählen. Die Zahl bleibt, bis Sie sie zurücksetzen.' },
         { label: 'Qibla', text: 'Halten Sie die Uhr waagerecht und drehen Sie sich wie angezeigt. Tagsüber ist die Sonnen-Taste genauer als der Kompass.' }
       ]
     },

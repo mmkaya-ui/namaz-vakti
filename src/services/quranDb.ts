@@ -64,6 +64,10 @@ function getDb(): Promise<IDBPDatabase<QuranDBSchema>> {
           db.createObjectStore('specials', { keyPath: ['type', 'lang'] });
         }
       }
+    }).catch((error: unknown) => {
+      // Bir kez açılamadıysa sonraki istek yeniden denesin.
+      dbPromise = null;
+      throw error;
     });
   }
   return dbPromise;
@@ -147,10 +151,19 @@ export async function getDownloadedPageCountForLang(lang: Lang): Promise<number>
   return available.length;
 }
 
+/** Yoksa veya telefonun deposu okunamıyorsa null. */
 export async function getRandomAvailableOfflinePage(
   lang: Lang,
   excludePage?: number
 ): Promise<number | null> {
+  try {
+    return await pickOfflinePage(lang, excludePage);
+  } catch {
+    return null;
+  }
+}
+
+async function pickOfflinePage(lang: Lang, excludePage?: number): Promise<number | null> {
   if (await isFullQuranDownloadedForLang(lang)) {
     let pick = getSecureRandomInt(1, TOTAL_QURAN_PAGES);
     if (excludePage && pick === excludePage) {

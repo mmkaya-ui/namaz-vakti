@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState, type UIEvent } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type UIEvent } from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { LoadingView } from '@/components/LoadingView';
 import { useApp } from '@/context/AppContext';
@@ -23,7 +23,11 @@ export const MultiAyahReadingCard = memo(function MultiAyahReadingCard({
   const [error, setError] = useState(false);
   const [pageNumber, setPageNumber] = useState(0);
 
+  // Dil değişince ya da yeniden denenince geç gelen eski cevap yazılmaz.
+  const turnRef = useRef(0);
   const load = useCallback(async () => {
+    const turn = ++turnRef.current;
+    const stale = () => turn !== turnRef.current;
     setLoading(true);
     setError(false);
 
@@ -49,6 +53,7 @@ export const MultiAyahReadingCard = memo(function MultiAyahReadingCard({
       }
     }
 
+    if (stale()) return;
     if (!targetPage) {
       setError(true);
       setLoading(false);
@@ -57,6 +62,7 @@ export const MultiAyahReadingCard = memo(function MultiAyahReadingCard({
 
     try {
       const pageData = await getQuranPage(targetPage, lang);
+      if (stale()) return;
       setAyahs(pageData);
       setPageNumber(targetPage);
     } catch {
@@ -64,24 +70,27 @@ export const MultiAyahReadingCard = memo(function MultiAyahReadingCard({
       if (fallback) {
         try {
           const fallbackData = await getQuranPage(fallback, lang);
+          if (stale()) return;
           setAyahs(fallbackData);
           setPageNumber(fallback);
           StorageService.set(dailyKey, fallback);
           StorageService.set(STORAGE_KEYS.LAST_PICKED_ASR_PAGE, fallback);
-          setLoading(false);
           return;
         } catch {
           // fall through to error
         }
       }
-      setError(true);
+      if (!stale()) setError(true);
     } finally {
-      setLoading(false);
+      if (!stale()) setLoading(false);
     }
   }, [lang]);
 
   useEffect(() => {
     void load();
+    return () => {
+      turnRef.current++;
+    };
   }, [load]);
 
   const handleScroll = (e: UIEvent<HTMLDivElement>) => {

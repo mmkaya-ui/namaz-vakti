@@ -40,7 +40,9 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Text
 import app.namazvezikir.android.R
 import app.namazvezikir.android.watch.PrayerAlarm
+import app.namazvezikir.android.watch.RingLength
 import app.namazvezikir.android.watch.WatchStore
+import app.namazvezikir.android.watch.Words
 import app.namazvezikir.android.watch.clock
 import app.namazvezikir.android.widget.Days
 import app.namazvezikir.android.widget.Prayer
@@ -59,7 +61,7 @@ private fun rememberNotify(): Pair<Boolean, () -> Unit> {
 }
 
 @Composable
-fun AlarmList(skip: () -> Unit, edit: (Prayer) -> Unit) {
+fun AlarmList(skip: () -> Unit, length: () -> Unit, edit: (Prayer) -> Unit) {
     val data = LocalWatch.current
     val context = LocalContext.current
     val alarms by WatchStore.alarms.collectAsStateWithLifecycle()
@@ -78,7 +80,8 @@ fun AlarmList(skip: () -> Unit, edit: (Prayer) -> Unit) {
                 Text(word("skip"), color = White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             }
         }
-        for (p in data.shown) item {
+        // Kuşluk gösterilmese de alarmı telefondan gelmiş olabilir; kapatılabilsin.
+        for (p in Prayer.values().filter { it in data.shown || it in alarms.minutes || it in alarms.known }) item {
             val minutes = alarms.minutes[p]
             val silent = minutes != null && data.nextTime(p, minutes, now)?.let { alarms.skips(p, it) } == true
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(unit(38))).background(Card), verticalAlignment = Alignment.CenterVertically) {
@@ -91,6 +94,13 @@ fun AlarmList(skip: () -> Unit, edit: (Prayer) -> Unit) {
                     WatchStore.setAlarm(context, p, alarms.lastMinutes(p), on)
                     PrayerAlarm.schedule(context)
                 }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(unit(38))).background(Card).clickable(role = Role.Button, onClick = length).padding(horizontal = unit(26), vertical = unit(12))) {
+                Text(word("length"), color = White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+                val long = Words.seconds(data.lang, RingLength.totalMs(alarms.ring, alarms.repeats))
+                Text(word("repeat").replace("{n}", "${alarms.repeats}").replace("{t}", long), color = Soft, fontSize = 12.sp, maxLines = 1)
             }
         }
     }
@@ -166,5 +176,27 @@ fun AlarmEdit(prayer: Prayer, done: () -> Unit) {
             PrayerAlarm.schedule(context)
             done()
         }
+    }
+}
+
+/** Alarmın kaç kez çalacağı: kaydırıcı, düğmeler ya da tekerlek. Seçim hemen saklanır. */
+@Composable
+fun AlarmLength(done: () -> Unit) {
+    val data = LocalWatch.current
+    val context = LocalContext.current
+    val alarms by WatchStore.alarms.collectAsStateWithLifecycle()
+    val n = alarms.repeats
+    fun put(to: Int) {
+        if (to in 1..RingLength.MAX && to != WatchStore.alarms.value.repeats) WatchStore.setRepeats(context, to)
+    }
+    Screen(Modifier.wheel(60f) { put(WatchStore.alarms.value.repeats + it) }) {
+        Label(word("length"), 192, 58, 27, Soft, FontWeight.Medium, 220)
+        Label("$n", 192, 150, 80, White, FontWeight.Bold, 160)
+        Label(word(if (n == 1) "times1" else "timesN"), 192, 184, 26, Soft, FontWeight.Normal, 160)
+        RoundButton(34, 100, 72, R.drawable.ic_minus, word("less"), iconSize = 40) { put(n - 1) }
+        RoundButton(278, 100, 72, R.drawable.ic_plus, word("more"), iconSize = 40) { put(n + 1) }
+        Slider(42, 196, 300, 56, n, RingLength.MAX, word("length")) { put(it) }
+        Label(word("about").replace("{t}", Words.seconds(data.lang, RingLength.totalMs(alarms.ring, n))), 192, 282, 26, Accent, FontWeight.SemiBold, 270)
+        Pill(116, 306, 152, 50, word("done"), Accent, Dark, 27, done)
     }
 }

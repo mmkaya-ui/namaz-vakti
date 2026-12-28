@@ -1,10 +1,10 @@
 {
-  "version": "3.6.0",
-  "versionCode": 13,
+  "version": "3.6.1",
+  "versionCode": 14,
   "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
   "notes": {
-    "tr": "Saat uygulaması (Wear OS) yenilendi: ekranlar arasında kaydırarak gezilir, zikir sayacı eklendi, bir alarm yalnız bir kez atlanabilir, takvimde ve ana ekranda bugünün hicri tarihi yazar. Telefonda değişiklik yok.",
-    "en": "The watch app (Wear OS) is better: swipe between screens, count dhikr on your wrist, skip an alarm just once, and see today's Hijri date in the calendar and on the main screen. Nothing changes on the phone.",
-    "de": "Die Uhren-App (Wear OS) ist besser: Zwischen den Ansichten wischen, Dhikr am Handgelenk zählen, einen Wecker nur einmal auslassen und das heutige Hidschri-Datum im Kalender und auf der Startansicht sehen. Am Handy ändert sich nichts."
+    "tr": "Saat: yeni Wear OS sürümlerinde siyah kalan kadran görünümleri düzeltildi, kadrana dokununca uygulama açılır, çalan alarm saatin tuşuyla susar ve kaç kez çalacağı seçilir. Telefon: kutup bölgelerinde vakitler gösterilir, seçtiğiniz şehrin yerini geç gelen konum almaz, küçük hatalar giderildi.",
+    "en": "Watch: face looks that stayed black on newer Wear OS versions are fixed, tapping the face opens the app, the watch button silences a ringing alarm, and you choose how many times it rings. Phone: times are now shown in polar regions, a late location no longer replaces the city you chose, and small bugs are fixed.",
+    "de": "Uhr: Zifferblätter, die auf neueren Wear-OS-Versionen schwarz blieben, sind behoben; ein Tippen auf das Zifferblatt öffnet die App, die Uhrtaste stoppt den Wecker, und Sie wählen, wie oft er klingelt. Handy: Zeiten erscheinen jetzt auch in Polargebieten, ein spät gefundener Standort ersetzt nicht mehr die gewählte Stadt, kleine Fehler sind behoben."
   }
 }

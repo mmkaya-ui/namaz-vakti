@@ -54,6 +54,20 @@ function addMinutes(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * 60_000);
 }
 
+/**
+ * Kutup dairesine yakın yerlerde güneşin doğmadığı veya batmadığı günler vardır; o zaman vakitler hesaplanamaz
+ * ya da sırası bozulur. Böyle günlerde vakitlerin düzgün olduğu en yakın enlem kullanılır (akrabü'l-bilâd).
+ */
+function prayerTimesOn(coordinates: Coordinates, date: Date, params: CalculationParameters): PrayerTimes {
+  let latitude = coordinates.latitude;
+  for (;;) {
+    const pt = new PrayerTimes(new Coordinates(latitude, coordinates.longitude), date, params);
+    const order = [pt.fajr, pt.sunrise, pt.dhuhr, pt.asr, pt.maghrib, pt.isha].map((time) => time.getTime());
+    if (order.every((ms, i) => (i === 0 ? !Number.isNaN(ms) : ms > order[i - 1])) || !(Math.abs(latitude) >= 50)) return pt;
+    latitude -= Math.sign(latitude) * 0.5;
+  }
+}
+
 export function computePrayerTimes(
   coords: Coords,
   methodId: CalcMethodId,
@@ -74,9 +88,9 @@ export function computePrayerTimes(
   const yesterdayDate = new Date(year, month, day - 1);
   const tomorrowDate = new Date(year, month, day + 1);
 
-  const todayPt = new PrayerTimes(coordinates, todayDate, params);
-  const yesterdayPt = new PrayerTimes(coordinates, yesterdayDate, params);
-  const tomorrowPt = new PrayerTimes(coordinates, tomorrowDate, params);
+  const todayPt = prayerTimesOn(coordinates, todayDate, params);
+  const yesterdayPt = prayerTimesOn(coordinates, yesterdayDate, params);
+  const tomorrowPt = prayerTimesOn(coordinates, tomorrowDate, params);
 
   const times: Record<PrayerKey, Date> = {
     fajr: addMinutes(todayPt.fajr, offsets.fajr),

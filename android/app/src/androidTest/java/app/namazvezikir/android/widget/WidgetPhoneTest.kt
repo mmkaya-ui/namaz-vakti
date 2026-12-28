@@ -275,7 +275,9 @@ class WidgetPhoneTest {
                     val shown = texts(view)
                     // Geri sayım ve vakit değişse de aynı ayet mi, aynı ödev mi diye bakılır.
                     val content = if (type == AyahWidget::class.java) shown.take(2).joinToString { it.text } else ""
-                    steps.add(Step(w, h, shown.map { it.id }, content, (shown.maxOfOrNull { it.textSize } ?: 0f) / density))
+                    // Arapça metin resimdir: büyüyünce o da sığarsa meal biraz küçülebilir, görünüm artık başkadır.
+                    val arabic = all(view).filter { it.id == R.id.ayah_arabic }.map { it.id }
+                    steps.add(Step(w, h, shown.map { it.id } + arabic, content, (shown.maxOfOrNull { it.textSize } ?: 0f) / density))
                 }
             }
             host.deleteAppWidgetId(id)

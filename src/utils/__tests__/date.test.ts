@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   countdownParts,
+  formatClockTime,
   formatMmSs,
   getLocalDateKey,
   getSecureRandomInt
@@ -38,5 +39,10 @@ describe('date & random utilities', () => {
       expect(Number.isInteger(val)).toBe(true);
     }
     expect(getSecureRandomInt(42, 42)).toBe(42);
+  });
+
+  it('writes clock times with 24 hours and never as 24:05', () => {
+    expect(formatClockTime(new Date(2026, 0, 5, 0, 5))).toBe('00:05');
+    expect(formatClockTime(new Date(2026, 0, 5, 17, 40))).toBe('17:40');
   });
 });

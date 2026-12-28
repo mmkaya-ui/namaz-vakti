@@ -231,6 +231,27 @@ export function normalizeStoredSettings(raw: Partial<AppSettings> | null): AppSe
   };
 }
 
+/** Kayıtlı konum bozuksa null: vakitler hesaplanamaz ve uygulama boş kalırdı. */
+export function normalizeCoords(raw: unknown): Coords | null {
+  const { lat, lng } = (raw ?? {}) as Partial<Coords>;
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat!) <= 90 && Math.abs(lng!) <= 180
+    ? { lat: lat!, lng: lng! }
+    : null;
+}
+
+/** Yalnızca gününde işe yarayan kayıtlar (kalan süreler, işaretler, gönderilen bildirimler) birikmesin. */
+const DAY_KEYS = /^(?:notif_sent_|checklist_|timer_|tasbeeh_read_page_)(?:.*_)?(\d{4}-\d{2}-\d{2})(?:_|$)/;
+
+export function dropOldDayKeys(today: string): void {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => (DAY_KEYS.exec(key)?.[1] ?? today) < today)
+      .forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // Ignore
+  }
+}
+
 export function cleanupLegacyStorageKeys(): void {
   try {
     if (StorageService.get(STORAGE_KEYS.MIGRATED_IDB_V3, false)) return;

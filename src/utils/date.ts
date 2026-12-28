@@ -25,12 +25,9 @@ export function getSecureRandomInt(min: number, max: number): number {
   return Math.floor(Math.random() * range) + low;
 }
 
+/** Her dilde 24 saat. Bazı telefonların kendi biçimlendirmesi gece yarısını "24:05" yazar. */
 export function formatClockTime(date: Date): string {
-  return date.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  });
+  return [date.getHours(), date.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
 export interface CountdownUnits {

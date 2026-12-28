@@ -536,7 +536,7 @@ export async function checkForAndroidAppUpdate(): Promise<AndroidUpdateCheckResu
   const local = await getNativeAppInfo();
   if (!local) return null;
 
-  const res = await fetch(`${APK_VERSION_CHECK_URL}?t=${Date.now()}`, { cache: 'no-store' });
+  const res = await fetch(`${APK_VERSION_CHECK_URL}?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout?.(15_000) });
   if (!res.ok) {
     throw new Error(`Version check failed: HTTP ${res.status}`);
   }

@@ -18,6 +18,7 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import app.namazvezikir.android.watch.ui.AlarmEdit
+import app.namazvezikir.android.watch.ui.AlarmLength
 import app.namazvezikir.android.watch.ui.AlarmList
 import app.namazvezikir.android.watch.ui.CounterScreen
 import app.namazvezikir.android.watch.ui.DayScreen
@@ -64,12 +65,13 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     composable("day/{day}") { DayScreen(it.arguments?.getString("day")?.toLongOrNull() ?: 0L) }
-                    composable("alarms") { AlarmList(skip = { nav.navigate("skip") }, edit = { nav.navigate("alarm/${it.key}") }) }
+                    composable("alarms") { AlarmList(skip = { nav.navigate("skip") }, length = { nav.navigate("length") }, edit = { nav.navigate("alarm/${it.key}") }) }
                     composable("alarm/{prayer}") { entry ->
                         val prayer = Prayer.values().firstOrNull { it.key == entry.arguments?.getString("prayer") } ?: Prayer.FAJR
                         AlarmEdit(prayer, done = { nav.popBackStack() })
                     }
                     composable("skip") { SkipList() }
+                    composable("length") { AlarmLength(done = { nav.popBackStack() }) }
                     composable("dhikr") { CounterScreen(close = { nav.popBackStack("home", false) }) }
                     composable("qibla") { QiblaScreen(close = { nav.popBackStack("home", false) }) }
                 }
@@ -85,11 +87,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        visible = true
         Refresh.all(this)
         RingService.ringing?.let { AlarmActivity.show(this, it) }
     }
 
+    override fun onStop() {
+        visible = false
+        super.onStop()
+    }
+
     companion object {
+        var visible = false
+            private set
+
         const val SCREEN = "ekran"
         private val SCREENS = setOf("home", "times", "calendar", "alarms", "qibla", "dhikr")
 

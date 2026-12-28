@@ -4,7 +4,9 @@ cd /d "%~dp0"
 title Namaz ve Zikir - Yayin APK
 :bas
 node scripts\release-apk.mjs --derle
+set SONUC=%errorlevel%
 echo.
-echo Bitti. Bu pencereyi kapatabilirsin. Yeniden denemek icin bir tusa bas.
+if "%SONUC%"=="0" (echo Bitti. Bu pencereyi kapatabilirsin.) else (echo TAMAMLANAMADI. Nedeni yukarida yaziyor.)
+echo Yeniden denemek icin bir tusa bas.
 pause >nul
 goto bas

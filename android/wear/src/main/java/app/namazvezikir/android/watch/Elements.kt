@@ -150,13 +150,14 @@ class ShortcutElement : Element() {
 
 /**
  * Namaz ve Zikir kadranının verisi. Kadranlar kod çalıştıramaz; vakitlere bağlı çizimleri (gün halkası, tablo,
- * ufuk eğrisi) burası resim olarak verir, saati ve kalan süreyi kadran kendisi yazar.
+ * ufuk eğrisi) burası resim olarak verir, saati ve kalan süreyi kadran kendisi yazar. Resimler ekranın tamamını
+ * kapladığı için hepsi dokununca uygulamayı açar.
  */
 class FaceElement : Element() {
     override fun build(type: ComplicationType, m: Moment): ComplicationData? {
         val today = Days.of(m.now)
-        val midnight = Days.at(today, 0)
-        fun minute(ms: Long) = ((ms - midnight) / 60_000L).toFloat()
+        // Kadran saatin gösterdiği dakikayla hesaplar; hepsi şu anki saat farkıyla yazılır.
+        fun minute(ms: Long) = (localMinute(ms, m.now) - today * 1440).toFloat()
         val art = FaceArt(m.data, today, m.now, m.at)
         val spoken = plain(m.spoken)
         return when (type) {
@@ -168,11 +169,11 @@ class FaceElement : Element() {
                 .setTapAction(tap()).build()
             ComplicationType.SMALL_IMAGE -> SmallImageComplicationData.Builder(
                 SmallImage.Builder(Icon.createWithBitmap(art.ring(false)), SmallImageType.PHOTO).setAmbientImage(Icon.createWithBitmap(art.ring(true))).build(), spoken
-            ).build()
-            ComplicationType.PHOTO_IMAGE -> PhotoImageComplicationData.Builder(Icon.createWithBitmap(art.table()), spoken).build()
+            ).setTapAction(tap()).build()
+            ComplicationType.PHOTO_IMAGE -> PhotoImageComplicationData.Builder(Icon.createWithBitmap(art.table()), spoken).setTapAction(tap()).build()
             ComplicationType.MONOCHROMATIC_IMAGE -> MonochromaticImageComplicationData.Builder(
                 MonochromaticImage.Builder(Icon.createWithBitmap(art.horizon())).build(), spoken
-            ).build()
+            ).setTapAction(tap()).build()
             else -> null
         }
     }

@@ -157,6 +157,8 @@ export const SettingsView = memo(function SettingsView() {
       searchInputRef.current?.focus();
       return;
     }
+    // Bekleyen öneri isteği, arama bittikten sonra listeyi yeniden açmasın.
+    if (timerRef.current) window.clearTimeout(timerRef.current);
     void searchLocation(val);
   };
 
@@ -255,7 +257,10 @@ export const SettingsView = memo(function SettingsView() {
               {suggestions.map((item, idx) => (
                 <li
                   key={idx}
-                  onClick={() => selectSuggestion(item)}
+                  onClick={() => {
+                    if (timerRef.current) window.clearTimeout(timerRef.current);
+                    selectSuggestion(item);
+                  }}
                   className="px-3 py-2 text-xs border-b dark:border-slate-700 last:border-0 hover:bg-emerald-50 dark:hover:bg-slate-700 cursor-pointer text-slate-700 dark:text-slate-200 flex justify-between items-center gap-2"
                 >
                   <span style={fs(0.75)}>{item.display_name.split(',')[0]}</span>

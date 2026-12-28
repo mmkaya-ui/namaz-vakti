@@ -144,7 +144,7 @@
 </ListConfiguration>
 <ComplicationSlot x="0" y="0" width="384" height="384" slotId="1" name="halka" displayName="yer_halka" supportedTypes="SMALL_IMAGE EMPTY" isCustomizable="FALSE">
 <DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.FaceElement" primaryProviderType="SMALL_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
-<BoundingBox x="0" y="0" width="2" height="2" />
+<BoundingBox x="0" y="0" width="384" height="384" />
 <Complication type="SMALL_IMAGE">
 <Condition>
 <Expressions>
@@ -169,7 +169,7 @@
 </ComplicationSlot>
 <ComplicationSlot x="0" y="0" width="384" height="384" slotId="3" name="ufuk" displayName="yer_ufuk" supportedTypes="MONOCHROMATIC_IMAGE EMPTY" isCustomizable="FALSE">
 <DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.FaceElement" primaryProviderType="MONOCHROMATIC_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
-<BoundingBox x="2" y="0" width="2" height="2" />
+<BoundingBox x="0" y="0" width="384" height="384" />
 <Complication type="MONOCHROMATIC_IMAGE">
 <Condition>
 <Expressions>
@@ -190,7 +190,7 @@
 </ComplicationSlot>
 <ComplicationSlot x="0" y="0" width="384" height="384" slotId="0" name="vakit" displayName="yer_vakit" supportedTypes="RANGED_VALUE EMPTY" isCustomizable="FALSE">
 <DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.FaceElement" primaryProviderType="RANGED_VALUE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
-<BoundingBox x="92" y="220" width="200" height="90" />
+<BoundingBox x="0" y="0" width="384" height="384" />
 <Complication type="RANGED_VALUE">
 <Condition>
 <Expressions>
@@ -228,7 +228,10 @@
   <Condition>
     <Expressions>
       <Expression name="e0">
-        <![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) >= 60]]>
+        <![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) <= [COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN] && (([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) >= 60]]>
+      </Expression>
+      <Expression name="e1">
+        <![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) <= [COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]]]>
       </Expression>
     </Expressions>
     <Compare expression="e0">
@@ -243,7 +246,7 @@
       </Text>
     </PartText>
   </Compare>
-  <Default>
+  <Compare expression="e1">
     <PartText x="0" y="267" width="384" height="35" alpha="255">
       <Variant mode="AMBIENT" target="alpha" value="190" />
       <Text align="CENTER" ellipsis="TRUE" maxLines="1">
@@ -253,7 +256,7 @@
       </Font>
     </Text>
   </PartText>
-</Default>
+</Compare>
 </Condition>
 </Group>
 </Compare>
@@ -273,11 +276,51 @@
   <Stroke color="#AEB8B3" thickness="3" cap="BUTT" />
 </Arc>
 </PartDraw>
+<Condition>
+<Expressions>
+  <Expression name="e0">
+    <![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) <= [COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]]]>
+  </Expression>
+</Expressions>
+<Compare expression="e0">
+  <Group x="0" y="0" width="384" height="384" name="v1a">
+    <PartText x="62" y="106" width="260" height="36" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="190" />
+      <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+        <Font family="SYNC_TO_DEVICE" size="28" weight="NORMAL" color="#B4C0BA">
+          <Template>%s<Parameter expression="subText([COMPLICATION.TEXT], 5, textLength([COMPLICATION.TEXT]))" />
+        </Template>
+      </Font>
+    </Text>
+  </PartText>
+  <PartText x="0" y="127" width="384" height="148" alpha="255">
+    <Variant mode="AMBIENT" target="alpha" value="190" />
+    <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+      <Font family="SYNC_TO_DEVICE" size="114" weight="BOLD" color="#FFFFFF">
+        <Template>%s:%s<Parameter expression="round(floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
+        <Parameter expression="numberFormat(&quot;00&quot;, round((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) - 60 * floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60)))" />
+      </Template>
+    </Font>
+  </Text>
+</PartText>
+<PartText x="0" y="259" width="384" height="55" alpha="255">
+  <Variant mode="AMBIENT" target="alpha" value="190" />
+  <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+    <Font family="SYNC_TO_DEVICE" size="42" weight="SEMI_BOLD" color="[CONFIGURATION.accent.0]">
+      <Template>%s<Parameter expression="subText([COMPLICATION.TEXT], 0, 5)" />
+    </Template>
+  </Font>
+</Text>
+</PartText>
+</Group>
+</Compare>
+<Default>
+<Group x="0" y="0" width="384" height="384" name="v1b">
 <PartText x="62" y="106" width="260" height="36" alpha="255">
 <Variant mode="AMBIENT" target="alpha" value="190" />
 <Text align="CENTER" ellipsis="TRUE" maxLines="1">
   <Font family="SYNC_TO_DEVICE" size="28" weight="NORMAL" color="#B4C0BA">
-    <Template>%s<Parameter expression="subText([COMPLICATION.TEXT], 5, textLength([COMPLICATION.TEXT]))" />
+    <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
   </Template>
 </Font>
 </Text>
@@ -285,22 +328,15 @@
 <PartText x="0" y="127" width="384" height="148" alpha="255">
 <Variant mode="AMBIENT" target="alpha" value="190" />
 <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-<Font family="SYNC_TO_DEVICE" size="114" weight="BOLD" color="#FFFFFF">
-  <Template>%s:%s<Parameter expression="round(floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60))" />
-  <Parameter expression="numberFormat(&quot;00&quot;, round((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) - 60 * floor((([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) / 60)))" />
+<Font family="SYNC_TO_DEVICE" size="114" weight="BOLD" color="[CONFIGURATION.accent.0]">
+  <Template>%s<Parameter expression="subText([COMPLICATION.TEXT], 0, 5)" />
 </Template>
 </Font>
 </Text>
 </PartText>
-<PartText x="0" y="259" width="384" height="55" alpha="255">
-<Variant mode="AMBIENT" target="alpha" value="190" />
-<Text align="CENTER" ellipsis="TRUE" maxLines="1">
-<Font family="SYNC_TO_DEVICE" size="42" weight="SEMI_BOLD" color="[CONFIGURATION.accent.0]">
-<Template>%s<Parameter expression="subText([COMPLICATION.TEXT], 0, 5)" />
-</Template>
-</Font>
-</Text>
-</PartText>
+</Group>
+</Default>
+</Condition>
 </Group>
 </Compare>
 <Compare expression="e2">
@@ -313,6 +349,14 @@
 </Compare>
 <Compare expression="e3">
 <Group x="0" y="0" width="384" height="384" name="v3">
+<Condition>
+<Expressions>
+<Expression name="e0">
+<![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) <= [COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]]]>
+</Expression>
+</Expressions>
+<Compare expression="e0">
+<Group x="0" y="0" width="384" height="384" name="v3a">
 <PartDraw x="0" y="0" width="384" height="384" name="yol" alpha="255">
 <Variant mode="AMBIENT" target="alpha" value="0" />
 <Arc centerX="192" centerY="192" width="348" height="348" startAngle="0" endAngle="360" direction="CLOCKWISE">
@@ -329,6 +373,9 @@
 <Stroke color="#AEB8B3" thickness="4" cap="ROUND" />
 </Arc>
 </PartDraw>
+</Group>
+</Compare>
+</Condition>
 <PartText x="0" y="235" width="384" height="35" alpha="255">
 <Variant mode="AMBIENT" target="alpha" value="190" />
 <Text align="CENTER" ellipsis="TRUE" maxLines="1">
@@ -364,7 +411,10 @@
 <Condition>
 <Expressions>
 <Expression name="e0">
-<![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) >= 60]]>
+<![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) <= [COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN] && (([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) >= 60]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) <= [COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]]]>
 </Expression>
 </Expressions>
 <Compare expression="e0">
@@ -379,7 +429,7 @@
 </Text>
 </PartText>
 </Compare>
-<Default>
+<Compare expression="e1">
 <PartText x="0" y="315" width="384" height="35" alpha="255">
 <Variant mode="AMBIENT" target="alpha" value="190" />
 <Text align="CENTER" ellipsis="TRUE" maxLines="1">
@@ -389,7 +439,7 @@
 </Font>
 </Text>
 </PartText>
-</Default>
+</Compare>
 </Condition>
 </Group>
 </Compare>
@@ -416,7 +466,10 @@
 <Condition>
 <Expressions>
 <Expression name="e0">
-<![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) >= 60]]>
+<![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) <= [COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN] && (([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) >= 60]]>
+</Expression>
+<Expression name="e1">
+<![CDATA[(([COMPLICATION.RANGED_VALUE_MAX] - ([HOUR_0_23] * 60 + [MINUTE]) + 2880) % 1440) <= [COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]]]>
 </Expression>
 </Expressions>
 <Compare expression="e0">
@@ -431,7 +484,7 @@
 </Text>
 </PartText>
 </Compare>
-<Default>
+<Compare expression="e1">
 <PartText x="0" y="276" width="384" height="39" alpha="255">
 <Variant mode="AMBIENT" target="alpha" value="190" />
 <Text align="CENTER" ellipsis="TRUE" maxLines="1">
@@ -441,7 +494,7 @@
 </Font>
 </Text>
 </PartText>
-</Default>
+</Compare>
 </Condition>
 </Group>
 </Compare>
@@ -450,7 +503,7 @@
 </ComplicationSlot>
 <ComplicationSlot x="0" y="0" width="384" height="384" slotId="2" name="tablo" displayName="yer_tablo" supportedTypes="PHOTO_IMAGE EMPTY" isCustomizable="FALSE">
 <DefaultProviderPolicy primaryProvider="app.namazvezikir.android/app.namazvezikir.android.watch.FaceElement" primaryProviderType="PHOTO_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
-<BoundingBox x="4" y="0" width="2" height="2" />
+<BoundingBox x="0" y="0" width="384" height="384" />
 <Complication type="PHOTO_IMAGE">
 <Condition>
 <Expressions>

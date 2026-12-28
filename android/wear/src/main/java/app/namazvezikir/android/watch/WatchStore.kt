@@ -47,7 +47,14 @@ class WatchData(o: JSONObject) {
     fun shortName(p: Prayer): String = if (p == Prayer.SUNRISE && lang == "de") "Sonne" else name(p)
     fun until(p: Prayer): String = if (p == Prayer.DUHA) Words.get(lang, "untilDuha") else until.optString(p.key, name(p))
 
-    fun now(ms: Long): PrayerNow? = PrayerTimeline.at(days, ms, if (showDuha) emptySet() else setOf(Prayer.DUHA))
+    /** Kuşluk gösterilmiyorsa içinde olunan vakit de kuşluk değil, güneştir. */
+    fun now(ms: Long): PrayerNow? {
+        val at = PrayerTimeline.at(days, ms, if (showDuha) emptySet() else setOf(Prayer.DUHA)) ?: return null
+        if (showDuha || at.current != Prayer.DUHA) return at
+        val sunrise = days.firstOrNull { Prayer.DUHA.at(it) == at.sinceMs }?.let { Prayer.SUNRISE.at(it) } ?: return at
+        return PrayerNow(Prayer.SUNRISE, sunrise, at.next, at.nextMs)
+    }
+
     /** Vaktin [minutes] dakika öncesi [now] anından sonra olan ilk girişi: bugünkü geçtiyse yarınki. */
     fun nextTime(p: Prayer, minutes: Int, now: Long): Long? = days.firstNotNullOfOrNull { row -> p.at(row)?.takeIf { it - minutes * 60_000L > now } }
 
@@ -62,8 +69,11 @@ class WatchData(o: JSONObject) {
     }
 }
 
-/** Saatteki alarmlar: açık olan vakitler ve kaç dakika önce çalacakları (0: vakit girince). [skipped]: bir kez atlanacak vaktin anı. */
-class AlarmSettings(val minutes: Map<Prayer, Int>, val known: Map<Prayer, Int>, val ring: String, val skipped: Map<Prayer, Long> = emptyMap()) {
+/** Saatteki alarmlar: açık olan vakitler ve kaç dakika önce çalacakları (0: vakit girince). [skipped]: bir kez atlanacak vaktin anı. [repeats]: alarm kaç kez çalar. */
+class AlarmSettings(
+    val minutes: Map<Prayer, Int>, val known: Map<Prayer, Int>, val ring: String,
+    val skipped: Map<Prayer, Long> = emptyMap(), val repeats: Int = RingLength.USUAL
+) {
     val rules: ReminderRules get() = ReminderRules(minutes)
 
     /** Kapalı bir vakit açılınca en son seçilen süreyle gelir. */
@@ -80,6 +90,7 @@ object WatchStore {
     private const val KEY_RING = "ring"
     private const val KEY_PHONE_RING = "phone_ring"
     private const val KEY_SKIP = "skip"
+    private const val KEY_REPEATS = "repeats"
     private const val KEY_DHIKR = "dhikr"
     private const val KEY_DHIKR_TARGET = "dhikr_target"
     const val MAX_MINUTES = 180
@@ -145,7 +156,8 @@ object WatchStore {
             if (o.has("${p.key}_off")) known[p] = o.optInt("${p.key}_off").coerceIn(0, MAX_MINUTES)
         }
         val skipped = Prayer.values().filter { skip.has(it.key) }.associateWith { skip.optLong(it.key) }
-        alarmFlow.value = AlarmSettings(on, known, prefs(context).getString(KEY_RING, "both") ?: "both", skipped)
+        val repeats = prefs(context).getInt(KEY_REPEATS, RingLength.USUAL).coerceIn(1, RingLength.MAX)
+        alarmFlow.value = AlarmSettings(on, known, prefs(context).getString(KEY_RING, "both") ?: "both", skipped, repeats)
     }
 
     @Synchronized
@@ -179,6 +191,12 @@ object WatchStore {
 
     fun setRing(context: Context, ring: String) {
         prefs(context).edit().putString(KEY_RING, ring).commit()
+        readAlarms(context)
+    }
+
+    @Synchronized
+    fun setRepeats(context: Context, repeats: Int) {
+        prefs(context).edit().putInt(KEY_REPEATS, repeats).apply()
         readAlarms(context)
     }
 

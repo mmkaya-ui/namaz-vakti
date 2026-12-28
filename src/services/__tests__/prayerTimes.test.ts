@@ -132,4 +132,25 @@ describe('prayerTimes service', () => {
     expect(nightTeheccud.start.getTime()).toBeGreaterThan(pt.times.maghrib.getTime());
     expect(getNextPrayer(pt, afterIsha)).toEqual({ key: 'fajr', time: pt.tomorrowFajr });
   });
+
+  it('güneşin doğmadığı ya da batmadığı yerlerde bütün yıl geçerli ve sıralı vakit verir', () => {
+    for (const coords of [
+      { lat: 69.65, lng: 18.96 }, // Tromsø
+      { lat: 66.5, lng: 25.73 }, // Rovaniemi
+      { lat: 78.22, lng: 15.65 }, // Longyearbyen
+      { lat: -77.85, lng: 166.67 } // McMurdo
+    ]) {
+      for (let day = 1; day <= 365; day += 14) {
+        const { times, tomorrowFajr, yesterdayMaghrib } = computePrayerTimes(coords, 13, 0, ZERO_OFFSETS, new Date(2026, 0, day));
+        const ms = [times.fajr, times.sunrise, times.dhuhr, times.asr, times.maghrib, times.isha].map((d) => d.getTime());
+        expect(ms.every((m, i) => Number.isFinite(m) && (i === 0 || m > ms[i - 1]))).toBe(true);
+        expect(tomorrowFajr.getTime()).toBeGreaterThan(times.maghrib.getTime());
+        expect(yesterdayMaghrib.getTime()).toBeLessThan(times.sunrise.getTime());
+      }
+    }
+  });
+
+  it('bozuk konumda takılıp kalmaz', () => {
+    expect(computePrayerTimes({ lat: NaN, lng: NaN }, 13, 0, ZERO_OFFSETS, new Date(2026, 0, 1)).times.fajr.getTime()).toBeNaN();
+  });
 });

@@ -4,7 +4,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -20,9 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.layout.FirstBaseline
@@ -30,9 +36,12 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -49,6 +58,7 @@ import app.namazvezikir.android.watch.WatchData
 import app.namazvezikir.android.watch.Words
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 val White = Color.White
 val Soft = Color(0xFFB4C0BA)
@@ -178,6 +188,38 @@ fun Modifier.wheel(step: Float, turn: (Int) -> Unit): Modifier {
         }
         true
     }.focusRequester(focus).focusable()
+}
+
+/** 1 ile [max] arasında tam sayı seçilen yatay kaydırıcı. Parmak değdiği anda onundur; sağa çekince ekran kapanmaz. */
+@Composable
+fun Slider(x: Int, y: Int, w: Int, h: Int, value: Int, max: Int, label: String, change: (Int) -> Unit) {
+    val onChange by rememberUpdatedState(change)
+    val touch = Modifier.pointerInput(max) {
+        val edge = size.height / 2f
+        fun put(at: Float) = onChange(1 + ((at - edge) / (size.width - 2 * edge) * (max - 1)).roundToInt().coerceIn(0, max - 1))
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            down.consume()
+            put(down.position.x)
+            horizontalDrag(down.id) {
+                it.consume()
+                put(it.position.x)
+            }
+        }
+    }
+    val spoken = Modifier.semantics {
+        contentDescription = label
+        progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 1f..max.toFloat(), max - 2)
+        setProgress { onChange(it.roundToInt().coerceIn(1, max)); true }
+    }
+    At(x, y, w, h, spoken.then(touch).drawBehind {
+        val edge = size.height / 2f
+        val at = edge + (size.width - 2 * edge) * (value - 1) / (max - 1)
+        val thick = size.height * 0.26f
+        drawLine(Button, Offset(edge, edge), Offset(size.width - edge, edge), thick, StrokeCap.Round)
+        drawLine(Accent, Offset(edge, edge), Offset(at, edge), thick, StrokeCap.Round)
+        drawCircle(White, size.height * 0.32f, Offset(at, edge))
+    })
 }
 
 /** Ekran açıkken her dakika başında yenilenen saat. */
