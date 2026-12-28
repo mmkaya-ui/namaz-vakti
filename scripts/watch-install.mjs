@@ -28,20 +28,57 @@ const watches = () =>
     .map((line) => line.match(/^(\S+)\s+device$/)?.[1])
     .filter((id) => id && adb('-s', id, 'shell', 'getprop', 'ro.build.characteristics').includes('watch'));
 
-let found = watches();
-if (!found.length) {
-  console.log(`Saatte: Ayarlar > Sistem > Hakkında > Sürümler > Derleme numarasına 7 kez dokun.
-Sonra Ayarlar > Geliştirici seçenekleri > Kablosuz hata ayıklama'yı aç. Saat ve bilgisayar aynı Wi-Fi'de olsun.
+/** Soruyu, geçerli bir yanıt gelene kadar yineler. Tırnak içindeki adlar saatin ekranında yazan İngilizce adlardır. */
+async function ask(rl, question, valid, hint, optional = false) {
+  for (;;) {
+    const answer = (await rl.question(question)).trim();
+    if ((optional && !answer) || valid.test(answer)) return answer;
+    console.log(`   Olmadı. ${hint}`);
+  }
+}
+const IP = /^\d{1,3}(\.\d{1,3}){3}(:\d{2,5})?$/;
+const PORT = /^\d{2,5}$/;
+
+async function connectWatch() {
+  console.log(`
+SAATTE HAZIRLIK (adlar saatin ekranındaki gibi)
+  1. Settings > System > About > Versions > "Build number": 7 kez dokun.
+  2. Settings > Developer options > "ADB debugging": aç.
+  3. Settings > Developer options > "Wireless debugging": aç. Sorarsa "Always allow on this network" seç.
+  Saat ve bilgisayar aynı Wi-Fi'de olmalı.
 `);
   const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const pair = (await rl.question('"Yeni cihaz eşle" ekranındaki adres (örn. 192.168.1.20:37123; daha önce eşlendiyse boş bırak): ')).trim();
-  if (pair) {
-    const code = (await rl.question('Aynı ekrandaki 6 haneli kod: ')).trim();
-    console.log(adb('pair', pair, code));
+  let ip = '';
+  for (;;) {
+    console.log('ADIM 1/2, EŞLEME: saatte "Wireless debugging" > "Pair new device" ekranını aç ve açık tut.');
+    console.log('(Bu bilgisayarı daha önce eşlediysen boş bırakıp Enter\'a bas.)');
+    const typed = await ask(rl, '  "IP address": ', IP, 'Örnek: 192.168.1.20', true);
+    if (!typed) break;
+    const [host, given] = typed.split(':');
+    ip = host;
+    const port = given ?? (await ask(rl, '  "Port": ', PORT, 'Yalnızca rakam, örnek: 37123'));
+    const code = await ask(rl, '  "Wi-Fi pairing code" (6 rakam): ', /^\d{6}$/, '6 rakam olmalı, boşluksuz yaz.');
+    const out = adb('pair', `${ip}:${port}`, code);
+    console.log(`  ${out}\n`);
+    if (out.includes('Successfully paired')) break;
+    console.log('Eşlenemedi. Saatte "Pair new device" ekranını kapatıp yeniden aç; Port ve kod her seferinde değişir.\n');
   }
-  const address = (await rl.question('Kablosuz hata ayıklama ekranının üstündeki adres (kapı numarası farklıdır): ')).trim();
+  while (!watches().length) {
+    console.log('ADIM 2/2, BAĞLANMA: saatte bir geri git, "Wireless debugging" ana ekranına bak. Buradaki Port farklıdır.');
+    const typed = ip || (await ask(rl, '  "IP address": ', IP, 'Örnek: 192.168.1.20'));
+    const [host, given] = typed.split(':');
+    const port = given ?? (await ask(rl, '  "Port" (ana ekrandaki): ', PORT, 'Yalnızca rakam, örnek: 41235'));
+    console.log(`  ${adb('connect', `${host}:${port}`)}\n`);
+    if (watches().length) break;
+    ip = '';
+    console.log('Bağlanamadı. Ana ekrandaki "IP address" ve "Port" değerini yeniden yaz (vazgeçmek için Ctrl+C).\n');
+  }
   rl.close();
-  if (address) console.log(adb('connect', address));
+}
+
+let found = watches();
+if (!found.length) {
+  await connectWatch();
   found = watches();
 }
 if (!found.length) fail('Saat bulunamadı. Adresleri ve Wi-Fi bağlantısını denetle.');
