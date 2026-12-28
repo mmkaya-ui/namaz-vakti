@@ -68,7 +68,8 @@ object PrayerAlarm {
         PhoneLink.dropDoubleReminders(context)
         val manager = context.getSystemService(AlarmManager::class.java)
         val data = WatchStore.data(context).value
-        val next = data?.let { ReminderPlan.next(it.days, WatchStore.alarms.value.rules, null, System.currentTimeMillis()) }
+        val alarms = WatchStore.alarms.value
+        val next = data?.let { ReminderPlan.next(it.days, alarms.rules, null, System.currentTimeMillis()) { r -> alarms.skips(r.prayer, r.prayerMs) } }
         if (next == null) manager.cancel(intent(context, 2, null))
         else Refresh.exact(manager, next.atMs, intent(context, 2, Ring(next.prayer, next.prayerMs)))
     }

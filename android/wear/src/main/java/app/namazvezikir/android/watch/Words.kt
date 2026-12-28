@@ -69,6 +69,18 @@ object Words {
         "noCompass" to Triple("Pusula yok", "No compass", "Kein Kompass"),
         "flat" to Triple("Saati yatay tut", "Hold the watch flat", "Uhr waagerecht halten"),
         "qiblaIs" to Triple("Kıble {n}°", "Qibla {n}°", "Qibla {n}°"),
+        "today" to Triple("Bugün", "Today", "Heute"),
+        "tomorrow" to Triple("Yarın", "Tomorrow", "Morgen"),
+        "skip" to Triple("Bir kez atla", "Skip once", "Einmal auslassen"),
+        "skipHow" to Triple("Kapattığın alarm yalnız bir kez çalmaz", "What you switch off stays silent only once", "Was du ausschaltest, bleibt nur einmal stumm"),
+        "skipped" to Triple("Bu sefer çalmaz", "Silent this time", "Diesmal stumm"),
+        "dhikr" to Triple("Zikir", "Dhikr", "Dhikr"),
+        "count" to Triple("Say", "Count", "Zählen"),
+        "total" to Triple("Toplam {n}", "Total {n}", "Gesamt {n}"),
+        "target" to Triple("Hedef {n}", "Goal {n}", "Ziel {n}"),
+        "noTarget" to Triple("Hedefsiz", "No goal", "Ohne Ziel"),
+        "reset" to Triple("Sıfırla", "Reset", "Auf null"),
+        "undo" to Triple("Geri al", "Undo", "Zurück"),
         "openPhone" to Triple("Telefonu aç", "Open phone", "Handy öffnen")
     )
 

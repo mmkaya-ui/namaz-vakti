@@ -3,6 +3,8 @@ package app.namazvezikir.android.watch.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -13,12 +15,16 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
@@ -36,10 +42,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
+import androidx.wear.compose.foundation.rememberActiveFocusRequester
 import androidx.wear.compose.material.Text
 import app.namazvezikir.android.watch.WatchData
 import app.namazvezikir.android.watch.Words
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 val White = Color.White
 val Soft = Color(0xFFB4C0BA)
@@ -134,6 +143,41 @@ fun RoundButton(x: Int, y: Int, d: Int, icon: Int, label: String, back: Color = 
 @Composable
 fun Screen(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(modifier.fillMaxSize().background(Color.Black)) { content() }
+}
+
+/** Parmak ekranın altıda biri kadar dikey kayınca, kaldırılması beklenmeden, bir kez çağrılır. */
+@Composable
+fun Modifier.verticalSwipe(up: () -> Unit = {}, down: () -> Unit = {}): Modifier {
+    val onUp by rememberUpdatedState(up)
+    val onDown by rememberUpdatedState(down)
+    return pointerInput(Unit) {
+        var sum = 0f
+        var done = false
+        detectVerticalDragGestures(onDragStart = { sum = 0f; done = false }) { _, by ->
+            sum += by
+            if (!done && abs(sum) > size.height / 6f) {
+                done = true
+                if (sum < 0) onUp() else onDown()
+            }
+        }
+    }
+}
+
+/** Saatin tekerleği her [step] kadar dönünce bir kez çağrılır: ileri 1, geri -1. */
+@OptIn(ExperimentalWearFoundationApi::class)
+@Composable
+fun Modifier.wheel(step: Float, turn: (Int) -> Unit): Modifier {
+    val onTurn by rememberUpdatedState(turn)
+    val focus = rememberActiveFocusRequester()
+    val sum = remember { floatArrayOf(0f) }
+    return onRotaryScrollEvent {
+        sum[0] += it.verticalScrollPixels
+        if (abs(sum[0]) > step) {
+            onTurn(if (sum[0] > 0) 1 else -1)
+            sum[0] = 0f
+        }
+        true
+    }.focusRequester(focus).focusable()
 }
 
 /** Ekran açıkken her dakika başında yenilenen saat. */

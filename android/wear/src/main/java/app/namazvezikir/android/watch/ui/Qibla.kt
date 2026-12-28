@@ -43,7 +43,7 @@ private const val FOUND = 4.0
 private const val LOST = 7.0
 
 @Composable
-fun QiblaScreen() {
+fun QiblaScreen(close: () -> Unit) {
     val data = LocalWatch.current
     if (!data.hasPlace) return Screen { Label(word("noDataHow"), 192, 200, 26, Soft, FontWeight.Normal, 330) }
     val context = LocalContext.current
@@ -90,7 +90,7 @@ fun QiblaScreen() {
     }
 
     val aiming = bySun && locked == null
-    Screen {
+    Screen(Modifier.verticalSwipe(down = close)) {
         // Kadran, güneş beklenirken güneş üstteymiş gibi çizilir; pusula yoksa kuzey üstte durur.
         Dial(
             top = heading ?: if (aiming && sunUsable) sun.azimuth else 0.0, qibla = qibla, sun = if (bySun && sunUsable) sun.azimuth else null,

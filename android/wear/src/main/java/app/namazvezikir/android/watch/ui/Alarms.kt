@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +18,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,10 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -48,8 +42,8 @@ import app.namazvezikir.android.R
 import app.namazvezikir.android.watch.PrayerAlarm
 import app.namazvezikir.android.watch.WatchStore
 import app.namazvezikir.android.watch.clock
+import app.namazvezikir.android.widget.Days
 import app.namazvezikir.android.widget.Prayer
-import kotlin.math.abs
 
 @Composable
 private fun beforeText(minutes: Int): String = if (minutes == 0) word("atTime") else word("beforeN").replace("{n}", "$minutes")
@@ -65,11 +59,12 @@ private fun rememberNotify(): Pair<Boolean, () -> Unit> {
 }
 
 @Composable
-fun AlarmList(edit: (Prayer) -> Unit) {
+fun AlarmList(skip: () -> Unit, edit: (Prayer) -> Unit) {
     val data = LocalWatch.current
     val context = LocalContext.current
     val alarms by WatchStore.alarms.collectAsStateWithLifecycle()
     val (allowed, ask) = rememberNotify()
+    val now = rememberNow()
     WheelList(rememberScalingLazyListState(initialCenterItemIndex = 1)) {
         item { ListTitle(word("alarm")) }
         if (!allowed && alarms.minutes.isNotEmpty()) item {
@@ -78,16 +73,50 @@ fun AlarmList(edit: (Prayer) -> Unit) {
                 Text(word("allow"), color = HolyInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
+        if (alarms.minutes.isNotEmpty()) item {
+            Box(Modifier.clip(RoundedCornerShape(50)).background(Button).clickable(role = Role.Button, onClick = skip).padding(horizontal = unit(34), vertical = unit(15))) {
+                Text(word("skip"), color = White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
+        }
         for (p in data.shown) item {
             val minutes = alarms.minutes[p]
+            val silent = minutes != null && data.nextTime(p, minutes, now)?.let { alarms.skips(p, it) } == true
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(unit(38))).background(Card), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).clickable(role = Role.Button) { edit(p) }.padding(start = unit(26), top = unit(12), bottom = unit(12))) {
                     Text(data.shortName(p), color = White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
-                    Text(if (minutes == null) word("off") else beforeText(minutes), color = Soft, fontSize = 12.sp, maxLines = 1)
+                    Text(if (minutes == null) word("off") else if (silent) word("skipped") else beforeText(minutes), color = if (silent) Gold else Soft, fontSize = 12.sp, maxLines = 1)
                 }
                 Switch(minutes != null, data.name(p)) { on ->
                     if (on) ask()
                     WatchStore.setAlarm(context, p, alarms.lastMinutes(p), on)
+                    PrayerAlarm.schedule(context)
+                }
+            }
+        }
+    }
+}
+
+/** Açık alarmların sıradaki çalışları. Kapatılan yalnızca o sefer çalmaz, sonra kendiliğinden sürer. */
+@Composable
+fun SkipList() {
+    val data = LocalWatch.current
+    val context = LocalContext.current
+    val alarms by WatchStore.alarms.collectAsStateWithLifecycle()
+    val now = rememberNow()
+    val coming = alarms.minutes.mapNotNull { (p, before) -> data.nextTime(p, before, now)?.let { Triple(p, it, it - before * 60_000L) } }.sortedBy { it.third }
+    WheelList(rememberScalingLazyListState(initialCenterItemIndex = 1)) {
+        item { ListTitle(word("skip")) }
+        item { Text(word("skipHow"), Modifier.padding(horizontal = unit(24)), color = Soft, fontSize = 12.sp, textAlign = TextAlign.Center) }
+        for ((p, prayerMs, ringMs) in coming) item {
+            val silent = alarms.skips(p, prayerMs)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(unit(38))).background(Card), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(start = unit(26), top = unit(12), bottom = unit(12))) {
+                    Text(data.shortName(p), color = White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+                    val day = word(if (Days.of(ringMs) == Days.of(now)) "today" else "tomorrow")
+                    Text(if (silent) word("skipped") else "$day ${clock(ringMs)}", color = if (silent) Gold else Soft, fontSize = 12.sp, maxLines = 1)
+                }
+                Switch(!silent, data.name(p)) { on ->
+                    WatchStore.setSkip(context, p, prayerMs, !on)
                     PrayerAlarm.schedule(context)
                 }
             }
@@ -118,22 +147,11 @@ fun AlarmEdit(prayer: Prayer, done: () -> Unit) {
     var ring by remember { mutableStateOf(saved.ring) }
     val (_, ask) = rememberNotify()
     val now = rememberNow()
-    // Çalacağı ilk an: bugünkü geçtiyse yarınki.
-    val at = data.days.firstNotNullOfOrNull { row -> prayer.at(row)?.takeIf { it - minutes * 60_000L > now } } ?: return
+    val at = data.nextTime(prayer, minutes, now) ?: return
     fun change(by: Int) {
         minutes = if (by > 0) STEPS.firstOrNull { it > minutes } ?: STEPS.last() else STEPS.lastOrNull { it < minutes } ?: 0
     }
-    val focus = remember { FocusRequester() }
-    var wheel by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    Screen(Modifier.onRotaryScrollEvent {
-        wheel += it.verticalScrollPixels
-        if (abs(wheel) > 60f) {
-            change(if (wheel > 0) 1 else -1)
-            wheel = 0f
-        }
-        true
-    }.focusRequester(focus).focusable()) {
+    Screen(Modifier.wheel(60f) { change(it) }) {
         Label("${data.name(prayer)} ${clock(at)}", 192, 58, 27, Soft, FontWeight.Medium, 220)
         Label("$minutes", 192, 158, 84, White, FontWeight.Bold, 160)
         Label(if (minutes == 0) word("atTime") else word("before"), 192, 194, 26, Soft, FontWeight.Normal, 180)

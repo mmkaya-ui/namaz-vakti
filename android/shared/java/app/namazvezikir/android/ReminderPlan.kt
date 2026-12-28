@@ -70,8 +70,8 @@ object ReminderPlan {
         list
     }
 
-    fun next(days: List<LongArray>, rules: ReminderRules, calendar: HijriCal?, after: Long): Reminder? =
-        all(days, rules, calendar).filter { it.atMs > after }.minByOrNull { it.atMs }
+    fun next(days: List<LongArray>, rules: ReminderRules, calendar: HijriCal?, after: Long, skip: (Reminder) -> Boolean = { false }): Reminder? =
+        all(days, rules, calendar).filter { it.atMs > after && !skip(it) }.minByOrNull { it.atMs }
 
     /** [from] ile [to] arasında çalması gerekenler ([from] dahil değil). */
     fun due(days: List<LongArray>, rules: ReminderRules, calendar: HijriCal?, from: Long, to: Long): List<Reminder> =

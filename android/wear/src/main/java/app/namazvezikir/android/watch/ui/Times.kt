@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,6 +25,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
+import androidx.wear.compose.foundation.HierarchicalFocusCoordinator
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
@@ -36,6 +41,7 @@ import app.namazvezikir.android.R
 import app.namazvezikir.android.watch.Words
 import app.namazvezikir.android.watch.clock
 import app.namazvezikir.android.watch.minutesLeft
+import app.namazvezikir.android.widget.Days
 import app.namazvezikir.android.widget.Prayer
 
 /** Veri henüz gelmediyse tek yapılacak iş telefonda uygulamayı açmaktır. */
@@ -54,24 +60,47 @@ fun NoData(lang: String, retry: () -> Unit) = Screen {
     }
 }
 
+/** Yan yana duran ekranlar, soldan sağa. */
+val PAGES = listOf("times", "home", "calendar")
+
+/** Ana ekran ortadadır: sağa kaydırınca bütün vakitler, sola kaydırınca takvim, yukarı kaydırınca kıble, aşağı kaydırınca zikir gelir. */
+@OptIn(ExperimentalWearFoundationApi::class)
 @Composable
-fun Home(open: (String) -> Unit) = Screen {
+fun MainPages(pager: PagerState, open: (String) -> Unit) = HorizontalPager(pager, Modifier.fillMaxSize().background(Color.Black)) { page ->
+    // Tekerlek yalnızca görünen sayfayı çevirir.
+    val active = pager.settledPage == page
+    HierarchicalFocusCoordinator({ active }) {
+        when (PAGES[page]) {
+            "times" -> TimesList(edit = { open("alarm/${it.key}") })
+            "calendar" -> CalendarScreen(openDay = { open("day/$it") })
+            else -> Home(open)
+        }
+    }
+}
+
+@Composable
+fun Home(open: (String) -> Unit) = Screen(Modifier.verticalSwipe(up = { open("qibla") }, down = { open("dhikr") })) {
     val data = LocalWatch.current
     val now = rememberNow()
     val at = data.now(now)
-    Label(clock(now), 192, 46, 27, Soft, FontWeight.Medium)
+    val hijri = data.calendar?.hijriText(Days.of(now), false).orEmpty()
+    Label(clock(now), 192, if (hijri.isEmpty()) 46 else 31, 25, Soft, FontWeight.Medium)
+    Label(hijri, 192, 55, 22, Soft, FontWeight.Medium, 225)
     if (at == null) {
         Label(word("times"), 192, 110, 34)
         Label(word("stale"), 192, 160, 25, Soft, FontWeight.Normal, 330)
     } else {
-        Label(data.name(at.next), 192, 92, 36, Accent)
-        Label(clock(at.nextMs), 192, 170, 88, White, FontWeight.Bold)
+        Label(data.name(at.next), 192, 97, 34, Accent)
+        Label(clock(at.nextMs), 192, 171, 85, White, FontWeight.Bold)
         Label(word("left").replace("{t}", Words.span(data.lang, minutesLeft(now, at.nextMs))), 192, 206, 27, Soft, FontWeight.Normal)
     }
     RoundButton(54, 226, 76, R.drawable.ic_calendar, word("calendar")) { open("calendar") }
     RoundButton(154, 226, 76, R.drawable.ic_bell, word("alarm")) { open("alarms") }
     RoundButton(254, 226, 76, R.drawable.kaaba, word("qibla"), ink = Color.Unspecified, iconSize = 46) { open("qibla") }
-    Pill(102, 316, 180, 46, word("all"), Card, White, 24) { open("times") }
+    Pill(80, 310, 116, 46, word("times"), Card, White, 23) { open("times") }
+    Pill(204, 310, 100, 46, word("dhikr"), Card, White, 23) { open("dhikr") }
+    // İki yanda birer sayfa daha olduğunu gösterir.
+    for (i in PAGES.indices) At(173 + i * 15, 368, 8, 8, Modifier.clip(CircleShape).background(if (PAGES[i] == "home") White else Color(0xFF5B6963)))
 }
 
 /** Parmakla ve tekerle kayan liste. */
@@ -93,7 +122,7 @@ fun TimesList(edit: (Prayer) -> Unit) {
     val data = LocalWatch.current
     val now = rememberNow()
     val at = data.now(now) ?: return Screen { Label(word("stale"), 192, 192, 25, Soft, FontWeight.Normal, 340) }
-    val today = data.times(app.namazvezikir.android.widget.Days.of(now))
+    val today = data.times(Days.of(now))
     val state = rememberScalingLazyListState(initialCenterItemIndex = 1 + data.shown.indexOf(at.next))
     WheelList(state) {
         item { ListTitle(word("times")) }

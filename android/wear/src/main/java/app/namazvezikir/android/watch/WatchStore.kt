@@ -15,6 +15,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 /** Telefonun gönderdikleri: 400 günlük vakitler, hicri takvim, konum ve telefondaki "Saat" ayarları. */
 class WatchData(o: JSONObject) {
@@ -47,6 +48,9 @@ class WatchData(o: JSONObject) {
     fun until(p: Prayer): String = if (p == Prayer.DUHA) Words.get(lang, "untilDuha") else until.optString(p.key, name(p))
 
     fun now(ms: Long): PrayerNow? = PrayerTimeline.at(days, ms, if (showDuha) emptySet() else setOf(Prayer.DUHA))
+    /** Vaktin [minutes] dakika öncesi [now] anından sonra olan ilk girişi: bugünkü geçtiyse yarınki. */
+    fun nextTime(p: Prayer, minutes: Int, now: Long): Long? = days.firstNotNullOfOrNull { row -> p.at(row)?.takeIf { it - minutes * 60_000L > now } }
+
     fun times(day: Long): LongArray? = days.firstOrNull { it.size > 2 && Days.of(it[2]) == day }
 
     /** [from] anından sonraki [count] vakit. */
@@ -58,12 +62,15 @@ class WatchData(o: JSONObject) {
     }
 }
 
-/** Saatteki alarmlar: açık olan vakitler ve kaç dakika önce çalacakları (0: vakit girince). */
-class AlarmSettings(val minutes: Map<Prayer, Int>, val known: Map<Prayer, Int>, val ring: String) {
+/** Saatteki alarmlar: açık olan vakitler ve kaç dakika önce çalacakları (0: vakit girince). [skipped]: bir kez atlanacak vaktin anı. */
+class AlarmSettings(val minutes: Map<Prayer, Int>, val known: Map<Prayer, Int>, val ring: String, val skipped: Map<Prayer, Long> = emptyMap()) {
     val rules: ReminderRules get() = ReminderRules(minutes)
 
     /** Kapalı bir vakit açılınca en son seçilen süreyle gelir. */
     fun lastMinutes(p: Prayer): Int = minutes[p] ?: known[p] ?: 15
+
+    /** Konum değişince vakit birkaç dakika kayar; aynı günün vakti yine atlanır. */
+    fun skips(p: Prayer, prayerMs: Long): Boolean = skipped[p]?.let { abs(it - prayerMs) < 6 * 3_600_000L } == true
 }
 
 object WatchStore {
@@ -72,6 +79,9 @@ object WatchStore {
     private const val KEY_ALARMS = "alarms"
     private const val KEY_RING = "ring"
     private const val KEY_PHONE_RING = "phone_ring"
+    private const val KEY_SKIP = "skip"
+    private const val KEY_DHIKR = "dhikr"
+    private const val KEY_DHIKR_TARGET = "dhikr_target"
     const val MAX_MINUTES = 180
 
     private val flow = MutableStateFlow<WatchData?>(null)
@@ -119,19 +129,23 @@ object WatchStore {
         return true
     }
 
+    private fun json(context: Context, key: String): JSONObject = try {
+        JSONObject(prefs(context).getString(key, "{}") ?: "{}")
+    } catch (_: Exception) {
+        JSONObject()
+    }
+
     private fun readAlarms(context: Context) {
-        val o = try {
-            JSONObject(prefs(context).getString(KEY_ALARMS, "{}") ?: "{}")
-        } catch (_: Exception) {
-            JSONObject()
-        }
+        val o = json(context, KEY_ALARMS)
+        val skip = json(context, KEY_SKIP)
         val on = HashMap<Prayer, Int>()
         val known = HashMap<Prayer, Int>()
         for (p in Prayer.values()) {
             if (o.has(p.key)) on[p] = o.optInt(p.key).coerceIn(0, MAX_MINUTES)
             if (o.has("${p.key}_off")) known[p] = o.optInt("${p.key}_off").coerceIn(0, MAX_MINUTES)
         }
-        alarmFlow.value = AlarmSettings(on, known, prefs(context).getString(KEY_RING, "both") ?: "both")
+        val skipped = Prayer.values().filter { skip.has(it.key) }.associateWith { skip.optLong(it.key) }
+        alarmFlow.value = AlarmSettings(on, known, prefs(context).getString(KEY_RING, "both") ?: "both", skipped)
     }
 
     @Synchronized
@@ -144,9 +158,24 @@ object WatchStore {
             now.known[p]?.let { o.put("${p.key}_off", it) }
         }
         o.put(if (on) prayer.key else "${prayer.key}_off", minutes.coerceIn(0, MAX_MINUTES))
-        prefs(context).edit().putString(KEY_ALARMS, o.toString()).commit()
+        // Yeniden kurulan ya da kapatılan alarmın atlaması kalmaz.
+        val skip = json(context, KEY_SKIP).apply { remove(prayer.key) }
+        prefs(context).edit().putString(KEY_ALARMS, o.toString()).putString(KEY_SKIP, skip.toString()).commit()
         readAlarms(context)
     }
+
+    /** Vaktin [prayerMs] anındaki girişi için alarm çalmaz, sonrakiler çalar. */
+    @Synchronized
+    fun setSkip(context: Context, prayer: Prayer, prayerMs: Long, on: Boolean) {
+        val skip = json(context, KEY_SKIP)
+        if (on) skip.put(prayer.key, prayerMs) else skip.remove(prayer.key)
+        prefs(context).edit().putString(KEY_SKIP, skip.toString()).commit()
+        readAlarms(context)
+    }
+
+    fun dhikr(context: Context): Dhikr = prefs(context).let { Dhikr(it.getInt(KEY_DHIKR, 0), it.getInt(KEY_DHIKR_TARGET, Dhikr.TARGETS[0])) }
+
+    fun setDhikr(context: Context, dhikr: Dhikr) = prefs(context).edit().putInt(KEY_DHIKR, dhikr.total).putInt(KEY_DHIKR_TARGET, dhikr.target).apply()
 
     fun setRing(context: Context, ring: String) {
         prefs(context).edit().putString(KEY_RING, ring).commit()
