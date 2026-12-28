@@ -17,7 +17,10 @@ for (const file of FILES) if (!existsSync(file)) fail(`${file} yok. Önce yayin-
 const sdk = [process.env.ANDROID_HOME, join(process.env.LOCALAPPDATA ?? '', 'Android/Sdk'), join(homedir(), 'Library/Android/sdk'), join(homedir(), 'Android/Sdk')];
 const adbPath = sdk.filter(Boolean).flatMap((home) => ['adb.exe', 'adb'].map((name) => join(home, 'platform-tools', name))).find(existsSync) ?? 'adb';
 const adb = (...args) => {
-  const { stdout, stderr, error } = spawnSync(adbPath, args, { encoding: 'utf-8' });
+  // Ağ engelliyse adb hiç yanıt vermeden bekleyebilir; kurulumun süresi sınırlanmaz.
+  const timeout = ['pair', 'connect'].includes(args[0]) ? 20_000 : undefined;
+  const { stdout, stderr, error } = spawnSync(adbPath, args, { encoding: 'utf-8', timeout });
+  if (error?.code === 'ETIMEDOUT') return 'Yanıt gelmedi.';
   if (error) fail('adb bulunamadı. Android Studio kurulu mu?');
   return `${stdout}${stderr}`.trim();
 };
@@ -38,6 +41,20 @@ async function ask(rl, question, valid, hint, optional = false) {
 }
 const IP = /^\d{1,3}(\.\d{1,3}){3}(:\d{2,5})?$/;
 const PORT = /^\d{2,5}$/;
+
+/**
+ * Olmadıysa nedenini söyler. "Bağlantı reddedildi" yanıtına güvenilmez, onu yönlendirici de verebilir;
+ * aygıt ping'e yanıt veriyorsa veya donanım adresi ağda görünüyorsa saate ulaşılmış demektir.
+ */
+function whyFailed(ip, seen) {
+  const run = (command, ...args) => spawnSync(command, args, { encoding: 'utf-8', timeout: 8_000 }).stdout ?? '';
+  const visible = /TTL=/i.test(run('ping', process.platform === 'win32' ? '-n' : '-c', '2', ip)) || /([0-9a-f]{1,2}[-:]){5}[0-9a-f]{1,2}/i.test(run('arp', '-a', ip));
+  return visible ? seen : NO_ROUTE;
+}
+const NO_ROUTE = `NEDEN: Bilgisayar saate hiç ulaşamıyor. Kod değil, ağ sorunu.
+  - "IP address" doğru mu?
+  - Misafir ve IoT ağları aygıtların birbirini görmesini engelleyebilir. Saati ve bilgisayarı ana ağa
+    veya telefonun hotspot'una (2.4 GHz) bağlayıp yeniden dene.`;
 
 async function connectWatch() {
   console.log(`
@@ -61,7 +78,8 @@ SAATTE HAZIRLIK (adlar saatin ekranındaki gibi)
     const out = adb('pair', `${ip}:${port}`, code);
     console.log(`  ${out}\n`);
     if (out.includes('Successfully paired')) break;
-    console.log('Eşlenemedi. Saatte "Pair new device" ekranını kapatıp yeniden aç; Port ve kod her seferinde değişir.\n');
+    console.log(whyFailed(ip, 'NEDEN: Saat ağda görünüyor; "Port" veya "Wi-Fi pairing code" yanlış ya da ekran kapanmış.'));
+    console.log('Yeniden denerken saatte "Pair new device" ekranını kapatıp aç; Port ve kod her seferinde değişir.\n');
   }
   while (!watches().length) {
     console.log('ADIM 2/2, BAĞLANMA: saatte bir geri git, "Wireless debugging" ana ekranına bak. Buradaki Port farklıdır.');
@@ -71,6 +89,7 @@ SAATTE HAZIRLIK (adlar saatin ekranındaki gibi)
     console.log(`  ${adb('connect', `${host}:${port}`)}\n`);
     if (watches().length) break;
     ip = '';
+    console.log(whyFailed(host, 'NEDEN: Saat ağda görünüyor ama "Port" yanlış veya eşleme yapılmamış. Eşlemediysen önce "Pair new device" ile eşle; betiği kapatıp yeniden aç.'));
     console.log('Bağlanamadı. Ana ekrandaki "IP address" ve "Port" değerini yeniden yaz (vazgeçmek için Ctrl+C).\n');
   }
   rl.close();

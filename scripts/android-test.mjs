@@ -329,7 +329,8 @@ export function parseInstrument(text) {
       current[key] += `\n${line}`;
     }
   }
-  const crash = /Process crashed|INSTRUMENTATION_FAILED|shortMsg=/.test(text) ? text.slice(-1500) : null;
+  // Sonuna kadar çalışan test en sonda INSTRUMENTATION_CODE yazar; yoksa telefon arada kapanmıştır.
+  const crash = /Process crashed|INSTRUMENTATION_FAILED|shortMsg=/.test(text) || !/^INSTRUMENTATION_CODE:/m.test(text) ? text.slice(-1500) : null;
   return { tests, crash };
 }
 
@@ -471,8 +472,12 @@ async function main() {
     }
   }
   save();
-  const tests = phones.flatMap((p) => p.ekranlar ?? []).flatMap((s) => s.testler);
-  const bad = tests.filter((t) => t.durum === 'kaldi').length + phones.filter((p) => p.hata).length;
+  const screens = phones.flatMap((p) => p.ekranlar ?? []);
+  const tests = screens.flatMap((s) => s.testler);
+  // Sanal telefon kapanırsa testler yarım kalır ya da hiç çalışmaz; bu başarı sayılmaz.
+  const cut = screens.filter((s) => s.cokme || !s.testler.length);
+  for (const s of cut) log(`YARIM KALDI: ${s.klasor}`);
+  const bad = tests.filter((t) => t.durum === 'kaldi').length + phones.filter((p) => p.hata).length + cut.length;
   log(`\n${tests.length} testten ${tests.filter((t) => t.durum === 'gecti').length} tanesi geçti. Sonuçlar: test-sonuclari/ozet.md`);
   process.exitCode = bad ? 1 : 0;
 }
