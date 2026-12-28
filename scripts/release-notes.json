@@ -1,5 +1,5 @@
 {
-  "tr": "Kur'an'da sayfa geçişi artık kesintisiz: kaydırırken yandaki sayfa görünür, bırakınca yerine kayarak oturur. Önceki ve sonraki okları da aynı geçişi kullanır. Konumu yeni açtığınızda da yeriniz bulunur.",
-  "en": "Turning pages in the Quran is now seamless: the next page appears as you swipe and slides into place when you let go. The previous and next arrows use the same transition. Your location is now found even right after you turn location on.",
-  "de": "Das Blättern im Koran ist jetzt fließend: Beim Wischen erscheint die nächste Seite und gleitet beim Loslassen an ihren Platz. Die Pfeile nutzen denselben Übergang. Ihr Standort wird jetzt auch direkt nach dem Einschalten der Ortung gefunden."
+  "tr": "Kıble eklendi: Vakitler sayfasından açılır. Yönü pusulayla, güneşe veya aya tutulan kamerayla, gölgeyle ya da haritayla bulursunuz. Metal pusulayı şaşırtırsa ekran uyarır. Bildirimdeki düğmelere basışlar artık hiç kaybolmaz.",
+  "en": "Qibla is here: open it from the Times page. Find the direction with the compass, with the camera pointed at the sun or moon, with a shadow, or on the map. The screen warns you when metal disturbs the compass. Taps on the notification buttons are never lost any more.",
+  "de": "Die Qibla ist da: Sie öffnen sie auf der Seite „Zeiten“. Die Richtung finden Sie mit dem Kompass, mit der Kamera über Sonne oder Mond, mit einem Schatten oder auf der Karte. Stört Metall den Kompass, warnt die Anzeige. Tippen auf die Tasten der Mitteilung geht nicht mehr verloren."
 }

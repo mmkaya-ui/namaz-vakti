@@ -12,6 +12,9 @@ def releaseStorePassword = secret('storePassword', 'NAMAZ_KEYSTORE_PASSWORD')
 def releaseKeyPassword = secret('keyPassword', 'NAMAZ_KEY_PASSWORD') ?: releaseStorePassword
 def releaseKeyAlias = secret('keyAlias', 'NAMAZ_KEY_ALIAS') ?: 'namazkey'
 
+// -Pmagaza=play: Google Play sürümü. Kendi kendini güncelleme izni ve kodu bu sürümde yoktur.
+def magaza = project.findProperty('magaza') == 'play' ? 'play' : 'site'
+
 android {
     namespace "app.namazvezikir.android"
     compileSdk rootProject.ext.compileSdkVersion
@@ -26,6 +29,11 @@ android {
         // Vakit, takvim ve hatırlatma hesapları saat uygulamasıyla ortaktır.
         main.java.srcDir '../shared/java'
         main.res.srcDirs += '../shared/res'
+        main.java.srcDir "src/$magaza/java"
+        if (magaza == 'site') {
+            debug.manifest.srcFile 'src/site/AndroidManifest.xml'
+            release.manifest.srcFile 'src/site/AndroidManifest.xml'
+        }
     }
     signingConfigs {
         release {
@@ -42,8 +50,8 @@ android {
         applicationId "app.namazvezikir.android"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "3.4.1"
+        versionCode 12
+        versionName "3.5.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
