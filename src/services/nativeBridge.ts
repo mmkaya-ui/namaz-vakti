@@ -7,6 +7,8 @@ export const APK_VERSION_CHECK_URL = 'https://namazvezikir.app/downloads/version
 export interface NativeAppInfo {
   versionName: string;
   versionCode: number;
+  /** play: Google Play sürümü; güncelleme oradan gelir. */
+  store?: 'site' | 'play';
 }
 
 export interface RemoteApkVersionInfo {
@@ -226,6 +228,7 @@ interface ZikrNativePluginInterface {
   exportWidgetDesigns(): Promise<{ designs: Record<string, Record<string, unknown>> }>;
   importWidgetDesigns(options: { designs: Record<string, Record<string, unknown>> }): Promise<void>;
   getAppInfo(): Promise<NativeAppInfo>;
+  setDarkTheme(options: { dark: boolean }): Promise<void>;
   canRequestPackageInstalls(): Promise<{ granted: boolean }>;
   openUnknownAppSourcesSettings(): Promise<void>;
   downloadAndInstallApk(options: { url: string }): Promise<{ started: boolean }>;
@@ -441,6 +444,9 @@ export const getLaunchTarget = () => quietly(() => ZikrNative.getLaunchTarget())
 export function addLaunchTargetListener(callback: () => void): () => void {
   return subscribeNativeEvent<unknown>('launchTarget', callback);
 }
+
+/** Durum ve gezinme çubukları uygulamanın temasına uysun. */
+export const setDarkTheme = (dark: boolean) => quietly(() => ZikrNative.setDarkTheme({ dark }));
 
 export async function getNativeAppInfo(): Promise<NativeAppInfo | null> {
   if (!isNativeAndroid()) return null;

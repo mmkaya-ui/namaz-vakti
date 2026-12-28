@@ -34,7 +34,12 @@
             android:screenOrientation="portrait"
             android:showWhenLocked="true"
             android:taskAffinity="app.namazvezikir.android.screen"
-            android:theme="@style/ZikrScreenTheme" />
+            android:theme="@style/ZikrScreenTheme">
+            <!-- Android 16 büyük ekranda dikey kilidi kaldırır; siyah ekran cepte dönmesin. -->
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         <activity
             android:name=".widget.WidgetConfigActivity"
@@ -198,7 +203,6 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Ayet metinlerini indiren iş "internet olunca" koşuluyla kurulur; Android 14 bunun için bu izni ister. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

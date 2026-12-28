@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { TRANSLATIONS } from '@/data/translations';
 import { findLocation, type LocationProblem } from '@/services/location';
+import { setDarkTheme } from '@/services/nativeBridge';
 import { computePrayerTimes, isDaytimeForAutoTheme } from '@/services/prayerTimes';
 import {
   cleanupLegacyStorageKeys,
@@ -239,6 +240,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       document
         .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
         ?.setAttribute('content', isDark ? 'black-translucent' : 'default');
+      void setDarkTheme(isDark);
     };
 
     if (themeMode === 'light') {
@@ -310,7 +312,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       let name = `${nextCoords.lat.toFixed(2)}, ${nextCoords.lng.toFixed(2)}`;
       try {
         const res = await fetch(
-          `${NOMINATIM_API}/reverse?format=json&lat=${encodeURIComponent(nextCoords.lat)}&lon=${encodeURIComponent(nextCoords.lng)}`,
+          // Yer adı için bir kilometrelik konum yeter; tam konum telefondan çıkmaz.
+          `${NOMINATIM_API}/reverse?format=json&zoom=12&lat=${nextCoords.lat.toFixed(2)}&lon=${nextCoords.lng.toFixed(2)}`,
           { signal: AbortSignal.timeout?.(10_000) }
         );
         if (res.ok) name = extractPlaceName((await res.json()) as NominatimResult);

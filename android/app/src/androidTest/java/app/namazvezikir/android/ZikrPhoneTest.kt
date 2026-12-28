@@ -181,6 +181,24 @@ class ZikrPhoneTest {
         waitUntil("Sonraki zikre geçiş") { index == 1 }
     }
 
+    /** Uygulama ekranı sayıyı yazarken basılan düğme kaybolmaz. */
+    @Test
+    fun b6_ekran_yazarken_basis_kaybolmaz() {
+        Phone.startNative(true, false, step(StepKind.STANDARD, "Salavat", 5000))
+        val app = Phone.app
+        val stop = java.util.concurrent.atomic.AtomicBoolean(false)
+        val screen = kotlin.concurrent.thread {
+            while (!stop.get()) {
+                val seen = ZikrSessionController.current(app) ?: continue
+                ZikrSessionController.syncFromApp(app, seen.rev) { seen }
+            }
+        }
+        repeat(400) { ZikrSessionController.increment(app, ZikrEngine.Source.TOUCH) }
+        stop.set(true)
+        screen.join()
+        assertEquals("Kaybolan basış var", 400, count)
+    }
+
     @Test
     fun c1_ses_tusu_uygulama_arkadayken() {
         Phone.openApp()

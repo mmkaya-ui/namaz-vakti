@@ -1,9 +1,16 @@
 package app.namazvezikir.android
 
+import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
@@ -12,6 +19,34 @@ class MainActivity : BridgeActivity() {
         if (savedInstanceState == null) readLaunchTarget(intent)
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, backButton)
+        keepClearOfBars()
+    }
+
+    /**
+     * Android 15'ten beri uygulama, durum ve gezinme çubuklarının altına da çizilir. Ekran çubukların ve
+     * klavyenin dışında kalır; çubukların arkasında uygulamanın kendi zemin rengi görünür.
+     */
+    private fun keepClearOfBars() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { view, insets ->
+            val edge = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(edge.left, edge.top, edge.right, edge.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        paintBars(getPreferences(Context.MODE_PRIVATE).getBoolean(KEY_DARK, false))
+    }
+
+    /** Çubukların zemini ve simge rengi, uygulamanın açık veya koyu temasına uyar. */
+    fun paintBars(dark: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        getPreferences(Context.MODE_PRIVATE).edit().putBoolean(KEY_DARK, dark).apply()
+        findViewById<View>(android.R.id.content).setBackgroundColor(if (dark) Color.BLACK else LIGHT)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
     }
 
     /** Geri tuşunu önce ekrana sorar: pencere, takvim veya sekme kapanır; kapanacak bir şey yoksa uygulamadan çıkılır. */
@@ -75,6 +110,9 @@ class MainActivity : BridgeActivity() {
     }
 
     companion object {
+        private const val KEY_DARK = "dark"
+        private val LIGHT = Color.parseColor("#F8FAFC")
+
         const val EXTRA_TAB = "launch_tab"
         const val EXTRA_MODE = "launch_mode"
         const val EXTRA_PAGE = "launch_page"

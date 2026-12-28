@@ -14,7 +14,6 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.activity.result.ActivityResult
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import app.namazvezikir.android.widget.BaseWidget
 import app.namazvezikir.android.widget.TasksWidget
@@ -34,13 +33,9 @@ import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.lang.ref.WeakReference
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -184,179 +179,38 @@ class ZikrNativePlugin : Plugin() {
             JSObject()
                 .put("versionName", versionName)
                 .put("versionCode", versionCode)
+                .put("store", ApkUpdate.STORE)
         )
+    }
+
+    /** Uygulamanın açık veya koyu teması; durum ve gezinme çubukları ona uyar. */
+    @PluginMethod
+    fun setDarkTheme(call: PluginCall) {
+        val dark = call.getBoolean("dark", false) == true
+        mainHandler.post { (activity as? MainActivity)?.paintBars(dark) }
+        call.resolve()
     }
 
     @PluginMethod
     fun canRequestPackageInstalls(call: PluginCall) {
-        val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            context.packageManager.canRequestPackageInstalls()
-        call.resolve(JSObject().put("granted", granted))
+        call.resolve(JSObject().put("granted", ApkUpdate.allowed(context)))
     }
 
     @PluginMethod
     fun openUnknownAppSourcesSettings(call: PluginCall) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}")
-            ).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        }
+        ApkUpdate.openPermission(context)
         call.resolve()
     }
 
     @PluginMethod
     fun downloadAndInstallApk(call: PluginCall) {
-        val urlStr = call.getString("url")?.trim() ?: ""
-        val parsed = try {
-            Uri.parse(urlStr)
-        } catch (_: Exception) {
-            null
-        }
-        if (parsed == null || parsed.scheme != "https" || parsed.host != ALLOWED_UPDATE_HOST) {
-            call.reject("INVALID_URL")
-            return
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !context.packageManager.canRequestPackageInstalls()
-        ) {
-            call.reject("INSTALL_PERMISSION_REQUIRED")
-            return
-        }
-
-        if (!apkDownloading.compareAndSet(false, true)) {
-            call.reject("DOWNLOAD_IN_PROGRESS")
-            return
-        }
-
-        val appContext = context.applicationContext
-        updateExecutor.execute {
-            val updatesDir = File(appContext.cacheDir, "updates").apply { mkdirs() }
-            val tmpFile = File(updatesDir, "namaz-ve-zikir.apk.tmp")
-            val finalFile = File(updatesDir, "namaz-ve-zikir.apk")
-            try {
-                if (tmpFile.exists()) tmpFile.delete()
-                if (finalFile.exists()) finalFile.delete()
-
-                var currentUrl = URL(urlStr)
-                var conn: HttpURLConnection? = null
-                try {
-                    for (redirectCount in 0..5) {
-                        val candidate = (currentUrl.openConnection() as HttpURLConnection).apply {
-                            instanceFollowRedirects = false
-                            connectTimeout = 15_000
-                            readTimeout = 30_000
-                            requestMethod = "GET"
-                        }
-                        val status = candidate.responseCode
-                        if (status in listOf(301, 302, 303, 307, 308)) {
-                            val location = candidate.getHeaderField("Location")
-                            candidate.disconnect()
-                            if (location.isNullOrBlank()) {
-                                throw IllegalStateException("Redirect without Location header")
-                            }
-                            val nextUrl = URL(currentUrl, location)
-                            if (nextUrl.protocol != "https") {
-                                throw SecurityException("Non-HTTPS redirect blocked")
-                            }
-                            currentUrl = nextUrl
-                            continue
-                        }
-                        conn = candidate
-                        break
-                    }
-
-                    val activeConn = conn ?: throw IllegalStateException("Too many redirects")
-                    val status = activeConn.responseCode
-                    if (status != HttpURLConnection.HTTP_OK) {
-                        throw IllegalStateException("HTTP $status")
-                    }
-
-                    val totalBytes = activeConn.contentLengthLong
-                    var downloadedBytes = 0L
-                    var lastPercent = -1
-                    var lastEmitTime = 0L
-                    val buffer = ByteArray(8192)
-                    activeConn.inputStream.use { input ->
-                        FileOutputStream(tmpFile).use { output ->
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read <= 0) break
-                                if (downloadedBytes == 0L) {
-                                    if (buffer[0] != 0x50.toByte() || (read >= 2 && buffer[1] != 0x4B.toByte())) {
-                                        throw IllegalStateException("Invalid APK header")
-                                    }
-                                } else if (downloadedBytes == 1L) {
-                                    if (buffer[0] != 0x4B.toByte()) {
-                                        throw IllegalStateException("Invalid APK header")
-                                    }
-                                }
-                                output.write(buffer, 0, read)
-                                downloadedBytes += read
-
-                                val now = System.currentTimeMillis()
-                                val percent = if (totalBytes > 0) {
-                                    ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 99)
-                                } else {
-                                    0
-                                }
-                                if (percent != lastPercent || now - lastEmitTime >= 100L) {
-                                    lastPercent = percent
-                                    lastEmitTime = now
-                                    emitApkDownloadProgress(percent, downloadedBytes, totalBytes)
-                                }
-                            }
-                            output.flush()
-                        }
-                    }
-
-                    if (downloadedBytes < 100_000L) {
-                        throw IllegalStateException("Downloaded APK too small: $downloadedBytes bytes")
-                    }
-
-                    if (!tmpFile.renameTo(finalFile)) {
-                        tmpFile.copyTo(finalFile, overwrite = true)
-                        tmpFile.delete()
-                    }
-
-                    emitApkDownloadProgress(100, downloadedBytes, if (totalBytes > 0) totalBytes else downloadedBytes)
-
-                    mainHandler.post {
-                        try {
-                            val apkUri = FileProvider.getUriForFile(
-                                appContext,
-                                "${appContext.packageName}.fileprovider",
-                                finalFile
-                            )
-                            val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                                setDataAndType(apkUri, "application/vnd.android.package-archive")
-                                addFlags(
-                                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                        Intent.FLAG_ACTIVITY_NEW_TASK
-                                )
-                            }
-                            appContext.startActivity(installIntent)
-                            call.resolve(JSObject().put("started", true))
-                        } catch (e: Exception) {
-                            call.reject("DOWNLOAD_FAILED", e.message ?: "Failed to launch installer")
-                        }
-                    }
-                } finally {
-                    conn?.disconnect()
-                }
-            } catch (e: Exception) {
-                if (tmpFile.exists()) tmpFile.delete()
-                mainHandler.post {
-                    call.reject("DOWNLOAD_FAILED", e.message ?: "Download failed")
-                }
-            } finally {
-                apkDownloading.set(false)
-            }
-        }
+        ApkUpdate.start(
+            context,
+            call.getString("url")?.trim() ?: "",
+            progress = ::emitApkDownloadProgress,
+            done = { call.resolve(JSObject().put("started", true)) },
+            failed = { code, message -> if (message == null) call.reject(code) else call.reject(code, message) }
+        )
     }
 
     // ---- Zikir oturumu ------------------------------------------------------
@@ -420,17 +274,8 @@ class ZikrNativePlugin : Plugin() {
             call.resolve(stateJson(context).put("applied", false))
             return
         }
-        val native = ZikrSessionStore.load(context)
-        val next = sessionFrom(call.data, native)
-        val baseRev = call.data.optLong("baseRev", -1L)
-        val stale = native != null && next != null &&
-            native.mode == next.mode && native.date == next.date && baseRev < native.rev
-        if (next == null || stale) {
-            call.resolve(stateJson(context).put("applied", false))
-            return
-        }
-        ZikrSessionController.replaceFromApp(context, next)
-        call.resolve(stateJson(context).put("applied", true))
+        val applied = ZikrSessionController.syncFromApp(context, call.data.optLong("baseRev", -1L)) { sessionFrom(call.data, it) }
+        call.resolve(stateJson(context).put("applied", applied))
     }
 
     @PluginMethod
@@ -834,10 +679,7 @@ class ZikrNativePlugin : Plugin() {
         private var instanceRef: WeakReference<ZikrNativePlugin>? = null
 
         private val mainHandler = Handler(Looper.getMainLooper())
-        private val updateExecutor = Executors.newSingleThreadExecutor()
         private val widgetExecutor = Executors.newSingleThreadExecutor()
-        private val apkDownloading = AtomicBoolean(false)
-        private const val ALLOWED_UPDATE_HOST = "namazvezikir.app"
 
         fun canDrawOverlays(context: Context): Boolean {
             return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

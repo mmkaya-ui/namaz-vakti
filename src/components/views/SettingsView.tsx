@@ -655,6 +655,7 @@ export const SettingsView = memo(function SettingsView() {
                   <span className="text-[10px] font-mono text-slate-400">v{__APP_VERSION__}</span>
                 </div>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                  {androidUpdateStatus === 'store' && t('updateFromPlay')}
                   {androidUpdateStatus === 'checking' && t('checkingUpdate')}
                   {androidUpdateStatus === 'up_to_date' && t('appUpToDate')}
                   {androidUpdateStatus === 'downloading' &&
@@ -671,7 +672,7 @@ export const SettingsView = memo(function SettingsView() {
                 </p>
               </div>
 
-              {androidUpdateStatus === 'permission_needed' ? (
+              {androidUpdateStatus === 'store' ? null : androidUpdateStatus === 'permission_needed' ? (
                 <button
                   type="button"
                   onClick={() => void openInstallPermissionSettings()}
@@ -849,6 +850,15 @@ export const SettingsView = memo(function SettingsView() {
           style={fs(0.65)}
         >
           GitHub
+        </a>
+        <a
+          href="https://namazvezikir.app/gizlilik.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block mt-0.5 ml-3 py-1 text-[9px] text-slate-400 dark:text-slate-600 underline underline-offset-2"
+          style={fs(0.65)}
+        >
+          {t('privacyPolicy')}
         </a>
       </div>
 

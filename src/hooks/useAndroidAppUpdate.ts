@@ -4,6 +4,7 @@ import {
   canRequestPackageInstalls,
   checkForAndroidAppUpdate,
   downloadAndInstallApk,
+  getNativeAppInfo,
   isNativeAndroid,
   openUnknownAppSourcesSettings,
   type AndroidUpdateCheckResult
@@ -16,6 +17,8 @@ export type AndroidUpdateStatus =
   | 'available'
   | 'downloading'
   | 'permission_needed'
+  /** Google Play sürümü: denetim de kurulum da Play'indir. */
+  | 'store'
   | 'error';
 
 export interface AndroidUpdateState {
@@ -59,7 +62,11 @@ function getSnapshot(): AndroidUpdateState {
 export async function checkForUpdates(
   manual = false
 ): Promise<'available' | 'up_to_date' | 'offline' | 'error'> {
-  if (!isNativeAndroid()) return 'up_to_date';
+  if (!isNativeAndroid() || state.status === 'store') return 'up_to_date';
+  if ((await getNativeAppInfo())?.store === 'play') {
+    setState({ status: 'store', errorKind: null });
+    return 'up_to_date';
+  }
   if (typeof navigator !== 'undefined' && !navigator.onLine) return 'offline';
   if (state.status === 'checking' || state.status === 'downloading') {
     return state.updateInfo?.hasUpdate ? 'available' : 'up_to_date';
@@ -159,9 +166,7 @@ export function useAndroidAppUpdate() {
   useEffect(() => {
     if (!isNativeAndroid() || autoChecked) return;
     autoChecked = true;
-    if (typeof navigator !== 'undefined' && navigator.onLine) {
-      void checkForUpdates(false);
-    }
+    void checkForUpdates(false);
   }, []);
 
   return {

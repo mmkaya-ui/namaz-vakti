@@ -235,7 +235,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ==============================================================================
-Android: AndroidX, Kotlin Standard Library, Kotlin Coroutines, Apache Cordova  (Apache License 2.0)
+Android: AndroidX (saat uygulamasında Wear Compose, Tiles, ProtoLayout ve Watch Face ile / including Wear Compose, Tiles, ProtoLayout and Watch Face in the watch app), Kotlin Standard Library, Kotlin Coroutines, Apache Cordova  (Apache License 2.0)
 ==============================================================================
 
 AndroidX - Copyright The Android Open Source Project
@@ -299,8 +299,17 @@ If the Work includes a "NOTICE" text file as part of its distribution, then any 
 END OF TERMS AND CONDITIONS
 
 ==============================================================================
+Google Play services: play-services-wearable 18.1.0  (Android Software Development Kit License)
+==============================================================================
+
+Telefon ile saatin birbiriyle konuşması için. Açık kaynak değildir. / Lets the phone and the watch talk to each other. Not open source.
+https://developer.android.com/studio/terms.html
+
+==============================================================================
 Dış hizmetler / External services
 ==============================================================================
 
 Kur'an metni, okunuşu ve mealleri / Qur'an text, transliteration and translations: AlQuran Cloud (https://alquran.cloud)
 Yer arama / Place search: Nominatim, © OpenStreetMap contributors, ODbL (https://www.openstreetmap.org/copyright)
+Kıble haritası / Qibla map: © OpenStreetMap contributors, ODbL (https://www.openstreetmap.org/copyright)
+Manyetik sapma / Magnetic declination: World Magnetic Model, NOAA NCEI ve / and British Geological Survey

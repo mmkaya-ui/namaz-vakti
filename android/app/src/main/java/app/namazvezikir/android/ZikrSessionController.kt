@@ -50,6 +50,19 @@ object ZikrSessionController {
         publish(saved, ZikrEngine.Event.NONE)
     }
 
+    /**
+     * Uygulama ekranındaki değişiklik. Android tarafı [baseRev] numarasından yeniyse yazılmaz, false döner.
+     * Denetim ve yazma aynı kilittedir: arada basılan düğme ezilmez.
+     */
+    @Synchronized
+    fun syncFromApp(context: Context, baseRev: Long, build: (ZikrSession?) -> ZikrSession?): Boolean {
+        val native = ZikrSessionStore.load(context)
+        val next = build(native) ?: return false
+        if (native != null && native.mode == next.mode && native.date == next.date && baseRev < native.rev) return false
+        replaceFromApp(context, next)
+        return true
+    }
+
     @Synchronized
     fun acknowledge(context: Context, rev: Long) {
         val session = ZikrSessionStore.load(context) ?: return

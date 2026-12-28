@@ -9,7 +9,7 @@ android {
     defaultConfig {
         applicationId "app.namazvezikir.android.face"
         minSdkVersion 33
-        targetSdkVersion rootProject.ext.targetSdkVersion
+        targetSdkVersion rootProject.ext.wearTargetSdkVersion
         versionCode((phone =~ /versionCode\s+(\d+)/)[0][1].toInteger())
         versionName((phone =~ /versionName\s+"([^"]+)"/)[0][1])
     }

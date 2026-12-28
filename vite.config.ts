@@ -60,11 +60,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webmanifest}'],
         // Açılış resimlerini yalnızca iPhone, ana ekrana eklenirken indirir.
-        globIgnores: ['downloads/**', 'icons/acilis/**'],
+        globIgnores: ['downloads/**', 'icons/acilis/**', 'gizlilik.html'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/downloads\//],
+        navigateFallbackDenylist: [/^\/downloads\//, /^\/gizlilik/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/api\.alquran\.cloud\/.*/i,
