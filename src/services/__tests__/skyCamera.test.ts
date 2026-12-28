@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromEuler, fromQuaternion, headingOf, toWorld, type Pose, type Turn } from '@/services/orientation';
+import { fromEuler, fromQuaternion, headingOf, relAt, toWorld, type Pose, type Turn } from '@/services/orientation';
 import { findGlows, project, SkySearch, skyRay } from '@/services/skyCamera';
 import { turn, turnTo } from '@/services/sky';
 
@@ -22,7 +22,7 @@ function frame(circles: [number, number, number][], sky = [90, 140, 200]): Uint8
 
 /** Dik tutulan telefon: kamera azimuta ve yüksekliğe bakar. */
 const facing = (azimuth: number, altitude: number): Turn => fromEuler(-azimuth, 90 + altitude, 0);
-const pose = (rel: Turn, angle = 0): Pose => ({ magnetic: null, error: null, field: null, rel, angle, run: 0 });
+const pose = (rel: Turn, angle = 0, at = 0): Pose => ({ magnetic: null, error: null, field: null, down: null, rel, angle, at, run: 0 });
 
 describe('telefonun duruşu', () => {
   it('yatarken ve dik tutulurken aynı yönü verir', () => {
@@ -87,6 +87,30 @@ describe('güneşi görüntüde bulma', () => {
       lock = finder.add([{ x: at.x, y: at.y, radius: 5 }], { width: W, height: H, focal: FOCAL }, pose(rel), sun, 0);
     }
     expect(Math.abs(turnTo(0, lock!.offset))).toBeLessThan(0.5);
+  });
+
+  it.each([0, 90])('merceğin ortası kaymışsa düzeltilir (ekran %f derece dönük)', (angle) => {
+    const centre: [number, number] = [0.03, -0.02];
+    const rel = facing(196, 23.5);
+    const at = project(skyRay(sun), rel, 0, W, H, FOCAL, angle, centre)!;
+    const find = (known?: [number, number]) => {
+      const finder = new SkySearch();
+      for (let i = 0; i < 12; i++) {
+        const lock = finder.add([{ x: at.x, y: at.y, radius: 5 }], { width: W, height: H, focal: FOCAL, centre: known, base: 0.6 }, pose(rel, angle), sun, 0);
+        if (lock) return lock;
+      }
+      return null;
+    };
+    expect(Math.abs(turnTo(0, find(centre)!.offset))).toBeLessThan(0.02);
+    expect(Math.abs(turnTo(0, find()!.offset))).toBeGreaterThan(1);
+  });
+
+  it('karenin çekildiği andaki duruş, önceki ve sonraki ölçümün arasıdır', () => {
+    const history = [pose(facing(100, 10), 0, 1000), pose(facing(102, 10), 0, 1030), pose(facing(106, 10), 0, 1060)];
+    expect(headingOf(relAt(history, 1045)!, 0)).toBeCloseTo(104, 2);
+    expect(relAt(history, 990)).toBeNull();
+    expect(relAt(history, 1070)).toBeNull();
+    expect(relAt([], 0)).toBeNull();
   });
 
   it('başka yükseklikteki ışığı güneş sanmaz', () => {

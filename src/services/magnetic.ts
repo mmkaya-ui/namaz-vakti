@@ -9,6 +9,9 @@ export interface MagneticField {
   declination: number;
   /** Bozulmamış alanın gücü (mikrotesla). Telefonun ölçtüğü bundan çok farklıysa yakında metal vardır. */
   strength: number;
+  /** Alanın yatay ve aşağı parçası (mikrotesla). */
+  horizontal: number;
+  down: number;
 }
 
 /** Yerin deniz seviyesindeki manyetik alanı. İnternet gerekmez. */
@@ -68,8 +71,35 @@ export function magneticField({ lat, lng }: Coords, at: Date): MagneticField {
   // Küresel düşeyden yerin gerçek düşeyine (elipsoit).
   const tilt = Math.atan2(z, p) - lat * RAD;
   const flatNorth = north * Math.cos(tilt) - down * Math.sin(tilt);
+  const flatDown = down * Math.cos(tilt) + north * Math.sin(tilt);
   return {
     declination: Math.atan2(east, flatNorth) / RAD,
-    strength: Math.hypot(north, east, down) / 1000
+    strength: Math.hypot(north, east, down) / 1000,
+    horizontal: Math.hypot(flatNorth, east) / 1000,
+    down: flatDown / 1000
+  };
+}
+
+/** Güç bu oranda ya da eğim bu kadar derece farklıysa yakında metal vardır. */
+const STRENGTH_LIMIT = 0.25;
+const DIP_LIMIT = 10;
+
+export interface Disturbance {
+  metal: boolean;
+  /** Bozulmanın pusulada yapması beklenen hata (derece). */
+  error: number;
+}
+
+/**
+ * Ölçülen alan (güç ve aşağı parçası, mikrotesla) beklenenden ne kadar uzak. Fazlalığın yalnızca iki yönü görülebilir;
+ * pusulayı saptıran üçüncü yönde de benzer büyüklükte olduğu varsayılır.
+ */
+export function disturbance(expected: MagneticField, strength: number, down: number): Disturbance {
+  const flat = Math.sqrt(Math.max(0, strength ** 2 - down ** 2));
+  const dip = (h: number, z: number) => Math.atan2(z, h) / RAD;
+  const extra = Math.hypot(flat - expected.horizontal, down - expected.down) / Math.SQRT2;
+  return {
+    metal: Math.abs(strength / expected.strength - 1) > STRENGTH_LIMIT || Math.abs(dip(flat, down) - dip(expected.horizontal, expected.down)) > DIP_LIMIT,
+    error: Math.atan(extra / expected.horizontal) / RAD
   };
 }

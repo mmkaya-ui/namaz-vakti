@@ -1,12 +1,42 @@
-import { Coordinates, Qibla } from 'adhan';
-import { moonAt, sunAt, turnTo, type SkyPoint } from '@/services/sky';
+import { moonAt, sunAt, turn, turnTo, type SkyPoint } from '@/services/sky';
 import type { Coords, QiblaMethod, QiblaSettings } from '@/types';
 
 const KAABA: Coords = { lat: 21.4225241, lng: 39.8261818 };
 const RAD = Math.PI / 180;
 
-/** Kâbe'nin gerçek kuzeyden saat yönünde yönü (derece). */
-export const qiblaBearing = ({ lat, lng }: Coords): number => Qibla(new Coordinates(lat, lng));
+function sphereBearing({ lat, lng }: Coords): number {
+  const d = (KAABA.lng - lng) * RAD;
+  const [here, there] = [lat * RAD, KAABA.lat * RAD];
+  return turn(Math.atan2(Math.sin(d), Math.cos(here) * Math.tan(there) - Math.sin(here) * Math.cos(d)) / RAD);
+}
+
+/**
+ * Kâbe'nin gerçek kuzeyden saat yönünde yönü (derece): en kısa yolun başlangıcı.
+ * Dünya küre değil elipsoittir (WGS84, Vincenty); küreye göre 0,1 derece kadar fark eder.
+ */
+export function qiblaBearing(coords: Coords): number {
+  const flat = 1 / 298.257223563;
+  const wide = (KAABA.lng - coords.lng) * RAD;
+  const here = Math.atan((1 - flat) * Math.tan(coords.lat * RAD));
+  const there = Math.atan((1 - flat) * Math.tan(KAABA.lat * RAD));
+  const [s1, c1, s2, c2] = [Math.sin(here), Math.cos(here), Math.sin(there), Math.cos(there)];
+  let l = wide;
+  for (let i = 0; i < 100; i++) {
+    const sinA = Math.hypot(c2 * Math.sin(l), c1 * s2 - s1 * c2 * Math.cos(l));
+    // Kâbe'nin yanında ya da tam karşısında yön belirsizdir; küre hesabı yeter.
+    if (sinA < 1e-9) break;
+    const cosA = s1 * s2 + c1 * c2 * Math.cos(l);
+    const sinB = (c1 * c2 * Math.sin(l)) / sinA;
+    const cos2 = 1 - sinB * sinB;
+    const middle = cos2 < 1e-12 ? 0 : cosA - (2 * s1 * s2) / cos2;
+    const k = (flat / 16) * cos2 * (4 + flat * (4 - 3 * cos2));
+    const next = wide + (1 - k) * flat * sinB * (Math.atan2(sinA, cosA) + k * sinA * (middle + k * cosA * (2 * middle * middle - 1)));
+    if (Math.abs(next) > Math.PI + 0.1) break;
+    if (Math.abs(next - l) < 1e-11) return turn(Math.atan2(c2 * Math.sin(next), c1 * s2 - s1 * c2 * Math.cos(next)) / RAD);
+    l = next;
+  }
+  return sphereBearing(coords);
+}
 
 export function kaabaDistanceKm({ lat, lng }: Coords): number {
   const dLat = (KAABA.lat - lat) * RAD;

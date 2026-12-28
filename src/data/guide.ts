@@ -56,10 +56,10 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       title: 'Kıble',
       items: [
         { label: 'Açma', text: 'Vakitler sayfasındaki “{qiblaTitle}” satırına dokunun. Konumunuz Ayarlar’da seçtiğiniz yerdir.' },
-        { label: '{qiblaCompass}', text: 'Telefonu yatay tutun, yazan yöne dönün. Metal, mıknatıslı kılıf ve araba pusulayı şaşırtır; ekran bunu fark ederse uyarır.' },
+        { label: '{qiblaCompass}', text: 'Telefonu yatay tutun, yazan yöne dönün. Metal, mıknatıslı kılıf ve araba pusulayı şaşırtır; ekran bunu fark ederse uyarır. Uygulamada “{qiblaTurnStart}” düğmesiyle yerinizde bir tur dönün: telefonun ve kılıfın kendi etkisi hesaptan çıkar, çevredeki metalin etkisi kalır.' },
         { label: '{qiblaSun}', text: 'Kamera gündüz güneşi, gece ayı bulur ve yönü saatten hesaplar. Ekrana bakın, güneşe değil. Görüntü telefonunuzdan çıkmaz.' },
         { label: '{qiblaShadow}', text: 'Telefonu düz bir yere koyun, kalemi ortadaki noktaya dik tutun. Gölgesi çizgiye gelene kadar telefonu çevirin.' },
-        { label: '{qiblaMap}', text: 'Yeşil çizgi kıbleye gider. Evinizin duvarının veya sokağınızın çizgiyle yaptığı açıya bakın. İnternet gerekir.' },
+        { label: '{qiblaMap}', text: 'Haritada yerinizi, sonra dışarıda gördüğünüz bir yeri (cami, kule) seçin. Telefonu oraya doğrultun; uygulama kıbleye kadar sizi döndürür. Aynı yerde bir dahaki sefere yalnız doğrultmak yeter. Pusula kullanılmaz, internet gerekir.' },
         { label: 'Seçenekler', text: 'Sağ üstteki düğmeyle yöntemleri açıp kapatır, hangisinin önce geleceğini seçersiniz.' }
       ]
     },
@@ -196,10 +196,10 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       title: 'Qibla',
       items: [
         { label: 'Opening it', text: 'Tap the “{qiblaTitle}” row on the Times page. It uses the location chosen in Settings.' },
-        { label: '{qiblaCompass}', text: 'Hold the phone flat and turn as shown. Metal, magnetic cases and cars disturb the compass; the screen warns you when it notices this.' },
+        { label: '{qiblaCompass}', text: 'Hold the phone flat and turn as shown. Metal, magnetic cases and cars disturb the compass; the screen warns you when it notices this. In the app, tap “{qiblaTurnStart}” and turn once on the spot: the effect of the phone and its case is removed, the effect of metal around you is not.' },
         { label: '{qiblaSun}', text: 'The camera finds the sun by day and the moon by night, and works out the direction from the time. Look at the screen, not at the sun. The picture stays on your phone.' },
         { label: '{qiblaShadow}', text: 'Lay the phone on a level surface and hold a pen upright on the centre dot. Turn the phone until the shadow lies on the line.' },
-        { label: '{qiblaMap}', text: 'The green line leads to the qibla. Look at the angle it makes with your wall or street. Internet is needed.' },
+        { label: '{qiblaMap}', text: 'Choose your place on the map, then a place you can see outside (a mosque, a tower). Point the phone at it and the app guides you round to the qibla. Next time in the same place you only need to point. No compass is used; internet is needed.' },
         { label: 'Options', text: 'The button at the top right turns methods on and off and chooses which one opens first.' }
       ]
     },
@@ -336,10 +336,10 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       title: 'Qibla',
       items: [
         { label: 'Öffnen', text: 'Tippen Sie auf der Seite Zeiten auf die Zeile „{qiblaTitle}“. Es gilt der in den Einstellungen gewählte Ort.' },
-        { label: '{qiblaCompass}', text: 'Halten Sie das Telefon flach und drehen Sie sich wie angezeigt. Metall, Magnethüllen und Autos stören den Kompass; die Anzeige warnt, wenn sie das bemerkt.' },
+        { label: '{qiblaCompass}', text: 'Halten Sie das Telefon flach und drehen Sie sich wie angezeigt. Metall, Magnethüllen und Autos stören den Kompass; die Anzeige warnt, wenn sie das bemerkt. In der App tippen Sie auf „{qiblaTurnStart}“ und drehen sich einmal auf der Stelle: Der Einfluss von Handy und Hülle wird herausgerechnet, der von Metall in der Umgebung nicht.' },
         { label: '{qiblaSun}', text: 'Die Kamera findet tagsüber die Sonne und nachts den Mond und berechnet die Richtung aus der Uhrzeit. Schauen Sie auf den Bildschirm, nicht in die Sonne. Das Bild bleibt auf dem Telefon.' },
         { label: '{qiblaShadow}', text: 'Legen Sie das Telefon auf eine ebene Fläche und halten Sie einen Stift senkrecht auf den Mittelpunkt. Drehen Sie das Telefon, bis der Schatten auf der Linie liegt.' },
-        { label: '{qiblaMap}', text: 'Die grüne Linie führt zur Qibla. Achten Sie auf den Winkel zu Ihrer Wand oder Straße. Internet ist nötig.' },
+        { label: '{qiblaMap}', text: 'Wählen Sie auf der Karte Ihren Standort und dann einen Ort, den Sie draußen sehen (Moschee, Turm). Richten Sie das Telefon dorthin, die App führt Sie dann zur Qibla. Beim nächsten Mal am selben Ort genügt das Ausrichten. Ohne Kompass, Internet ist nötig.' },
         { label: 'Optionen', text: 'Mit der Taste oben rechts schalten Sie Methoden ein und aus und wählen, welche zuerst erscheint.' }
       ]
     },

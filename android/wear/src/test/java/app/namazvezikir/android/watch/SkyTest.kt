@@ -8,9 +8,14 @@ import java.time.Instant
 class SkyTest {
     @Test
     fun qiblaMatchesPhone() {
-        assertEquals(151.62, Sky.qibla(41.0082, 28.9784), 0.05)
-        assertEquals(136.7, Sky.qibla(52.52, 13.405), 0.1)
-        assertEquals(58.5, Sky.qibla(40.7128, -74.006), 0.1)
+        assertEquals(151.514, Sky.qibla(41.0082, 28.9784), 0.002)
+        assertEquals(136.577, Sky.qibla(52.52, 13.405), 0.002)
+        assertEquals(58.396, Sky.qibla(40.7128, -74.006), 0.002)
+        assertEquals(295.025, Sky.qibla(-6.2088, 106.8456), 0.002)
+        // Kâbe'nin yanı ve tam karşısı: sonuç yine bir sayıdır.
+        assertEquals(0.0, Sky.turnTo(180.0, Sky.qibla(21.5225241, 39.8261818)), 0.01)
+        assertEquals(false, Sky.qibla(-21.4225241, -140.1738182).isNaN())
+        assertEquals(false, Sky.qibla(21.4225241, 39.8261818).isNaN())
     }
 
     /** PyEphem değerleri: telefondaki denemeyle aynı satırlar. */

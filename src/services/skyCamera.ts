@@ -70,24 +70,30 @@ export function findGlows(data: Uint8ClampedArray, width: number, height: number
   return glows.sort((a, b) => b.radius - a.radius).slice(0, 12);
 }
 
+/** Merceğin ortasının görüntünün ortasından kayması: telefonun sağına ve yukarısına, odak uzaklığına oranla. */
+export type LensCentre = [number, number];
+const CENTRED: LensCentre = [0, 0];
+
 /** Karedeki noktanın telefonun eksenlerindeki yönü. focal: odak uzaklığı, piksel. */
-export function pixelRay(x: number, y: number, width: number, height: number, focal: number, angle: number): Vec {
+export function pixelRay(x: number, y: number, width: number, height: number, focal: number, angle: number, centre = CENTRED): Vec {
   const { right, up } = screenAxes(angle);
-  const dx = x - width / 2;
-  const dy = height / 2 - y;
+  const dx = x - width / 2 - (centre[0] * right[0] + centre[1] * right[1]) * focal;
+  const dy = height / 2 - y - (centre[0] * up[0] + centre[1] * up[1]) * focal;
   const length = Math.hypot(dx, dy, focal);
   return [(right[0] * dx + up[0] * dy) / length, (right[1] * dx + up[1] * dy) / length, -focal / length];
 }
 
 /** Gökteki veya yerdeki bir yönün kare üzerindeki yeri; kameranın arkasındaysa null. offset: gerçek azimut - rel azimutu. */
-export function project(ray: Vec, rel: Turn, offset: number, width: number, height: number, focal: number, angle: number) {
+export function project(ray: Vec, rel: Turn, offset: number, width: number, height: number, focal: number, angle: number, centre = CENTRED) {
   const s = Math.sin(offset * RAD);
   const c = Math.cos(offset * RAD);
   const d = toDevice(rel, [ray[0] * c - ray[1] * s, ray[1] * c + ray[0] * s, ray[2]]);
   if (d[2] > -0.02) return null;
   const { right, up } = screenAxes(angle);
   const k = focal / -d[2];
-  return { x: width / 2 + (d[0] * right[0] + d[1] * right[1]) * k, y: height / 2 - (d[0] * up[0] + d[1] * up[1]) * k };
+  const dx = (d[0] * right[0] + d[1] * right[1]) * k + (centre[0] * right[0] + centre[1] * right[1]) * focal;
+  const dy = (d[0] * up[0] + d[1] * up[1]) * k + (centre[0] * up[0] + centre[1] * up[1]) * focal;
+  return { x: width / 2 + dx, y: height / 2 - dy };
 }
 
 export const skyRay = ({ azimuth, altitude }: SkyPoint): Vec => [
@@ -106,6 +112,15 @@ export interface SkyLock {
 /** Kilidin şu anki hatası: bulunduğu andaki hata ve jiroskopun kayması. */
 export const lockError = (lock: SkyLock, now: number) => lock.error + ((now - lock.at) / 60_000) * DRIFT_PER_MINUTE;
 
+/** İncelenen kare. centre: merceğin ortası. base: ölçümün kendi hata tabanı (derece). */
+export interface SkyFrame {
+  width: number;
+  height: number;
+  focal: number;
+  centre?: LensCentre;
+  base?: number;
+}
+
 /** Art arda gelen karelerden güneşin (veya ayın) yerini doğrular. */
 export class SkySearch {
   private samples: { offset: number; height: number; radius: number }[] = [];
@@ -119,13 +134,13 @@ export class SkySearch {
     return Math.min(1, this.samples.length / SAMPLES);
   }
 
-  add(glows: Glow[], frame: { width: number; height: number; focal: number }, pose: Pose, target: SkyPoint, now: number): SkyLock | null {
+  add(glows: Glow[], frame: SkyFrame, pose: Pick<Pose, 'rel' | 'angle'>, target: SkyPoint, now: number): SkyLock | null {
     const { rel, angle } = pose;
     if (!rel) return null;
     const degrees = (pixels: number) => Math.atan(pixels / frame.focal) / RAD;
     const seen = glows
       .map((glow) => {
-        const ray = toWorld(rel, pixelRay(glow.x, glow.y, frame.width, frame.height, frame.focal, angle));
+        const ray = toWorld(rel, pixelRay(glow.x, glow.y, frame.width, frame.height, frame.focal, angle, frame.centre));
         return {
           offset: turnTo(azimuthOf(ray), target.azimuth),
           height: Math.asin(Math.max(-1, Math.min(1, ray[2]))) / RAD - target.altitude,
@@ -150,7 +165,7 @@ export class SkySearch {
     // Güneş tepeye yaklaştıkça aynı ölçüm hatası yönü daha çok bozar.
     if (spread * flat > STEADY) return null;
     const average = (key: 'height' | 'radius') => this.samples.reduce((a, b) => a + b[key], 0) / SAMPLES;
-    const error = Math.hypot(1, average('height'), spread, average('radius') * 0.2) / flat;
+    const error = Math.hypot(frame.base ?? 1, average('height'), spread, average('radius') * 0.2) / flat;
     this.reset();
     return { offset: turnTo(0, first + mean), error, at: now };
   }

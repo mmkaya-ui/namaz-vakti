@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, Compass, MapPin, Moon, RefreshCw, Sun } from 'lucide-react';
 import { LoadingView } from '@/components/LoadingView';
 import type { CalendarTab } from '@/components/views/CalendarView';
-import { formatKm } from '@/components/views/QiblaView';
+import { formatKm } from '@/utils/format';
 import { useApp } from '@/context/AppContext';
 import { checkForUpdates } from '@/hooks/useAndroidAppUpdate';
 import { checkForPwaUpdate } from '@/hooks/usePwaUpdate';

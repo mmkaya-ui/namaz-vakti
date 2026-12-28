@@ -131,7 +131,7 @@ class ZikrNativePlugin : Plugin() {
     // ---- Kıble --------------------------------------------------------------
 
     private val orientation by lazy {
-        OrientationSensor(context) { notifyListeners("orientation", JSObject.fromJSONObject(it)) }
+        OrientationSensor(context, { notifyListeners("orientation", JSObject.fromJSONObject(it)) }, { notifyListeners("turn", JSObject.fromJSONObject(it)) })
     }
     private var orientationWanted = false
 
@@ -140,7 +140,7 @@ class ZikrNativePlugin : Plugin() {
         orientationWanted = true
         orientation.start()
         call.resolve(
-            JSObject().put("compass", orientation.hasCompass).put("focal", OrientationSensor.cameraFocal(context))
+            JSObject().put("compass", orientation.hasCompass).put("turn", orientation.canTurn).put("lens", OrientationSensor.cameraLens(context))
         )
     }
 
@@ -148,6 +148,15 @@ class ZikrNativePlugin : Plugin() {
     fun stopOrientation(call: PluginCall) {
         orientationWanted = false
         orientation.stop()
+        call.resolve()
+    }
+
+    /** Bir tur dönerek ayar; gidişi "turn" olayıyla bildirilir. */
+    @PluginMethod
+    fun measureTurn(call: PluginCall) {
+        val horizontal = call.getDouble("horizontal")
+        val down = call.getDouble("down")
+        if (call.getBoolean("on") == true && horizontal != null && down != null) orientation.startTurn(horizontal, down) else orientation.stopTurn()
         call.resolve()
     }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { magneticField } from '@/services/magnetic';
+import { disturbance, magneticField } from '@/services/magnetic';
 import { firstMethod, kaabaDistanceKm, nextSunOnQibla, qiblaBearing, skyTarget } from '@/services/qibla';
 import { moonAt, sunAt, turnTo } from '@/services/sky';
 
@@ -51,17 +51,48 @@ describe('manyetik alan (WMM2025)', () => {
   });
 });
 
+describe('manyetik alanın bozulması', () => {
+  const field = magneticField(ISTANBUL, new Date('2026-12-27'));
+
+  it('yatay ve aşağı parça gücü verir, eğim İstanbul için 58 derece civarıdır', () => {
+    expect(Math.hypot(field.horizontal, field.down)).toBeCloseTo(field.strength, 3);
+    expect((Math.atan2(field.down, field.horizontal) * 180) / Math.PI).toBeGreaterThan(57);
+    expect((Math.atan2(field.down, field.horizontal) * 180) / Math.PI).toBeLessThan(60);
+  });
+
+  it('temiz alanda uyarmaz, gücü aynı ama yönü bozuk alanda uyarır', () => {
+    const clean = disturbance(field, field.strength + 1, field.down + 1);
+    expect(clean.metal).toBe(false);
+    expect(clean.error).toBeLessThan(4);
+    const bent = disturbance(field, field.strength, field.down - 8);
+    expect(bent.metal).toBe(true);
+    expect(bent.error).toBeGreaterThan(12);
+    expect(disturbance(field, 71.6, 60).metal).toBe(true);
+  });
+});
+
 describe('kıble', () => {
-  it('İstanbul: 151,6 derece ve 2.405 km', () => {
-    expect(qiblaBearing(ISTANBUL)).toBeCloseTo(151.62, 1);
+  it('İstanbul: elipsoitte 151,51 derece ve 2.405 km', () => {
+    // Beklenen yönler jeodezik denklemleri adım adım yürütülerek ayrıca doğrulandı.
+    expect(qiblaBearing(ISTANBUL)).toBeCloseTo(151.514, 2);
+    expect(qiblaBearing({ lat: 52.52, lng: 13.405 })).toBeCloseTo(136.577, 2);
+    expect(qiblaBearing({ lat: 40.7128, lng: -74.006 })).toBeCloseTo(58.396, 2);
+    expect(qiblaBearing({ lat: -6.2088, lng: 106.8456 })).toBeCloseTo(295.025, 2);
     expect(kaabaDistanceKm(ISTANBUL)).toBeCloseTo(2405, -1);
+  });
+
+  it('her yerde sayı verir: Kâbe, tam karşısı, kutuplar', () => {
+    for (const lat of [-90, -21.4225241, 0, 21.4225241, 90]) {
+      for (const lng of [-180, -140.1738182, 0, 39.8261818, 180]) expect(qiblaBearing({ lat, lng })).toBeGreaterThanOrEqual(0);
+    }
+    expect(qiblaBearing({ lat: 21.52, lng: 39.8261818 })).toBeCloseTo(180, 1);
   });
 
   it('güneşin kıbleye geldiği an: o anda azimutu kıbleyle aynı', () => {
     const next = nextSunOnQibla(new Date('2026-12-27T11:06Z'), ISTANBUL);
     expect(next?.toward).toBe(true);
-    expect(next?.at.toISOString().slice(0, 16)).toBe('2026-12-28T08:09');
-    expect(Math.abs(turnTo(151.62, sunAt(next!.at, ISTANBUL).azimuth))).toBeLessThan(0.05);
+    expect(next?.at.toISOString().slice(0, 16)).toBe('2026-12-28T08:08');
+    expect(Math.abs(turnTo(151.514, sunAt(next!.at, ISTANBUL).azimuth))).toBeLessThan(0.05);
   });
 
   it('kutup gecesinde böyle bir an yok', () => {

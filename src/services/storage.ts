@@ -27,7 +27,8 @@ export const STORAGE_KEYS = {
   LAST_PICKED_ASR_PAGE: 'last_picked_asr_page',
   MIGRATED_IDB_V3: 'migrated_to_idb_v3',
   APK_BANNER_DISMISSED: 'apkBannerDismissed',
-  QIBLA_CAMERA: 'qiblaCamera'
+  QIBLA_CAMERA: 'qiblaCamera',
+  QIBLA_SPOTS: 'qiblaSpots'
 } as const;
 
 export const DEFAULTS: {

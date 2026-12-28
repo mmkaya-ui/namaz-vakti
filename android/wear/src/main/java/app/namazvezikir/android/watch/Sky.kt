@@ -1,9 +1,12 @@
 package app.namazvezikir.android.watch
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.asin
+import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.tan
 
@@ -27,7 +30,32 @@ object Sky {
     /** -180..180: artı sağa, eksi sola. */
     fun turnTo(from: Double, to: Double): Double = turn(to - from + 180) - 180
 
+    /** Kâbe'ye giden en kısa yolun başlangıç yönü. Dünya küre değil elipsoittir (WGS84, Vincenty); küreye göre 0,1 derece kadar fark eder. */
     fun qibla(lat: Double, lng: Double): Double {
+        val wide = (KAABA_LNG - lng) * RAD
+        val flat = 1 / 298.257223563
+        val here = atan((1 - flat) * t(lat))
+        val there = atan((1 - flat) * t(KAABA_LAT))
+        var l = wide
+        repeat(100) {
+            val x = cos(here) * sin(there) - sin(here) * cos(there) * cos(l)
+            val sinA = hypot(cos(there) * sin(l), x)
+            // Kâbe'nin yanında ya da tam karşısında yön belirsizdir; küre hesabı yeter.
+            if (sinA < 1e-9) return sphere(lat, lng)
+            val cosA = sin(here) * sin(there) + cos(here) * cos(there) * cos(l)
+            val sinB = cos(here) * cos(there) * sin(l) / sinA
+            val cos2 = 1 - sinB * sinB
+            val middle = if (cos2 < 1e-12) 0.0 else cosA - 2 * sin(here) * sin(there) / cos2
+            val k = flat / 16 * cos2 * (4 + flat * (4 - 3 * cos2))
+            val next = wide + (1 - k) * flat * sinB * (atan2(sinA, cosA) + k * sinA * (middle + k * cosA * (2 * middle * middle - 1)))
+            if (abs(next) > PI + 0.1) return sphere(lat, lng)
+            if (abs(next - l) < 1e-11) return turn(atan2(cos(there) * sin(next), cos(here) * sin(there) - sin(here) * cos(there) * cos(next)) / RAD)
+            l = next
+        }
+        return sphere(lat, lng)
+    }
+
+    private fun sphere(lat: Double, lng: Double): Double {
         val d = KAABA_LNG - lng
         return turn(atan2(s(d), c(lat) * t(KAABA_LAT) - s(lat) * c(d)) / RAD)
     }

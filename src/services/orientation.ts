@@ -1,4 +1,4 @@
-import { addOrientationListener, isNativeAndroid, startOrientation, stopOrientation } from '@/services/nativeBridge';
+import { addOrientationListener, isNativeAndroid, startOrientation, stopOrientation, type NativeLens } from '@/services/nativeBridge';
 import { turn } from '@/services/sky';
 
 /** 3x3 dönüş (satır satır): telefonun eksenlerinden dünyaya (x doğu, y kuzey, z yukarı). */
@@ -63,9 +63,13 @@ export interface Pose {
   error: number | null;
   /** Ölçülen manyetik alan (mikrotesla); bilinmiyorsa null. */
   field: number | null;
+  /** Alanın aşağı parçası (mikrotesla); bilinmiyorsa null. */
+  down: number | null;
   /** Jiroskopla tutulan duruş: yönü rastgele başlar, sonra telefonla aynı döner. */
   rel: Turn | null;
   angle: number;
+  /** Ölçüldüğü an (Unix, ms). */
+  at: number;
   /** Sensör her yeniden açıldığında değişir; jiroskopun eski yönü o zaman geçersizdir. */
   run: number;
 }
@@ -90,21 +94,42 @@ export async function askOrientationPermission(): Promise<boolean> {
   }
 }
 
-/** Duruşu dinler. Dönen işlev dinlemeyi bitirir. onFocal: kameranın odak oranı (biliniyorsa). */
-export function watchPose(onPose: (pose: Pose) => void, onFocal?: (focal: number) => void): () => void {
+/** Yakın iki duruşun arası; kamera karesinin çekildiği an için. Verilen an aralığın dışındaysa null. */
+export function relAt(history: Pose[], at: number): Turn | null {
+  for (let i = history.length - 1; i > 0; i--) {
+    const [a, b] = [history[i - 1], history[i]];
+    if (at < a.at || at > b.at) continue;
+    if (!a.rel || !b.rel || a.run !== b.run || a.angle !== b.angle) return null;
+    const part = b.at > a.at ? (at - a.at) / (b.at - a.at) : 1;
+    // Aradaki dönüş en çok birkaç derecedir; satırların arası almak yeter.
+    return a.rel.map((v, k) => v + (b.rel![k] - v) * part);
+  }
+  return null;
+}
+
+export interface PoseDevice {
+  lens: NativeLens | null;
+  /** Bir tur dönerek ayar yapılabilir. */
+  canTurn: boolean;
+}
+
+/** Duruşu dinler. Dönen işlev dinlemeyi bitirir. onDevice: telefonun kamerası ve sensörleri (biliniyorsa). */
+export function watchPose(onPose: (pose: Pose) => void, onDevice?: (device: PoseDevice) => void): () => void {
   if (isNativeAndroid()) {
-    const unsubscribe = addOrientationListener(({ abs, rel, error, field, run }) => {
+    const unsubscribe = addOrientationListener(({ abs, rel, error, field, down, at, run }) => {
       const angle = screenAngle();
       onPose({
         magnetic: abs ? headingOf(fromQuaternion(abs), angle) : null,
         error: error >= 0 ? error : null,
         field: field > 0 ? field : null,
+        down: down ?? null,
         rel: rel ? fromQuaternion(rel) : null,
         angle,
+        at: at ?? Date.now(),
         run
       });
     });
-    void startOrientation().then((info) => info?.focal && onFocal?.(info.focal));
+    void startOrientation().then((info) => info && onDevice?.({ lens: info.lens ?? null, canTurn: info.turn === true }));
     return () => {
       unsubscribe();
       void stopOrientation();
@@ -127,7 +152,8 @@ export function watchPose(onPose: (pose: Pose) => void, onFocal?: (focal: number
       magnetic = accuracy < 0 ? null : event.webkitCompassHeading;
       error = accuracy < 0 ? null : accuracy;
     }
-    onPose({ magnetic, error, field: null, rel: fromEuler(alpha, beta, gamma), angle: screenAngle(), run: 0 });
+    const at = Date.now() - Math.min(200, Math.max(0, performance.now() - event.timeStamp));
+    onPose({ magnetic, error, field: null, down: null, rel: fromEuler(alpha, beta, gamma), angle: screenAngle(), at, run: 0 });
   };
   if (absolute) window.addEventListener('deviceorientationabsolute', onAbsolute);
   window.addEventListener('deviceorientation', onRelative);

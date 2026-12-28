@@ -38,13 +38,14 @@ export function Note({ icon, warn = false, children }: { icon: ReactNode; warn?:
   );
 }
 
-export function BigButton({ primary = false, onClick, children }: { primary?: boolean; onClick: () => void; children: ReactNode }) {
+export function BigButton({ primary = false, disabled = false, onClick, children }: { primary?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   const { fs } = useApp();
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={onClick}
-      className={`w-full min-h-[46px] px-3 py-2 rounded-xl font-semibold transition active:scale-[0.98] ${
+      className={`w-full min-h-[46px] px-3 py-2 rounded-xl font-semibold transition active:scale-[0.98] disabled:opacity-40 ${
         primary
           ? 'bg-emerald-700 hover:bg-emerald-600 text-white'
           : 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'

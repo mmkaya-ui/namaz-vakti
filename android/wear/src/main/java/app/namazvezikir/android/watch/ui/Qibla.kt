@@ -35,6 +35,7 @@ import app.namazvezikir.android.R
 import app.namazvezikir.android.watch.Compass
 import app.namazvezikir.android.watch.Heading
 import app.namazvezikir.android.watch.Sky
+import app.namazvezikir.android.watch.TurnLock
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -56,7 +57,31 @@ fun QiblaScreen(close: () -> Unit) {
     var bySun by remember { mutableStateOf(data.qiblaStart == "sun" || (!compass.hasCompass && data.qiblaStart != "compass")) }
     /** Güneş üstteyken dokunulduğunda: o anki güneş yönü ile jiroskop yönü arasındaki fark. */
     var locked by remember { mutableStateOf<Double?>(null) }
+    /** Bir tur dönerek ayar: sonucu, dönülen kısım (ayar sürmüyorsa null) ve metal yüzünden olmadığı. */
+    var turned by remember { mutableStateOf<TurnLock?>(null) }
+    var turning by remember { mutableStateOf<Double?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    val vibrator = remember { context.getSystemService(Vibrator::class.java) }
     val qibla = data.qibla
+    val canTurn = compass.hasCompass && compass.hasGyro
+
+    fun startTurn() {
+        failed = false
+        turned = null
+        bySun = false
+        compass.startTurn { progress, lock ->
+            turning = progress.takeIf { it < 1 }
+            if (progress < 1) return@startTurn
+            turned = lock
+            failed = lock == null
+            vibrator?.vibrate(VibrationEffect.createOneShot(if (lock == null) 300 else 90, VibrationEffect.DEFAULT_AMPLITUDE))
+        }
+    }
+
+    fun cancelTurn() {
+        compass.cancelTurn()
+        turning = null
+    }
 
     DisposableEffect(compass, owner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -65,6 +90,9 @@ fun QiblaScreen(close: () -> Unit) {
                 compass.stop()
                 // Sensör durunca jiroskopun başlangıcı değişebilir; güneş yeniden gösterilir.
                 locked = null
+                turned = null
+                turning = null
+                failed = false
             }
         }
         owner.lifecycle.addObserver(observer)
@@ -77,15 +105,17 @@ fun QiblaScreen(close: () -> Unit) {
     }
 
     val gyro = pose?.gyro
-    val heading = if (!bySun) pose?.north else locked?.let { l -> gyro?.let { Sky.turn(it + l) } }
+    val time = System.currentTimeMillis()
+    val lock = turned?.takeIf { !bySun && it.valid(time) }
+    val heading = if (lock != null) gyro?.let { Sky.turn(it + lock.offset) } else if (!bySun) pose?.north else locked?.let { l -> gyro?.let { Sky.turn(it + l) } }
     val gap = heading?.let { Sky.turnTo(it, qibla) }
-    val error = pose?.error
-    val metal = !bySun && pose?.metal == true
-    val unsure = !bySun && (metal || pose?.needsCalibration == true || (error != null && error > 20))
+    val error = lock?.error(time) ?: pose?.error
+    val metal = !bySun && lock == null && pose?.metal == true
+    val unsure = !bySun && lock == null && (metal || pose?.needsCalibration == true || (error != null && error > 20))
     var found by remember { mutableStateOf(false) }
-    val near = gap != null && !unsure && pose?.flat != false && abs(gap) <= if (found) LOST else FOUND
+    val near = gap != null && !unsure && !failed && turning == null && pose?.flat != false && abs(gap) <= if (found) LOST else FOUND
     LaunchedEffect(near) {
-        if (near && !found) context.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 90, 70, 180), -1))
+        if (near && !found) vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 90, 70, 180), -1))
         found = near
     }
 
@@ -98,7 +128,22 @@ fun QiblaScreen(close: () -> Unit) {
             letters = if (data.lang == "tr") "KDGB" else if (data.lang == "de") "NOSW" else "NESW"
         )
         val source = remember { MutableInteractionSource() }
+        val how = if (bySun) word("bySun") else error?.let { word("error").replace("{n}", "${it.roundToInt()}") }.orEmpty()
         when {
+            turning != null -> {
+                TurnRing(turning ?: 0.0)
+                Label(((turning ?: 0.0) * 100).roundToInt().let { if (data.lang == "tr") "%$it" else "$it%" }, 192, 170, 58, White, FontWeight.Bold, 210)
+                Label(word("turn1"), 192, 212, 28, White, FontWeight.SemiBold, 214)
+                Label(word("turn2"), 192, 244, 28, White, FontWeight.SemiBold, 200)
+                RoundButton(166, 262, 52, R.drawable.ic_close, word("stop"), Button, White, 26) { cancelTurn() }
+            }
+            failed -> {
+                Icon0(R.drawable.ic_warn, Color(0xFFFDBA74))
+                Label(word("turnBad"), 192, 184, 32, White, FontWeight.SemiBold, 224)
+                Label(word("turnBadHow"), 192, 218, 26, Color(0xFFFDBA74), FontWeight.SemiBold, 214)
+                Pill(107, 240, 170, 50, word("retry"), Button, White, 24) { startTurn() }
+                RoundButton(168, 296, 48, R.drawable.ic_close, word("stop"), Button, Soft, 24) { failed = false }
+            }
             bySun && !sunUsable -> {
                 Label(word("sunLow"), 192, 180, 34, White, FontWeight.SemiBold, 230)
                 Label(word("sunLowHow"), 192, 214, 25, Soft, FontWeight.Normal, 230)
@@ -112,29 +157,45 @@ fun QiblaScreen(close: () -> Unit) {
                 Label(word("sunTap"), 192, 272, 24, Gold, FontWeight.SemiBold, 200)
                 Box(Modifier.fillMaxSize().clickable(source, null) { gyro?.let { locked = Sky.turnTo(it, sun.azimuth) } })
             }
-            gap == null -> Label(if (compass.hasCompass) "…" else word("noCompass"), 192, 200, 34, White, FontWeight.SemiBold, 220)
+            gap == null && !metal -> Label(if (compass.hasCompass) "…" else word("noCompass"), 192, 200, 34, White, FontWeight.SemiBold, 220)
             pose?.flat == false -> Label(word("flat"), 192, 204, 30, White, FontWeight.SemiBold, 224)
-            unsure -> {
+            gap == null || unsure -> {
                 Icon0(R.drawable.ic_warn, Color(0xFFFDBA74))
                 Label(word(if (metal) "metal" else "calibrate"), 192, 188, 32, White, FontWeight.SemiBold, 224)
                 val second = if (metal && error != null) word("error").replace("{n}", "${error.roundToInt()}") else word("calibrateHow")
                 Label(second, 192, 222, 26, Color(0xFFFDBA74), FontWeight.SemiBold, 224)
-                if (sunUsable) Pill(107, 244, 170, 52, word("useSun"), Gold, Color(0xFF3B2503), 25) { bySun = true }
+                if (canTurn && sunUsable) {
+                    RoundButton(126, 240, 58, R.drawable.ic_sun, word("useSun"), Gold, Color(0xFF3B2503), 32) { bySun = true }
+                    RoundButton(200, 240, 58, R.drawable.ic_turn, word("turnOnce"), Accent, Dark, 30) { startTurn() }
+                } else if (canTurn) Pill(107, 242, 170, 52, word("turnOnce"), Accent, Dark, 25) { startTurn() }
+                else if (sunUsable) Pill(107, 244, 170, 52, word("useSun"), Gold, Color(0xFF3B2503), 25) { bySun = true }
             }
             near -> {
                 Label(word("qibla"), 192, 196, 58, White, FontWeight.Bold, 210)
                 Label("${qibla.roundToInt()}°", 192, 236, 32, White, FontWeight.Medium)
-                Label(if (bySun) word("bySun") else error?.let { word("error").replace("{n}", "${it.roundToInt()}") }.orEmpty(), 192, 270, 24, Color(0xFFC8E9DB), FontWeight.Normal, 200)
+                Label(how, 192, 270, 24, Color(0xFFC8E9DB), FontWeight.Normal, 200)
             }
             else -> {
                 Label("${abs(gap).roundToInt()}°", 196, 200, 84, White, FontWeight.Bold)
                 Label(word(if (gap > 0) "right" else "leftTurn"), 192, 238, 29, White, FontWeight.Medium, 210)
-                Label(if (bySun) word("bySun") else error?.let { word("error").replace("{n}", "${it.roundToInt()}") }.orEmpty(), 192, 272, 24, Soft, FontWeight.Normal, 200)
-                if (!bySun && sunUsable) RoundButton(166, 284, 52, R.drawable.ic_sun, word("useSun"), Button, Gold, 28) { bySun = true }
+                Label(how, 192, 272, 24, Soft, FontWeight.Normal, 200)
+                val both = canTurn && sunUsable
+                if (!bySun && sunUsable) RoundButton(if (both) 134 else 166, 282, 52, R.drawable.ic_sun, word("useSun"), Button, Gold, 28) { bySun = true }
+                if (!bySun && canTurn) RoundButton(if (both) 198 else 166, 282, 52, R.drawable.ic_turn, word("turnOnce"), Button, Accent, 26) { startTurn() }
                 if (bySun) RoundButton(166, 284, 52, R.drawable.ic_sun, word("useSun"), Button, Gold, 28) { locked = null }
             }
         }
     }
+}
+
+/** Dönülen kısım kadranın kenarında dolar. */
+@Composable
+private fun TurnRing(progress: Double) = Canvas(Modifier.fillMaxSize()) {
+    val thick = size.minDimension * 12 / 384f
+    val edge = Offset(thick / 2, thick / 2)
+    val box = Size(size.width - thick, size.height - thick)
+    drawArc(Button, 0f, 360f, false, edge, box, style = Stroke(thick))
+    drawArc(Accent, -90f, (progress * 360).toFloat(), false, edge, box, style = Stroke(thick, cap = StrokeCap.Round))
 }
 
 @Composable

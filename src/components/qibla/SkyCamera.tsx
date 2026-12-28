@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Camera, Moon, Sun } from 'lucide-react';
 import { BigButton, Headline, Kaaba, Note } from '@/components/qibla/parts';
 import { useApp } from '@/context/AppContext';
-import { headingOf, type Pose } from '@/services/orientation';
+import type { NativeLens } from '@/services/nativeBridge';
+import { headingOf, relAt, type Pose } from '@/services/orientation';
 import { skyTarget } from '@/services/qibla';
-import { DEFAULT_FOCAL, findGlows, lockError, project, SkySearch, skyRay, type SkyLock } from '@/services/skyCamera';
+import { DEFAULT_FOCAL, findGlows, lockError, project, SkySearch, skyRay, type LensCentre, type SkyLock } from '@/services/skyCamera';
 import { sunAt, turn, turnTo } from '@/services/sky';
 import { STORAGE_KEYS, StorageService } from '@/services/storage';
 import type { Coords } from '@/types';
@@ -21,13 +22,16 @@ const SEARCH_MS = 120;
 const CLOUD_MS = 6000;
 /** Gece sokak lambası ay sanılmasın: pusuladan bu kadar uzaksa kabul edilmez. */
 const MOON_LIMIT = 35;
+/** Mercek üreticinin ölçümünden, duruş karenin çekildiği andan biliniyorsa kalan hata (derece). */
+const SHARP = 0.6;
 
 type Status = 'idle' | 'starting' | 'on' | 'denied' | 'missing';
 
 interface SkyCameraProps {
   pose: RefObject<Pose | null>;
+  history: RefObject<Pose[]>;
   current: Pose | null;
-  focal: number | null;
+  lens: NativeLens | null;
   /** Gerçek kuzeye göre pusula (manyetik sapma eklenmiş); yoksa null. */
   compass: number | null;
   coords: Coords;
@@ -91,6 +95,26 @@ interface ExposureTrack {
   getCapabilities?: () => { exposureCompensation?: { min: number; max: number } };
 }
 
+/** Ekrandaki karenin çekildiği an (Unix, ms); tarayıcı bildirmiyorsa 0 kalır. */
+function useFrameTime(video: RefObject<HTMLVideoElement | null>, stream: MediaStream | null) {
+  const at = useRef(0);
+  useEffect(() => {
+    const element = video.current;
+    at.current = 0;
+    if (!stream || !element?.requestVideoFrameCallback) return;
+    let handle = 0;
+    const next = () => {
+      handle = element.requestVideoFrameCallback((_now, frame) => {
+        at.current = frame.captureTime ? Date.now() - (performance.now() - frame.captureTime) : 0;
+        next();
+      });
+    };
+    next();
+    return () => element.cancelVideoFrameCallback(handle);
+  }, [video, stream]);
+  return at;
+}
+
 /** Güneş aranırken görüntü karartılır; böylece güneşin çevresi parlamaz ve ortası belli olur. */
 function useDimmed(stream: MediaStream | null, dim: boolean) {
   useEffect(() => {
@@ -103,7 +127,7 @@ function useDimmed(stream: MediaStream | null, dim: boolean) {
 }
 
 /** Güneşi (gece ayı) kamerayla bulur; yönü saatten bildiği için pusulaya gerek kalmaz. */
-export function SkyCamera({ pose, current, focal, compass, coords, qibla, found, onFound, onMap, onCompass }: SkyCameraProps) {
+export function SkyCamera({ pose, history, current, lens, compass, coords, qibla, found, onFound, onMap, onCompass }: SkyCameraProps) {
   const { t, fs } = useApp();
   const [wanted, setWanted] = useState(() => StorageService.get(STORAGE_KEYS.QIBLA_CAMERA, false));
   const [target, setTarget] = useState(() => skyTarget(new Date(), coords));
@@ -113,7 +137,10 @@ export function SkyCamera({ pose, current, focal, compass, coords, qibla, found,
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [view, setView] = useState({ width: 1, height: 1, focal: 1 });
-  const ratio = focal ?? DEFAULT_FOCAL;
+  const ratio = lens?.focal ?? DEFAULT_FOCAL;
+  const centre = useMemo<LensCentre>(() => [lens?.x ?? 0, lens?.y ?? 0], [lens]);
+  const exact = lens?.exact === true;
+  const frameTime = useFrameTime(videoRef, stream);
   const body = target?.body ?? 'sun';
   useDimmed(stream, body === 'sun' && !found);
 
@@ -176,10 +203,18 @@ export function SkyCamera({ pose, current, focal, compass, coords, qibla, found,
         canvas.width = width;
         canvas.height = height;
       }
+      // Kare ekrana gecikmeyle gelir; telefon kıpırdarken yön, karenin çekildiği andaki duruştan okunur.
+      const then = relAt(history.current ?? [], frameTime.current);
       context.drawImage(video, 0, 0, width, height);
       const glows = findGlows(context.getImageData(0, 0, width, height).data, width, height);
       const at = Date.now();
-      const lock = search.add(glows, { width, height, focal: ratio * FRAME }, now, sky, at);
+      const lock = search.add(
+        glows,
+        { width, height, focal: ratio * FRAME, centre, base: exact && then ? SHARP : 1 },
+        { rel: then ?? now.rel, angle: now.angle },
+        sky,
+        at
+      );
       setProgress(search.progress);
 
       const north = latest.current.compass;
@@ -201,7 +236,7 @@ export function SkyCamera({ pose, current, focal, compass, coords, qibla, found,
       setCloud(aimedSince > 0 && at - aimedSince > CLOUD_MS);
     }, SEARCH_MS);
     return () => window.clearInterval(timer);
-  }, [stream, coords, ratio, pose]);
+  }, [stream, coords, ratio, centre, exact, pose, history, frameTime]);
 
   const others = (
     <>
@@ -250,7 +285,7 @@ export function SkyCamera({ pose, current, focal, compass, coords, qibla, found,
   const relHeading = rel ? headingOf(rel, angle) : null;
   const offset = found ? found.offset : compass !== null && relHeading !== null ? turnTo(relHeading, compass) : null;
   const place = (azimuth: number, altitude: number) =>
-    rel && offset !== null ? project(skyRay({ azimuth, altitude }), rel, offset, view.width, view.height, view.focal, angle) : null;
+    rel && offset !== null ? project(skyRay({ azimuth, altitude }), rel, offset, view.width, view.height, view.focal, angle, centre) : null;
   const inside = (p: { x: number; y: number } | null) => p !== null && p.x > -20 && p.y > -20 && p.x < view.width + 20 && p.y < view.height + 20;
 
   const heading = found && relHeading !== null ? turn(relHeading + found.offset) : null;

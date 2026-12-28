@@ -13,8 +13,9 @@ vi.mock('@capacitor/core', () => ({
     },
     startOrientation: async () => {
       phone.calls.push('start');
-      return { compass: true, focal: 0.75 };
+      return { compass: true, turn: true, lens: { focal: 0.75, x: 0, y: 0, exact: false } };
     },
+    measureTurn: async ({ on }: { on: boolean }) => void phone.calls.push(on ? 'turn' : 'cancel'),
     stopOrientation: async () => void phone.calls.push('stop')
   })
 }));
@@ -25,9 +26,10 @@ import { AppProvider } from '@/context/AppContext';
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
 /** Yatan telefon; üst kenarı manyetik kuzeyden saat yönünde deg kadar dönük. */
 const flat = (deg: number) => [0, 0, Math.sin((-deg * Math.PI) / 360), Math.cos((-deg * Math.PI) / 360)];
-const send = async (deg: number, field = 48) => {
+/** Aşağı parça, alan bozuk değilse İstanbul'daki gibidir. */
+const send = async (deg: number, field = 48, down = field * 0.85, run = 1, at = Date.now()) => {
   for (let i = 0; i < 40; i++) {
-    act(() => phone.listeners.orientation({ abs: flat(deg), rel: flat(deg + 70), error: 6, field, run: 1 }));
+    act(() => phone.listeners.orientation({ abs: flat(deg), rel: flat(deg + 70), error: 6, field, down, at, run }));
   }
   await settle();
 };
@@ -41,7 +43,10 @@ beforeEach(() => {
   localStorage.setItem('appSettings', JSON.stringify({ qibla: { auto: false, last: 'compass' } }));
   phone.calls = [];
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const show = async () => {
   render(
@@ -55,13 +60,13 @@ const show = async () => {
 describe('Kıble ekranı', () => {
   it('pusulaya manyetik sapmayı ekler ve ne kadar döneceğini söyler', async () => {
     await show();
-    // İstanbul: kıble 151,6; sapma 6,1 doğu. Pusula 121,5 iken gerçek yön 127,6.
+    // İstanbul: kıble 151,5; sapma 6,1 doğu. Pusula 121,5 iken gerçek yön 127,6.
     await send(121.5);
     expect(title()).toBe('24° sağa dön');
     await send(145.5);
     expect(title()).toBe('Kıble burada');
     await send(170);
-    expect(title()).toBe('24° sola dön');
+    expect(title()).toBe('25° sola dön');
     expect(screen.getByText(/Hata payı ±6°/)).toBeTruthy();
   });
 
@@ -73,12 +78,135 @@ describe('Kıble ekranı', () => {
     expect(screen.getByText(/pusula şaşıyor/)).toBeTruthy();
   });
 
-  it('gölge ve haritada sensör dinlenmez', async () => {
+  it('gücü normal ama eğimi bozuk alanda da uyarır', async () => {
+    await show();
+    await send(100, 48, 30);
+    expect(screen.getByText(/pusula şaşıyor/)).toBeTruthy();
+  });
+
+  it('bir tur dönerek ayarlanınca yön jiroskoptan alınır', async () => {
+    await show();
+    await send(121.5);
+    fireEvent.click(screen.getByRole('button', { name: /Bir tur dönerek/ }));
+    expect(title()).toBe('Yerinde bir tur dön');
+    act(() => phone.listeners.turn({ progress: 0.5, run: 1 }));
+    expect(screen.getByRole('img', { name: '%50' })).toBeTruthy();
+    // Pusula 10 derece şaşıyordu: manyetik kuzey jiroskopta 60 derecede.
+    act(() => phone.listeners.turn({ progress: 1, north: 60, error: 3, run: 1 }));
+    await send(121.5);
+    expect(title()).toBe('14° sağa dön');
+    expect(screen.getByText(/dönerek ayarlandı, hata payı ±(3|4)°/)).toBeTruthy();
+    expect(phone.calls).toEqual(['start', 'turn']);
+  });
+
+  it('çevredeki metal ağır basarsa ayar kullanılmaz, vazgeçince pusulaya dönülür', async () => {
+    await show();
+    await send(121.5);
+    fireEvent.click(screen.getByRole('button', { name: /Bir tur dönerek/ }));
+    act(() => phone.listeners.turn({ progress: 1, north: 60, error: 20, run: 1 }));
+    expect(screen.getByText(/ayar yapılamadı/)).toBeTruthy();
+    expect(title()).toBe('24° sağa dön');
+    fireEvent.click(screen.getByRole('button', { name: /Bir tur dönerek/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' }));
+    await settle();
+    expect(phone.calls).toEqual(['start', 'turn', 'turn', 'cancel']);
+    expect(title()).toBe('24° sağa dön');
+  });
+
+  it('tur sürerken sensör yeniden açılırsa tur bırakılır', async () => {
+    await show();
+    await send(121.5);
+    fireEvent.click(screen.getByRole('button', { name: /Bir tur dönerek/ }));
+    act(() => phone.listeners.turn({ progress: 0.5, run: 1 }));
+    await send(121.5, 48, 41, 2);
+    expect(phone.calls).toEqual(['start', 'turn', 'cancel']);
+    expect(title()).toBe('24° sağa dön');
+  });
+
+  it('gölgede sensör dinlenmez', async () => {
     await show();
     fireEvent.click(screen.getByRole('tab', { name: 'Gölge' }));
     await settle();
     expect(phone.calls).toEqual(['start', 'stop']);
     expect(saved().last).toBe('shadow');
+  });
+
+  /** Kutunun boyu jsdom'da sıfırdır; 400x400 sayılır, ortası (200, 200). */
+  const openMap = async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400);
+    await show();
+    fireEvent.click(screen.getByRole('tab', { name: 'Harita' }));
+    await settle();
+  };
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const closed = (name: string) => (screen.getByRole('button', { name }) as HTMLButtonElement).disabled;
+  const touch = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y: number) => {
+    const event = new MouseEvent(type.toLowerCase(), { bubbles: true, clientX: x, clientY: y });
+    fireEvent(screen.getByTestId('qibla-map'), Object.assign(event, { pointerId: 1 }));
+  };
+
+  it('haritada görülen yere doğrultunca kıbleye döndürür, pusulaya bakmaz', async () => {
+    await openMap();
+    expect(title()).toBe('Neredesin?');
+    press('Buradayım');
+    expect(title()).toBe('Gördüğün bir yere dokun');
+    expect(closed('Burayı görüyorum')).toBe(true);
+    // Tam doğudaki bir yer: 180 piksel sağda.
+    touch('pointerDown', 380, 200);
+    touch('pointerMove', 383, 202);
+    touch('pointerUp', 383, 202);
+    press('Burayı görüyorum');
+    expect(title()).toBe('Telefonu oraya doğrult');
+    expect(screen.getByText('Kıble, seçtiğin yerin 62° sağında.')).toBeTruthy();
+    expect(closed('Oraya bakıyorum')).toBe(true);
+    // Jiroskopun yönü daha oturmadı.
+    await send(10, 90, 70, 1, Date.now() - 5000);
+    expect(closed('Oraya bakıyorum')).toBe(true);
+    // Pusula metal yüzünden bambaşka bir yönü gösterse de sonuç değişmez.
+    await send(10, 90);
+    press('Oraya bakıyorum');
+    await send(10, 90);
+    expect(title()).toBe('62° sağa dön');
+    await send(50, 90);
+    expect(title()).toBe('22° sağa dön');
+    await send(71.6, 90);
+    expect(title()).toBe('Kıble burada');
+    // Sensör yeniden açılınca telefonun yönü bilinmez.
+    await send(71.6, 90, 70, 2);
+    expect(title()).toBe('Telefonu oraya doğrult');
+    expect(closed('Oraya bakıyorum')).toBe(true);
+  });
+
+  it('aynı yerde yeniden açılınca seçilen yeri hatırlar', async () => {
+    localStorage.setItem('qiblaSpots', JSON.stringify([{ near: { lat: 41.0083, lng: 28.9785 }, here: { lat: 41.0082, lng: 28.9784 }, mark: { lat: 41.02, lng: 28.9784 } }]));
+    await openMap();
+    expect(title()).toBe('Yine burada mısın?');
+    press('Evet, buradayım');
+    await send(200, 48, 41, 1, Date.now() - 5000);
+    await send(200);
+    press('Oraya bakıyorum');
+    await send(200);
+    expect(title()).toBe('152° sağa dön');
+    press('Yeniden doğrult');
+    press('Başka yer seç');
+    expect(title()).toBe('Gördüğün bir yere dokun');
+  });
+
+  it('kaydırmak yer seçmez, yakın yer uyarır, başka yerdeyim deyince baştan başlar', async () => {
+    localStorage.setItem('qiblaSpots', JSON.stringify([{ near: { lat: 41.0083, lng: 28.9785 }, here: { lat: 41.0082, lng: 28.9784 }, mark: { lat: 41.02, lng: 28.9784 } }]));
+    await openMap();
+    press('Başka yerdeyim');
+    expect(title()).toBe('Neredesin?');
+    press('Buradayım');
+    touch('pointerDown', 200, 200);
+    touch('pointerMove', 260, 200);
+    touch('pointerUp', 260, 200);
+    expect(closed('Burayı görüyorum')).toBe(true);
+    // Harita 60 piksel sağa kaydı, bulunulan yer de; ondan 20 piksel ötesi 20 metre bile değil.
+    touch('pointerDown', 280, 200);
+    touch('pointerUp', 280, 200);
+    expect(screen.getByText(/çok yakın/)).toBeTruthy();
   });
 
   it('kapatılan yöntem sekmelerden kalkar ve ayar saklanır', async () => {

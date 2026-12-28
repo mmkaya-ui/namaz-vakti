@@ -169,7 +169,28 @@ export interface NativeOrientation {
   rel?: number[];
   error: number;
   field: number;
+  /** Alanın aşağı parçası (mikrotesla); bilinmiyorsa yok. */
+  down?: number;
+  /** Duruşun ölçüldüğü an (Unix, ms). */
+  at?: number;
   run: number;
+}
+
+/** Bir tur dönerek ayarın gidişi. Bitince north ve error gelir (derece). */
+export interface NativeTurn {
+  progress: number;
+  north?: number;
+  error?: number;
+  run: number;
+}
+
+/** Arka kamera. focal: odak uzaklığı / uzun kenar. x, y: merceğin ortası, telefonun sağına ve yukarısına (odak uzaklığına oranla). */
+export interface NativeLens {
+  focal: number;
+  x: number;
+  y: number;
+  /** Değerler üreticinin ölçümünden geliyorsa true. */
+  exact: boolean;
 }
 
 /** name: bağlı saatin adı, yoksa boş. app: uygulama o saatte yüklü. */
@@ -191,7 +212,8 @@ interface ZikrNativePluginInterface {
   openAppDetailsSettings(): Promise<void>;
   getLocation(): Promise<NativeLocation>;
   openLocationSettings(): Promise<void>;
-  startOrientation(): Promise<{ compass: boolean; focal?: number }>;
+  startOrientation(): Promise<{ compass: boolean; turn?: boolean; lens?: NativeLens }>;
+  measureTurn(options: { on: boolean; horizontal?: number; down?: number }): Promise<void>;
   stopOrientation(): Promise<void>;
   startSession(
     options: NativeSessionInput & { surface: ZikrSurface; settings: NativeZikrSettings }
@@ -329,10 +351,17 @@ export const openLocationSettings = () => quietly(() => ZikrNative.openLocationS
 
 // ---- Kıble ------------------------------------------------------------------
 
-/** focal: arka kameranın odak uzaklığı / algılayıcının uzun kenarı. */
 export const startOrientation = () => quietly(() => ZikrNative.startOrientation());
 
 export const stopOrientation = () => quietly(() => ZikrNative.stopOrientation());
+
+/** Bir tur dönerek ayarı başlatır ya da bırakır. Beklenen yatay ve aşağı alan mikrotesladır. */
+export const measureTurn = (on: boolean, field?: { horizontal: number; down: number }) =>
+  quietly(() => ZikrNative.measureTurn({ on, horizontal: field?.horizontal, down: field?.down }));
+
+export function addTurnListener(callback: (turn: NativeTurn) => void): () => void {
+  return subscribeNativeEvent<NativeTurn>('turn', callback);
+}
 
 export function addOrientationListener(callback: (orientation: NativeOrientation) => void): () => void {
   return subscribeNativeEvent<NativeOrientation>('orientation', callback);
