@@ -22,7 +22,7 @@ function frame(circles: [number, number, number][], sky = [90, 140, 200]): Uint8
 
 /** Dik tutulan telefon: kamera azimuta ve yüksekliğe bakar. */
 const facing = (azimuth: number, altitude: number): Turn => fromEuler(-azimuth, 90 + altitude, 0);
-const pose = (rel: Turn, angle = 0, at = 0): Pose => ({ magnetic: null, error: null, field: null, down: null, rel, angle, at, run: 0 });
+const pose = (rel: Turn, angle = 0, at = 0): Pose => ({ magnetic: null, error: null, field: null, down: null, rel, up: null, angle, at, run: 0 });
 
 describe('telefonun duruşu', () => {
   it('yatarken ve dik tutulurken aynı yönü verir', () => {

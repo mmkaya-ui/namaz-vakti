@@ -28,23 +28,23 @@ export function sightOf(here: Coords, mark: Coords): { bearing: number; metres: 
   };
 }
 
-/** Telefonu elle doğrultmanın hatası (derece). */
-const AIM = 3;
+/** Telefonu doğrultmanın hatası (derece): uzun kenarı boyunca bakarak ve kameradaki çizgiyle. */
+export const AIM = { edge: 3, camera: 1 };
 /** İki noktanın haritadaki yerinin toplam hatası (metre). */
 const SPOT_M = 8;
 
 /** Seçilen yerden alınan yönün hatası; yer yakınsa haritadaki birkaç metre büyük bir açı eder. */
-export const sightError = (metres: number) => Math.hypot(AIM, Math.atan2(SPOT_M, metres) / RAD);
+export const sightError = (metres: number, aim: number) => Math.hypot(aim, Math.atan2(SPOT_M, metres) / RAD);
 
 /** Bundan yakın yer seçilince uyarılır. */
 export const NEAR_M = 50;
 
 export type SightLock = SkyLock & { run: number };
 
-/** Telefon seçilen yere bakarken (heading: jiroskopun yönü) gerçek yönü kilitler. */
-export function lockOn(here: Coords, mark: Coords, heading: number, run: number, now: number): SightLock {
+/** Telefon seçilen yere bakarken (heading: jiroskopun yönü, aim: doğrultmanın hatası) gerçek yönü kilitler. */
+export function lockOn(here: Coords, mark: Coords, heading: number, aim: number, run: number, now: number): SightLock {
   const { bearing, metres } = sightOf(here, mark);
-  return { offset: turnTo(heading, bearing), error: sightError(metres), at: now, run };
+  return { offset: turnTo(heading, bearing), error: sightError(metres, aim), at: now, run };
 }
 
 /** Kıblesi bir kez bulunmuş yer. near: o sırada uygulamanın bildiği konum. */

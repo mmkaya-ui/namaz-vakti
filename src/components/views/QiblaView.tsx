@@ -1,17 +1,20 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Bell, Compass, RotateCw, SlidersHorizontal, Sun } from 'lucide-react';
-import { ACCENT, BigButton, DialTicks, Headline, INK, Kaaba, MUTED, Note } from '@/components/qibla/parts';
+import { AlertTriangle, ArrowLeft, Bell, Compass, Lightbulb, MapPin, RotateCw, SlidersHorizontal, Sun } from 'lucide-react';
+import { Level, LevelBadge, useFlat } from '@/components/qibla/Level';
 import { MapFinder } from '@/components/qibla/MapFinder';
+import { ACCENT, BigButton, DialTicks, Headline, INK, Kaaba, MUTED, Note } from '@/components/qibla/parts';
 import { SkyCamera, type FoundSky } from '@/components/qibla/SkyCamera';
+import { QiblaTips } from '@/components/qibla/Tips';
 import { Sheet, SheetButton } from '@/components/Sheet';
 import { useApp } from '@/context/AppContext';
-import { usePose } from '@/hooks/usePose';
+import { usePose, type LivePose } from '@/hooks/usePose';
 import { useQiblaBuzz } from '@/hooks/useQiblaBuzz';
 import { triggerVibrate } from '@/services/audio';
+import type { SightLock } from '@/services/landmark';
 import { disturbance, magneticField, type MagneticField } from '@/services/magnetic';
 import { addTurnListener, measureTurn } from '@/services/nativeBridge';
-import { askOrientationPermission, headingOf, needsOrientationPermission, type Pose } from '@/services/orientation';
-import { firstMethod, kaabaDistanceKm, LOW_SUN, nextSunOnQibla, nextUsableSun, qiblaBearing } from '@/services/qibla';
+import { askOrientationPermission, headingOf, needsOrientationPermission, type Vec } from '@/services/orientation';
+import { firstMethod, kaabaDistanceKm, LOW_SUN, nextSunOnQibla, nextUsableSun, qiblaBearing, shadowAngle } from '@/services/qibla';
 import { LOCK_LIMIT, lockError, type SkyLock } from '@/services/skyCamera';
 import { sunAt, turn, turnTo } from '@/services/sky';
 import type { QiblaMethod, QiblaSettings } from '@/types';
@@ -27,8 +30,8 @@ const TABS: { id: QiblaMethod; label: string }[] = [
 ];
 /** Dönerek ayar: hata bundan büyükse çevredeki metal ağır basıyordur, sonuç kullanılmaz. */
 const TURN_WORST = 12;
-/** Jiroskop kaydıkça ayar eskir; hata buna varınca bırakılır. */
-const TURN_LIMIT = 15;
+/** Jiroskop kaydıkça dönerek ya da haritadan alınan yön eskir; hata buna varınca bırakılır. */
+const HELD_LIMIT = 15;
 /** Pusula güneşten bu kadar ayrılırsa söylenir. */
 const DISAGREE = 10;
 
@@ -46,6 +49,8 @@ export const QiblaView = memo(function QiblaView({ onClose }: { onClose: () => v
   );
   const [showSettings, setShowSettings] = useState(false);
   const closeSettings = useCallback(() => setShowSettings(false), []);
+  const [showTips, setShowTips] = useState(false);
+  const closeTips = useCallback(() => setShowTips(false), []);
 
   const pick = useCallback(
     (next: QiblaMethod) => {
@@ -63,36 +68,43 @@ export const QiblaView = memo(function QiblaView({ onClose }: { onClose: () => v
   useEffect(() => {
     if (needsOrientationPermission()) void askOrientationPermission().then((ok) => ok && setAccess('ok'));
   }, []);
+  const ask = () => void askOrientationPermission().then((ok) => setAccess(ok ? 'ok' : 'denied'));
   const usesSensor = shown === 'compass' || shown === 'sun';
-  const { pose, history, device, silent } = usePose(usesSensor && access === 'ok');
-  const poseRef = useRef<Pose | null>(null);
+  // Sensör her sekmede açıktır: bulunan yön sekme değişince kaybolmaz, gölge ve haritada eğimi de o gösterir.
+  const { pose, history, device, silent } = usePose(access === 'ok');
+  const poseRef = useRef<LivePose | null>(null);
   poseRef.current = pose;
+  const flat = useFlat(pose?.up);
 
   // Güneşle bulunan yön, jiroskop kaydıkça eskir; sensör yeniden açılınca geçersizdir.
   const [found, setFound] = useState<FoundSky | null>(null);
   const valid = found && pose?.rel && found.run === pose.run && lockError(found, Date.now()) < LOCK_LIMIT ? found : null;
+  /** Haritada seçilen yere doğrultunca bulunan yön. */
+  const [sighted, setSighted] = useState<SightLock | null>(null);
   useEffect(() => {
-    const onHide = () => document.visibilityState === 'hidden' && setFound(null);
+    const onHide = () => {
+      if (document.visibilityState !== 'hidden') return;
+      setFound(null);
+      setSighted(null);
+    };
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
   }, []);
-  // Sensörsüz sekmeye geçince jiroskop durur, yönü kaybolur.
-  useEffect(() => {
-    if (!usesSensor) setFound(null);
-  }, [usesSensor]);
 
   const { turned, turning, failed, startTurn, cancelTurn } = useTurn(field, shown === 'compass' && access === 'ok', pose?.run);
-  const byTurn = turned && pose?.rel && turned.run === pose.run && lockError(turned, Date.now()) < TURN_LIMIT ? turned : null;
+  const held = (lock: TurnLock | null) => (lock && pose?.rel && lock.run === pose.run && lockError(lock, Date.now()) < HELD_LIMIT ? lock : null);
+  const byTurn = held(turned);
+  const byMark = held(sighted);
 
   const compass = pose?.magnetic != null ? turn(pose.magnetic + field.declination) : null;
   const bySky = valid && pose?.rel ? turn(headingOf(pose.rel, pose.angle) + valid.offset) : null;
-  // Güneş ile dönerek ayardan, o anda hatası küçük olan geçerlidir.
-  const best = byTurn && (!valid || lockError(byTurn, Date.now()) < lockError(valid, Date.now())) ? byTurn : valid;
+  // Güneş, seçilen yer ve dönerek ayardan, o anda hatası en küçük olan geçerlidir.
+  const best = [valid, byMark, byTurn].reduce((a, b) => (a && (!b || lockError(a, Date.now()) <= lockError(b, Date.now())) ? a : b), null);
   const locked = best && pose?.rel ? turn(headingOf(pose.rel, pose.angle) + best.offset) : null;
   const heading = (shown === 'compass' ? locked : bySky) ?? compass;
   const gap = heading === null ? null : turnTo(heading, bearing);
 
-  const aligned = gap !== null && Math.abs(gap) <= 2 && !turning && (shown === 'compass' || valid !== null);
+  const aligned = gap !== null && Math.abs(gap) <= 2 && !turning && (shown === 'compass' || (shown === 'sun' && valid !== null));
   useQiblaBuzz(aligned, gap);
 
   const info = t('qiblaInfo', { deg: Math.round(bearing), km: formatKm(kaabaDistanceKm(coords), lang) });
@@ -111,6 +123,14 @@ export const QiblaView = memo(function QiblaView({ onClose }: { onClose: () => v
         <h1 className={`font-bold flex-1 ${INK}`} style={fs(1.02)}>
           {t('qiblaTitle')}
         </h1>
+        <button
+          type="button"
+          onClick={() => setShowTips(true)}
+          aria-label={t('qiblaTips')}
+          className={`w-11 h-11 flex items-center justify-center rounded-full shrink-0 ${INK}`}
+        >
+          <Lightbulb size={20} />
+        </button>
         <button
           type="button"
           onClick={() => setShowSettings(true)}
@@ -146,7 +166,7 @@ export const QiblaView = memo(function QiblaView({ onClose }: { onClose: () => v
         {usesSensor && access !== 'ok' ? (
           <>
             <Headline title={t('qiblaTitle')} sub={info} />
-            <BigButton primary onClick={() => void askOrientationPermission().then((ok) => setAccess(ok ? 'ok' : 'denied'))}>
+            <BigButton primary onClick={ask}>
               {t('qiblaAllow')}
             </BigButton>
             <Note icon={<Compass size={18} />} warn={access === 'denied'}>
@@ -155,8 +175,8 @@ export const QiblaView = memo(function QiblaView({ onClose }: { onClose: () => v
           </>
         ) : shown === 'compass' && turning !== null ? (
           <>
-            <Headline title={t('qiblaTurnTitle')} sub={t('qiblaTurnHint')} />
-            <TurnRing progress={turning} />
+            <Headline title={t('qiblaTurnTitle')} sub={t(flat ? 'qiblaTurnHint' : 'qiblaMakeFlat')} />
+            <TurnRing progress={turning} up={pose?.up ?? null} flat={flat} />
             <BigButton onClick={cancelTurn}>{t('cancel')}</BigButton>
           </>
         ) : shown === 'compass' ? (
@@ -169,13 +189,15 @@ export const QiblaView = memo(function QiblaView({ onClose }: { onClose: () => v
                     ? t('qiblaHere')
                     : t(gap > 0 ? 'qiblaRight' : 'qiblaLeft', { n: Math.round(Math.abs(gap)) })
               }
-              sub={info}
+              sub={flat ? info : t('qiblaMakeFlat')}
             />
-            <CompassDial heading={heading} bearing={bearing} />
+            <CompassDial heading={heading} bearing={bearing} up={pose?.up ?? null} flat={flat} />
             {gap !== null && (
-              <Note icon={!best ? <Compass size={18} /> : best === valid ? <Sun size={18} /> : <RotateCw size={18} />}>
+              <Note icon={!best ? <Compass size={18} /> : best === valid ? <Sun size={18} /> : best === byMark ? <MapPin size={18} /> : <RotateCw size={18} />}>
                 {best
-                  ? t(best !== valid ? 'qiblaByTurn' : valid.body === 'sun' ? 'qiblaTurned' : 'qiblaTurnedMoon', { n: Math.ceil(lockError(best, Date.now())) })
+                  ? t(best === byTurn ? 'qiblaByTurn' : best === byMark ? 'qiblaByMark' : valid?.body === 'moon' ? 'qiblaTurnedMoon' : 'qiblaTurned', {
+                      n: Math.ceil(lockError(best, Date.now()))
+                    })
                   : error !== null
                     ? t('qiblaError', { n: Math.max(1, Math.round(error)) })
                     : t('qiblaErrorUnknown')}
@@ -201,7 +223,7 @@ export const QiblaView = memo(function QiblaView({ onClose }: { onClose: () => v
               gap !== null && pose?.field == null && <Note icon={<AlertTriangle size={18} />}>{t('qiblaMetalHint')}</Note>
             )}
             {pose && device?.canTurn && (
-              <BigButton onClick={startTurn}>
+              <BigButton disabled={!pose.settled} onClick={startTurn}>
                 <span className="inline-flex items-center gap-2">
                   <RotateCw size={18} />
                   {t('qiblaTurnStart')}
@@ -224,12 +246,22 @@ export const QiblaView = memo(function QiblaView({ onClose }: { onClose: () => v
             onCompass={() => pick('compass')}
           />
         ) : shown === 'shadow' ? (
-          <ShadowDial bearing={bearing} />
+          <ShadowDial bearing={bearing} up={pose?.up ?? null} flat={flat} />
         ) : (
-          <MapFinder />
+          <MapFinder
+            pose={pose}
+            history={history}
+            lens={device?.lens ?? null}
+            camera={canUseCamera()}
+            access={access}
+            onAsk={ask}
+            lock={byMark}
+            onLock={setSighted}
+          />
         )}
       </div>
       {showSettings && <QiblaOptions onClose={closeSettings} />}
+      {showTips && <QiblaTips method={shown} onClose={closeTips} />}
     </section>
   );
 });
@@ -297,7 +329,7 @@ function useTurn(field: MagneticField, active: boolean, run: number | undefined)
 }
 
 /** Dönülen kısım kadranın çevresinde dolar. */
-function TurnRing({ progress }: { progress: number }) {
+function TurnRing({ progress, up, flat }: { progress: number; up: Vec | null; flat: boolean }) {
   const { lang } = useApp();
   const n = Math.round(progress * 100);
   const part = lang === 'tr' ? `%${n}` : `${n}%`;
@@ -313,15 +345,20 @@ function TurnRing({ progress }: { progress: number }) {
         transform="rotate(-90)"
         className="stroke-emerald-600 dark:stroke-emerald-400"
       />
-      <text y={14} textAnchor="middle" fontSize={40} fontWeight={700} className="fill-slate-800 dark:fill-slate-100">
+      <text y={up ? -22 : 14} textAnchor="middle" fontSize={40} fontWeight={700} className="fill-slate-800 dark:fill-slate-100">
         {part}
       </text>
+      {up && (
+        <g transform="translate(0 30)">
+          <Level up={up} flat={flat} />
+        </g>
+      )}
     </svg>
   );
 }
 
 /** Yazılar dönerken okunur kalsın diye harfler kadranla birlikte döner; üstteki ok telefonun yönüdür. */
-function CompassDial({ heading, bearing }: { heading: number | null; bearing: number }) {
+function CompassDial({ heading, bearing, up, flat }: { heading: number | null; bearing: number; up: Vec | null; flat: boolean }) {
   const { t } = useApp();
   const north = -(heading ?? 0);
   const hit = heading !== null && Math.abs(turnTo(heading, bearing)) <= 2;
@@ -344,20 +381,20 @@ function CompassDial({ heading, bearing }: { heading: number | null; bearing: nu
           </text>
         ))}
         <g transform={`rotate(${bearing})`}>
-          <line y1={0} y2={-52} strokeWidth={5} strokeLinecap="round" className="stroke-emerald-600 dark:stroke-emerald-400" />
+          <line y1={up ? -26 : 0} y2={-52} strokeWidth={5} strokeLinecap="round" className="stroke-emerald-600 dark:stroke-emerald-400" />
           <g transform="translate(0 -72)">
             <Kaaba />
           </g>
         </g>
       </g>
-      <circle r={6} className="fill-emerald-600 dark:fill-emerald-400" />
+      {up ? <Level up={up} flat={flat} /> : <circle r={6} className="fill-emerald-600 dark:fill-emerald-400" />}
       <path d="M0 -84 L-6 -98 L6 -98 Z" transform="translate(0 -8)" className={hit ? 'fill-emerald-600 dark:fill-emerald-400' : 'fill-slate-800 dark:fill-white'} />
     </svg>
   );
 }
 
 /** Gölge çizgisi yukarıda sabittir; kıble, gölgenin yönünden saatle hesaplanan açı kadar ötededir. */
-function ShadowDial({ bearing }: { bearing: number }) {
+function ShadowDial({ bearing, up, flat }: { bearing: number; up: Vec | null; flat: boolean }) {
   const { t, coords } = useApp();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -383,24 +420,27 @@ function ShadowDial({ bearing }: { bearing: number }) {
       </>
     );
   }
-  const angle = turn(bearing - (sun.azimuth + 180));
+  const angle = shadowAngle(bearing, sun, up);
   return (
     <>
-      <Headline title={t('qiblaShadowTitle')} sub={t('qiblaShadowHint')} />
-      <svg viewBox="-104 -104 208 208" role="img" aria-label={t('qiblaShadow')} data-angle={Math.round(angle)} className="w-full max-h-[46vh] shrink-0">
-        <circle r={99} className="fill-white dark:fill-slate-950 stroke-slate-300 dark:stroke-slate-600" />
-        <line y1={0} y2={-84} strokeWidth={13} strokeLinecap="round" className="stroke-slate-400 dark:stroke-slate-500" />
-        <text x={14} y={-66} fontSize={12} fontWeight={600} className="fill-slate-600 dark:fill-slate-300">
-          {t('qiblaShadow')}
-        </text>
-        <g transform={`rotate(${angle})`}>
-          <line y1={0} y2={-56} strokeWidth={5} strokeLinecap="round" className="stroke-emerald-600 dark:stroke-emerald-400" />
-          <g transform="translate(0 -78)">
-            <Kaaba />
+      <Headline title={t('qiblaShadowTitle')} sub={t(flat ? 'qiblaShadowHint' : 'qiblaMakeFlat')} />
+      <div className="relative shrink-0">
+        <svg viewBox="-104 -104 208 208" role="img" aria-label={t('qiblaShadow')} data-angle={Math.round(angle)} className="w-full max-h-[46vh] shrink-0">
+          <circle r={99} className="fill-white dark:fill-slate-950 stroke-slate-300 dark:stroke-slate-600" />
+          <line y1={0} y2={-84} strokeWidth={13} strokeLinecap="round" className="stroke-slate-400 dark:stroke-slate-500" />
+          <text x={14} y={-66} fontSize={12} fontWeight={600} className="fill-slate-600 dark:fill-slate-300">
+            {t('qiblaShadow')}
+          </text>
+          <g transform={`rotate(${angle})`}>
+            <line y1={0} y2={-56} strokeWidth={5} strokeLinecap="round" className="stroke-emerald-600 dark:stroke-emerald-400" />
+            <g transform="translate(0 -78)">
+              <Kaaba />
+            </g>
           </g>
-        </g>
-        <circle r={7} strokeWidth={2.5} className="fill-emerald-600 dark:fill-emerald-400 stroke-white" />
-      </svg>
+          <circle r={7} strokeWidth={2.5} className="fill-emerald-600 dark:fill-emerald-400 stroke-white" />
+        </svg>
+        {up && <LevelBadge up={up} flat={flat} />}
+      </div>
       <Note icon={<Sun size={18} />}>{t('qiblaShadowInfo', { deg: Math.round(sun.azimuth) })}</Note>
       {eventNote}
     </>

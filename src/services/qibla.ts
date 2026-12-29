@@ -48,6 +48,33 @@ export function kaabaDistanceKm({ lat, lng }: Coords): number {
 /** Güneş bu yükseklikten aşağıdayken gölge ve kamera kullanılmaz. */
 export const LOW_SUN = 5;
 
+/** Telefon bundan eğikse (derece) masada değildir; gölge için eğim hesabı yapılmaz. */
+const TABLE = 25;
+
+/**
+ * Kalemin gölgesi ekranın yukarısına düşerken kıblenin ekrandaki yönü (yukarıdan saat yönünde, derece).
+ * Kalem ekrana diktir. Eğik ekranda gölge de kıble de kayar; up (dünyanın yukarısı, ekranın eksenlerinde)
+ * biliniyorsa ikisi de hesaba katılır.
+ */
+export function shadowAngle(bearing: number, sun: SkyPoint, up: [number, number, number] | null): number {
+  const plain = turn(bearing - (sun.azimuth + 180));
+  if (!up || up[2] < Math.cos(TABLE * RAD)) return plain;
+  // Gölge yukarıdaysa güneş ekranın dikey düzlemindedir: s = (0, -sin a, cos a) ve s · up = sin(yükseklik).
+  const tall = Math.sin(sun.altitude * RAD);
+  const reach = tall / Math.hypot(up[1], up[2]);
+  if (Math.abs(reach) >= 1) return plain;
+  const a = Math.acos(reach) - Math.atan2(up[1], up[2]);
+  const s = [0, -Math.sin(a), Math.cos(a)];
+  const level = s.map((v, i) => v - tall * up[i]);
+  // Güneşin yatay yönünü yukarıdan bakınca saat yönünde kıbleye çevir.
+  const side = [level[1] * up[2] - level[2] * up[1], level[2] * up[0] - level[0] * up[2], level[0] * up[1] - level[1] * up[0]];
+  const by = (bearing - sun.azimuth) * RAD;
+  const q = level.map((v, i) => v * Math.cos(by) + side[i] * Math.sin(by));
+  // Ekranda, yatay izi kıbleye bakan çizgi.
+  const lift = -q[2] / up[2];
+  return turn(Math.atan2(q[0] + lift * up[0], q[1] + lift * up[1]) / RAD);
+}
+
 /** Kameranın arayacağı cisim: gündüz güneş, gece yeterince parlak ve yüksekse ay. */
 export function skyTarget(at: Date, coords: Coords): (SkyPoint & { body: 'sun' | 'moon' }) | null {
   const sun = sunAt(at, coords);

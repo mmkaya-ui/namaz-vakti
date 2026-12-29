@@ -623,6 +623,14 @@ class ZikrPhoneTest {
         Phone.waitJs("/dön|Kıble burada/.test($title)")
         note("kible_pusula", Phone.js("document.querySelector('section[aria-label=\"Kıble\"]').innerText"))
         shot("kible_pusula")
+        note("kible_egim", Phone.js("(function(){var g=document.querySelector('[data-flat]'); return g.getAttribute('aria-label')+' '+g.getAttribute('data-flat')})()"))
+        Phone.clickLabel("İpuçları")
+        Phone.waitJs("document.querySelector('[role=dialog] li')")
+        shot("kible_ipuclari")
+        Phone.clickButton("Kapat")
+        Phone.waitJs("!document.querySelector('[role=dialog]')")
+        // Jiroskopun yönü oturunca düğme açılır.
+        Phone.waitJs("[].some.call(document.querySelectorAll('button'), function(b){return b.innerText === 'Bir tur dönerek ayarla' && !b.disabled})")
         // Dönerek ayar açılır, sensörler sürerken yarıda bırakılır; pusula kaldığı yerden devam eder.
         Phone.clickButton("Bir tur dönerek ayarla")
         Phone.waitJs("$title === 'Yerinde bir tur dön' && document.querySelector('svg[aria-label^=\"%\"]')")
@@ -657,6 +665,11 @@ class ZikrPhoneTest {
         Phone.clickButton("Burayı görüyorum")
         Phone.waitJs("[].some.call(document.querySelectorAll('button'), function(b){return b.innerText === 'Oraya bakıyorum' && !b.disabled})")
         shot("kible_harita_dogrult")
+        Phone.clickButton("Kamerayla nişan al")
+        Phone.waitJs("document.querySelector('[data-testid=qibla-aim] video') && document.querySelector('[data-testid=qibla-aim] video').videoWidth > 0", 20_000)
+        shot("kible_harita_kamera")
+        Phone.clickButton("Haritaya dön")
+        Phone.waitJs("document.querySelector('[data-testid=qibla-mark]')")
         Phone.clickButton("Oraya bakıyorum")
         Phone.waitJs("/dön|Kıble burada/.test($title)")
         // Telefon kıpırdamıyor: bulunan yön de kaymamalı.

@@ -1,32 +1,52 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Compass, MapPin } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { AlertTriangle, Camera, Compass, MapPin } from 'lucide-react';
+import { AimCamera } from '@/components/qibla/AimCamera';
+import { LevelBadge, useFlat } from '@/components/qibla/Level';
 import { ACCENT, BigButton, Headline, Note } from '@/components/qibla/parts';
 import { TileMap } from '@/components/qibla/TileMap';
 import { useApp } from '@/context/AppContext';
-import { usePose } from '@/hooks/usePose';
+import type { LivePose } from '@/hooks/usePose';
 import { useQiblaBuzz } from '@/hooks/useQiblaBuzz';
-import { lockOn, NEAR_M, saveSpot, sightOf, spotNear, type SightLock } from '@/services/landmark';
-import { askOrientationPermission, headingOf, needsOrientationPermission } from '@/services/orientation';
+import { AIM, lockOn, NEAR_M, saveSpot, sightOf, spotNear, type SightLock } from '@/services/landmark';
+import type { NativeLens } from '@/services/nativeBridge';
+import { azimuthOf, headingOf, steadyHeading, toWorld, type Pose } from '@/services/orientation';
 import { kaabaDistanceKm, qiblaBearing } from '@/services/qibla';
-import { lockError } from '@/services/skyCamera';
+import { lockError, middleRay } from '@/services/skyCamera';
 import { turn, turnTo } from '@/services/sky';
 import type { Coords } from '@/types';
 import { formatKm } from '@/utils/format';
 
-/** Jiroskop kaydıkça yön eskir; hata buna varınca telefon yeniden doğrultulur. */
-const LIMIT = 15;
-/** Bazı cihazlarda jiroskopun yönü açıldıktan sonra birkaç saniye kayarak oturur; o sırada yön kilitlenmez (ms). */
-const SETTLE = 4000;
+/** Düğmeye basmak telefonu sarsar: yön, basıştan hemen önceki sakin yarım saniyenin ortasıdır (ms). */
+const CALM = 500;
+const JOLT = 150;
+/** Bu kadar dereceden az oynuyorsa sakindir. */
+const STILL = 1.5;
+/** Bu kadar beklenir; el durmuyorsa ölçülen oynama hataya eklenir (ms). */
+const PATIENCE = 4000;
+/** Kamera ufka bu kadar yakın bakmıyorsa (sinüs) dik tutulmuyordur. */
+const LEVEL_VIEW = 0.8;
 
 /** again: burada daha önce seçilen yer. place: neredesin. pick: gördüğün yer. face: oraya doğrult. follow: kıbleye dön. */
 type Step = 'again' | 'place' | 'pick' | 'face' | 'follow';
 const NUMBER: Partial<Record<Step, number>> = { place: 1, pick: 2, face: 3 };
 
+interface MapFinderProps {
+  pose: LivePose | null;
+  history: RefObject<Pose[]>;
+  lens: NativeLens | null;
+  camera: boolean;
+  access: 'ask' | 'ok' | 'denied';
+  onAsk: () => void;
+  /** Daha önce doğrultulup hâlâ geçerli olan yön. */
+  lock: SightLock | null;
+  onLock: (lock: SightLock) => void;
+}
+
 /** Haritayla kıble: görülen bir yer seçilir, telefon oraya doğrultulur, sonrası jiroskopla izlenir. Pusula kullanılmaz. */
-export function MapFinder() {
+export function MapFinder({ pose, history, lens, camera, access, onAsk, lock, onLock }: MapFinderProps) {
   const { t, fs, coords, lang } = useApp();
   const [known] = useState(() => spotNear(coords));
-  const [step, setStep] = useState<Step>(known ? 'again' : 'place');
+  const [step, setStep] = useState<Step>(known ? (lock ? 'follow' : 'again') : 'place');
   const [here, setHere] = useState<Coords>(known?.here ?? coords);
   const [mark, setMark] = useState<Coords | null>(known?.mark ?? null);
   const [view, setView] = useState<Coords>(here);
@@ -41,34 +61,26 @@ export function MapFinder() {
     setView(coords);
   }, [coords]);
 
-  // iPhone'da sensör izni yalnızca düğmeye basınca sorulabilir.
-  const [access, setAccess] = useState<'ask' | 'ok' | 'denied'>(() => (needsOrientationPermission() ? 'ask' : 'ok'));
-  // Daha önce verildiyse düğmeye gerek kalmaz.
-  useEffect(() => {
-    if (needsOrientationPermission()) void askOrientationPermission().then((ok) => ok && setAccess('ok'));
+  const [aiming, setAiming] = useState<'edge' | 'camera'>('edge');
+  const [noCamera, setNoCamera] = useState<'denied' | 'missing' | null>(null);
+  const onCameraFail = useCallback((denied: boolean) => {
+    setNoCamera(denied ? 'denied' : 'missing');
+    setAiming('edge');
   }, []);
-  // Sensör harita açılınca başlar: telefon doğrultulana kadar yönü oturmuş olur.
-  const { pose } = usePose(access === 'ok');
-  const since = useRef<{ run: number; at: number } | null>(null);
-  if (pose && since.current?.run !== pose.run) since.current = { run: pose.run, at: pose.at };
-  const settled = pose !== null && since.current !== null && pose.at - since.current.at >= SETTLE;
-  const heading = pose?.rel ? headingOf(pose.rel, pose.angle) : null;
+  const byCamera = step === 'face' && aiming === 'camera';
 
-  const [lock, setLock] = useState<SightLock | null>(null);
-  const live = lock && heading !== null && lock.run === pose?.run && lockError(lock, Date.now()) < LIMIT;
-  const facing = live ? turn(heading + lock.offset) : null;
+  const heading = pose?.rel ? headingOf(pose.rel, pose.angle) : null;
+  const facing = lock && heading !== null ? turn(heading + lock.offset) : null;
   // Uygulama arkaya gidince ya da sensör yeniden açılınca telefonun yönü bilinmez; yalnızca doğrultma yinelenir.
-  useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === 'hidden' && latest.current === 'follow') setStep('face');
-    };
-    document.addEventListener('visibilitychange', onHide);
-    return () => document.removeEventListener('visibilitychange', onHide);
-  }, []);
-  const lost = step === 'follow' && pose !== null && !live;
+  const lost = step === 'follow' && !lock;
   useEffect(() => {
     if (lost) setStep('face');
   }, [lost]);
+
+  // Nişan: kamerada görüntünün ortası, elde telefonun uzun kenarı.
+  const ray = pose?.rel && byCamera ? toWorld(pose.rel, middleRay(pose.angle, lens ? [lens.x, lens.y] : undefined)) : null;
+  const ready = heading !== null && pose?.settled === true && (!byCamera || (ray !== null && Math.abs(ray[2]) < LEVEL_VIEW));
+  const flat = useFlat(pose?.up);
 
   const bearing = useMemo(() => qiblaBearing(here), [here]);
   const sight = useMemo(() => mark && sightOf(here, mark), [here, mark]);
@@ -87,12 +99,32 @@ export function MapFinder() {
     setMark(null);
     setStep('place');
   };
-  const confirm = () => {
-    if (!mark || !pose || heading === null || !settled) return;
-    setLock(lockOn(here, mark, heading, pose.run, Date.now()));
+  /** Düğmeye basıldığı an; sakin yarım saniye bulunana kadar durur. */
+  const [asked, setAsked] = useState<number | null>(null);
+  const capture = (from: number, to: number, limit: number): boolean => {
+    if (!mark || !pose) return false;
+    const read = ({ rel, angle }: Pose) =>
+      rel && (byCamera ? azimuthOf(toWorld(rel, middleRay(angle, lens ? [lens.x, lens.y] : undefined))) : headingOf(rel, angle));
+    const calm = steadyHeading(history.current ?? [], read, from, to);
+    if (!calm || calm.spread > limit) return false;
+    const aim = Math.hypot(AIM[aiming], calm.spread);
+    onLock(lockOn(here, mark, calm.heading, aim, pose.run, Date.now()));
     saveSpot({ near: coords, here, mark });
+    setAsked(null);
     setStep('follow');
+    return true;
   };
+  const confirm = () => {
+    const now = Date.now();
+    if (!capture(now - JOLT - CALM, now - JOLT, STILL)) setAsked(now);
+  };
+  // Basarken telefon oynuyordu: durunca kendiliğinden alınır.
+  useEffect(() => {
+    if (asked === null) return;
+    const now = Date.now();
+    if (step !== 'face') setAsked(null);
+    else if (now - asked >= JOLT + CALM) capture(now - CALM, now, now - asked < PATIENCE ? STILL : Infinity);
+  });
 
   const near = sight !== null && sight.metres < NEAR_M;
   const fromMark = sight ? turnTo(sight.bearing, bearing) : 0;
@@ -114,8 +146,23 @@ export function MapFinder() {
               : aligned
                 ? t('qiblaHere')
                 : turnBy(gap);
+  const holding = step === 'follow' || (step === 'face' && !byCamera);
   const sub =
-    step === 'follow' ? info : t(step === 'again' ? 'qiblaAgainHint' : step === 'place' ? 'qiblaWhereHint' : step === 'pick' ? 'qiblaPickHint' : 'qiblaFaceHint');
+    holding && !flat
+      ? t('qiblaMakeFlat')
+      : step === 'follow'
+        ? info
+        : t(
+            step === 'again'
+              ? 'qiblaAgainHint'
+              : step === 'place'
+                ? 'qiblaWhereHint'
+                : step === 'pick'
+                  ? 'qiblaPickHint'
+                  : byCamera
+                    ? 'qiblaAimLine'
+                    : 'qiblaFaceHint'
+          );
   const number = NUMBER[step];
 
   return (
@@ -129,17 +176,23 @@ export function MapFinder() {
         </p>
       )}
       <Headline title={title} sub={sub} />
-      <TileMap
-        view={view}
-        home={step === 'place' ? coords : here}
-        here={here}
-        mark={mark}
-        up={up}
-        aim={step === 'face' || step === 'follow'}
-        onMove={step === 'place' ? setHere : undefined}
-        onPick={step === 'pick' ? setMark : undefined}
-        onProblem={setMapFailed}
-      />
+      {byCamera ? (
+        <AimCamera up={pose?.up ?? null} onFail={onCameraFail} />
+      ) : (
+        <TileMap
+          view={view}
+          home={step === 'place' ? coords : here}
+          here={here}
+          mark={mark}
+          up={up}
+          aim={step === 'face' || step === 'follow'}
+          onMove={step === 'place' ? setHere : undefined}
+          onPick={step === 'pick' ? setMark : undefined}
+          onProblem={setMapFailed}
+        >
+          {holding && pose?.up && <LevelBadge up={pose.up} flat={flat} />}
+        </TileMap>
+      )}
       {mapFailed && (
         <Note icon={<AlertTriangle size={18} />} warn>
           {t('qiblaMapOffline')}
@@ -176,7 +229,7 @@ export function MapFinder() {
         <>
           {access !== 'ok' ? (
             <>
-              <BigButton primary onClick={() => void askOrientationPermission().then((ok) => setAccess(ok ? 'ok' : 'denied'))}>
+              <BigButton primary onClick={onAsk}>
                 {t('qiblaMotion')}
               </BigButton>
               <Note icon={<Compass size={18} />} warn={access === 'denied'}>
@@ -184,9 +237,22 @@ export function MapFinder() {
               </Note>
             </>
           ) : (
-            <BigButton primary disabled={heading === null || !settled} onClick={confirm}>
-              {t('qiblaFaceOk')}
+            <BigButton primary disabled={!ready || asked !== null} onClick={confirm}>
+              {t(asked !== null ? 'qiblaStill' : 'qiblaFaceOk')}
             </BigButton>
+          )}
+          {camera && access === 'ok' && (
+            <BigButton onClick={() => setAiming(byCamera ? 'edge' : 'camera')}>
+              <span className="inline-flex items-center gap-2">
+                {byCamera ? <MapPin size={18} /> : <Camera size={18} />}
+                {t(byCamera ? 'qiblaAimMap' : 'qiblaAimCamera')}
+              </span>
+            </BigButton>
+          )}
+          {noCamera && !byCamera && (
+            <Note icon={<AlertTriangle size={18} />} warn>
+              {t(noCamera === 'denied' ? 'qiblaCamDenied' : 'qiblaCamMissing')}
+            </Note>
           )}
           <Note icon={<Compass size={18} />}>
             {Math.abs(fromMark) <= 2 ? t('qiblaSameWay') : t(fromMark > 0 ? 'qiblaFromRight' : 'qiblaFromLeft', { n: Math.round(Math.abs(fromMark)) })}

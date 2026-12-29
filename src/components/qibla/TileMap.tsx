@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LocateFixed, Minus, Plus } from 'lucide-react';
 import { Kaaba } from '@/components/qibla/parts';
 import { useApp } from '@/context/AppContext';
@@ -30,7 +30,8 @@ export function TileMap({
   aim = false,
   onMove,
   onPick,
-  onProblem
+  onProblem,
+  children
 }: {
   /** Değişince harita buraya gelir. */
   view: Coords;
@@ -44,6 +45,7 @@ export function TileMap({
   onMove?: (centre: Coords) => void;
   onPick?: (place: Coords) => void;
   onProblem: (failed: boolean) => void;
+  children?: ReactNode;
 }) {
   const { t } = useApp();
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -265,6 +267,7 @@ export function TileMap({
           </div>
         </>
       )}
+      {children}
       <a
         href="https://www.openstreetmap.org/copyright"
         target="_blank"

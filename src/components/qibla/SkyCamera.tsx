@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { Camera, Moon, Sun } from 'lucide-react';
 import { BigButton, Headline, Kaaba, Note } from '@/components/qibla/parts';
 import { useApp } from '@/context/AppContext';
+import { useCamera } from '@/hooks/useCamera';
+import type { LivePose } from '@/hooks/usePose';
 import type { NativeLens } from '@/services/nativeBridge';
 import { headingOf, relAt, type Pose } from '@/services/orientation';
 import { skyTarget } from '@/services/qibla';
@@ -25,10 +27,8 @@ const MOON_LIMIT = 35;
 /** Mercek üreticinin ölçümünden, duruş karenin çekildiği andan biliniyorsa kalan hata (derece). */
 const SHARP = 0.6;
 
-type Status = 'idle' | 'starting' | 'on' | 'denied' | 'missing';
-
 interface SkyCameraProps {
-  pose: RefObject<Pose | null>;
+  pose: RefObject<LivePose | null>;
   history: RefObject<Pose[]>;
   current: Pose | null;
   lens: NativeLens | null;
@@ -40,55 +40,6 @@ interface SkyCameraProps {
   onFound: (found: FoundSky) => void;
   onMap?: () => void;
   onCompass: () => void;
-}
-
-/** Arka kamera. Kapanınca bırakılır; ekran arkaya geçince durur, dönünce yeniden açılır. */
-function useCamera(wanted: boolean) {
-  const [stream, setStream] = useState<MediaStream | null>(null);
-  const [status, setStatus] = useState<Status>('idle');
-  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
-
-  useEffect(() => {
-    const onChange = () => setVisible(document.visibilityState === 'visible');
-    document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
-  }, []);
-
-  useEffect(() => {
-    if (!wanted || !visible) return;
-    let alive = true;
-    let opened: MediaStream | null = null;
-    setStatus('starting');
-    const ask = navigator.mediaDevices?.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
-    });
-    (ask ?? Promise.reject(new Error('no camera'))).then(
-      (next) => {
-        if (!alive) {
-          next.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        opened = next;
-        setStream(next);
-        setStatus('on');
-        StorageService.set(STORAGE_KEYS.QIBLA_CAMERA, true);
-      },
-      (error: unknown) => {
-        if (!alive) return;
-        const denied = error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
-        if (denied) StorageService.set(STORAGE_KEYS.QIBLA_CAMERA, false);
-        setStatus(denied ? 'denied' : 'missing');
-      }
-    );
-    return () => {
-      alive = false;
-      opened?.getTracks().forEach((track) => track.stop());
-      setStream(null);
-    };
-  }, [wanted, visible]);
-
-  return { stream, status };
 }
 
 interface ExposureTrack {
@@ -131,10 +82,10 @@ export function SkyCamera({ pose, history, current, lens, compass, coords, qibla
   const { t, fs } = useApp();
   const [wanted, setWanted] = useState(() => StorageService.get(STORAGE_KEYS.QIBLA_CAMERA, false));
   const [target, setTarget] = useState(() => skyTarget(new Date(), coords));
-  const { stream, status } = useCamera(wanted && target !== null);
   const [progress, setProgress] = useState(0);
   const [cloud, setCloud] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const { stream, status } = useCamera(videoRef, wanted && target !== null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [view, setView] = useState({ width: 1, height: 1, focal: 1 });
   const ratio = lens?.focal ?? DEFAULT_FOCAL;
@@ -150,16 +101,6 @@ export function SkyCamera({ pose, history, current, lens, compass, coords, qibla
     const timer = window.setInterval(update, 5000);
     return () => window.clearInterval(timer);
   }, [coords]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !stream) return;
-    video.srcObject = stream;
-    void video.play().catch(() => {});
-    return () => {
-      video.srcObject = null;
-    };
-  }, [stream]);
 
   /** Görüntü kutuyu doldurur, taşan kenarları kesilir; odak uzaklığı kutunun ölçeğine çevrilir. */
   const measure = useCallback(() => {
@@ -191,7 +132,7 @@ export function SkyCamera({ pose, history, current, lens, compass, coords, qibla
       const video = videoRef.current;
       const now = pose.current;
       const sky = skyTarget(new Date(), coords);
-      if (!context || !video || video.readyState < 2 || !now?.rel || !sky) return;
+      if (!context || !video || video.readyState < 2 || !now?.rel || !now.settled || !sky) return;
       if (now.run !== run) {
         run = now.run;
         search.reset();

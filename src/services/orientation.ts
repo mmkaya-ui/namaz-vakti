@@ -1,5 +1,5 @@
 import { addOrientationListener, isNativeAndroid, startOrientation, stopOrientation, type NativeLens } from '@/services/nativeBridge';
-import { turn } from '@/services/sky';
+import { turn, turnTo } from '@/services/sky';
 
 /** 3x3 dönüş (satır satır): telefonun eksenlerinden dünyaya (x doğu, y kuzey, z yukarı). */
 export type Turn = number[];
@@ -49,11 +49,41 @@ export const screenAngle = (): number => (typeof screen !== 'undefined' && scree
 
 export const azimuthOf = ([x, y]: Vec) => turn(Math.atan2(x, y) / RAD);
 
-/** Telefonun baktığı yön: yatarken ekranın üst kenarı, dik tutulurken kameranın yönü; arası kesintisiz. */
+/** a'da 0, b'de 1; arası yumuşak. */
+function ramp(value: number, a: number, b: number): number {
+  const x = Math.min(1, Math.max(0, (value - a) / (b - a)));
+  return x * x * (3 - 2 * x);
+}
+
+/**
+ * Telefonun baktığı yön. Yatarken uzun kenarının yönüdür: telefon o kenarın çevresinde yana yatsa da kenar
+ * aynı yere bakar, öne arkaya eğilince de yalnızca yatay izi alınır; yani eğim yönü hiç kaydırmaz.
+ * Telefon dikleşince (45-70 derece) kameranın yönüne kesintisiz geçer.
+ */
 export function headingOf(m: Turn, angle: number): number {
   const { up } = screenAxes(angle);
   const top = toWorld(m, up);
-  return azimuthOf([top[0] - m[2], top[1] - m[5], 0]);
+  // Üst kenarın ve kameranın ufuktan yüksekliği (sinüs).
+  const upright = Math.max(ramp(top[2], Math.SQRT1_2, 0.94), ramp(-m[8], -0.45, -0.17));
+  if (upright === 0) return azimuthOf(top);
+  const camera: Vec = [-m[2], -m[5], 0];
+  if (upright === 1) return azimuthOf(camera);
+  const a = (1 - upright) / Math.hypot(top[0], top[1]);
+  const b = upright / Math.hypot(camera[0], camera[1]);
+  return azimuthOf([top[0] * a + camera[0] * b, top[1] * a + camera[1] * b, 0]);
+}
+
+/** Dünyanın yukarısı, ekranın eksenlerinde: sağ, üst, ekrandan dışarı. Yatan telefonda [0, 0, 1]. */
+export function upOnScreen(m: Turn, angle: number): Vec {
+  const { right, up } = screenAxes(angle);
+  return [right[0] * m[6] + right[1] * m[7], up[0] * m[6] + up[1] * m[7], m[8]];
+}
+
+/** Telefonun eğimi (derece): kaç derece ve hangi kenar yukarıda. x: sağ kenar, y: üst kenar. */
+export function tiltOf([x, y, z]: Vec): { x: number; y: number; total: number } {
+  const side = Math.hypot(x, y);
+  const total = Math.atan2(side, z) / RAD;
+  return side < 1e-9 ? { x: 0, y: 0, total } : { x: (x / side) * total, y: (y / side) * total, total };
 }
 
 export interface Pose {
@@ -67,6 +97,8 @@ export interface Pose {
   down: number | null;
   /** Jiroskopla tutulan duruş: yönü rastgele başlar, sonra telefonla aynı döner. */
   rel: Turn | null;
+  /** Dünyanın yukarısı, ekranın eksenlerinde (upOnScreen). */
+  up: Vec | null;
   angle: number;
   /** Ölçüldüğü an (Unix, ms). */
   at: number;
@@ -107,6 +139,21 @@ export function relAt(history: Pose[], at: number): Turn | null {
   return null;
 }
 
+/**
+ * Verilen aralıktaki yönlerin ortası ve ortadan en büyük sapma (derece). read: duruştan yön.
+ * Aralık ölçümle dolu değilse ya da sensör arada yeniden açıldıysa null.
+ */
+export function steadyHeading(history: Pose[], read: (pose: Pose) => number | null, from: number, to: number): { heading: number; spread: number } | null {
+  const inside = history.filter((pose) => pose.at >= from && pose.at <= to);
+  const run = inside[0]?.run;
+  if (inside.length < 4 || inside[inside.length - 1].at - inside[0].at < (to - from) * 0.6) return null;
+  const headings = inside.map((pose) => (pose.run === run ? read(pose) : null));
+  if (headings.some((h) => h === null)) return null;
+  const gaps = headings.map((h) => turnTo(headings[0]!, h!));
+  const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  return { heading: turn(headings[0]! + mean), spread: Math.max(...gaps.map((g) => Math.abs(g - mean))) };
+}
+
 export interface PoseDevice {
   lens: NativeLens | null;
   /** Bir tur dönerek ayar yapılabilir. */
@@ -118,12 +165,15 @@ export function watchPose(onPose: (pose: Pose) => void, onDevice?: (device: Pose
   if (isNativeAndroid()) {
     const unsubscribe = addOrientationListener(({ abs, rel, error, field, down, at, run }) => {
       const angle = screenAngle();
+      const [byCompass, byGyro] = [abs, rel].map((q) => (q ? fromQuaternion(q) : null));
+      const any = byGyro ?? byCompass;
       onPose({
-        magnetic: abs ? headingOf(fromQuaternion(abs), angle) : null,
+        magnetic: byCompass && headingOf(byCompass, angle),
         error: error >= 0 ? error : null,
         field: field > 0 ? field : null,
         down: down ?? null,
-        rel: rel ? fromQuaternion(rel) : null,
+        rel: byGyro,
+        up: any && upOnScreen(any, angle),
         angle,
         at: at ?? Date.now(),
         run
@@ -153,7 +203,9 @@ export function watchPose(onPose: (pose: Pose) => void, onDevice?: (device: Pose
       error = accuracy < 0 ? null : accuracy;
     }
     const at = Date.now() - Math.min(200, Math.max(0, performance.now() - event.timeStamp));
-    onPose({ magnetic, error, field: null, down: null, rel: fromEuler(alpha, beta, gamma), angle: screenAngle(), at, run: 0 });
+    const rel = fromEuler(alpha, beta, gamma);
+    const angle = screenAngle();
+    onPose({ magnetic, error, field: null, down: null, rel, up: upOnScreen(rel, angle), angle, at, run: 0 });
   };
   if (absolute) window.addEventListener('deviceorientationabsolute', onAbsolute);
   window.addEventListener('deviceorientation', onRelative);

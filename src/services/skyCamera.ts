@@ -83,6 +83,9 @@ export function pixelRay(x: number, y: number, width: number, height: number, fo
   return [(right[0] * dx + up[0] * dy) / length, (right[1] * dx + up[1] * dy) / length, -focal / length];
 }
 
+/** Görüntünün tam ortasına düşen yön, telefonun eksenlerinde. */
+export const middleRay = (angle: number, centre = CENTRED): Vec => pixelRay(0.5, 0.5, 1, 1, 1, angle, centre);
+
 /** Gökteki veya yerdeki bir yönün kare üzerindeki yeri; kameranın arkasındaysa null. offset: gerçek azimut - rel azimutu. */
 export function project(ray: Vec, rel: Turn, offset: number, width: number, height: number, focal: number, angle: number, centre = CENTRED) {
   const s = Math.sin(offset * RAD);

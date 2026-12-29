@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { lockOn, saveSpot, sightError, sightOf, spotNear, toCoords, toMap } from '@/services/landmark';
+import { AIM, lockOn, saveSpot, sightError, sightOf, spotNear, toCoords, toMap } from '@/services/landmark';
 import { turn } from '@/services/sky';
 
 const HOME = { lat: 41.0082, lng: 28.9784 };
@@ -34,11 +34,12 @@ describe('Görülen yerden yön', () => {
   });
 
   it('jiroskopun rastgele yönünü gerçek yöne bağlar; yakın yerin hatası büyüktür', () => {
-    const lock = lockOn(HOME, away(400, 0), 200, 3, 1000);
+    const lock = lockOn(HOME, away(400, 0), 200, AIM.edge, 3, 1000);
     expect(turn(200 + lock.offset)).toBeCloseTo(90, 0);
     expect(lock.run).toBe(3);
-    expect(sightError(1000)).toBeLessThan(3.1);
-    expect(sightError(30)).toBeGreaterThan(14);
+    expect(sightError(1000, AIM.edge)).toBeLessThan(3.1);
+    expect(sightError(1000, AIM.camera)).toBeLessThan(1.2);
+    expect(sightError(30, AIM.edge)).toBeGreaterThan(14);
   });
 });
 

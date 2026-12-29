@@ -1,10 +1,10 @@
 {
-  "version": "3.6.3",
-  "versionCode": 16,
+  "version": "3.6.4",
+  "versionCode": 17,
   "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
   "notes": {
-    "tr": "Kıble: haritada gördüğünüz bir yeri seçip telefonu oraya doğrultun, uygulama sizi kıbleye döndürsün; aynı yerde bir dahaki sefere yalnız doğrultmak yeter. Pusulayı telefonda ve saatte yerinizde bir tur dönerek ayarlayabilirsiniz. Güneş kamerası daha hassas ölçer.",
-    "en": "Qibla: choose a place you can see on the map, point your phone at it, and the app guides you round to the qibla. Next time in the same place you only need to point. On phone and watch you can calibrate the compass by turning once on the spot. The sun camera measures more finely.",
-    "de": "Qibla: Wählen Sie auf der Karte einen Ort, den Sie sehen, richten Sie das Telefon dorthin, und die App führt Sie zur Qibla. Beim nächsten Mal am selben Ort genügt das Ausrichten. Auf Handy und Uhr stellen Sie den Kompass mit einer Drehung auf der Stelle ein. Die Sonnenkamera misst feiner."
+    "tr": "Kıble: telefonun eğik durması artık yönü kaydırmaz. Yeni su terazisi telefonun düz olup olmadığını gösterir, ampul düğmesi en doğru sonuç için ipuçları verir. Haritada seçtiğiniz yere kamerayla nişan alabilirsiniz. Eğik zeminde gölge de düzeltilir.",
+    "en": "Qibla: tilting the phone no longer shifts the direction. A new level meter shows whether the phone is flat, and the light bulb gives tips for the best result. On the map you can aim at your chosen place with the camera. The shadow is corrected on sloping surfaces too.",
+    "de": "Qibla: Ein schräg gehaltenes Telefon verschiebt die Richtung nicht mehr. Eine neue Wasserwaage zeigt, ob das Telefon gerade liegt, und die Glühbirne gibt Tipps für das beste Ergebnis. Auf der Karte können Sie den gewählten Ort mit der Kamera anvisieren. Auch der Schatten wird auf schrägen Flächen korrigiert."
   }
 }

@@ -205,6 +205,12 @@ object Phone {
         if (done != "true") throw AssertionError("Düğme bulunamadı: $startsWith")
     }
 
+    /** Yalnız simgesi olan düğme, adıyla. */
+    fun clickLabel(label: String) {
+        val done = js("(function(){var b=document.querySelector('button[aria-label=' + JSON.stringify(${quote(label)}) + ']'); if(!b) return false; b.click(); return true})()")
+        if (done != "true") throw AssertionError("Düğme bulunamadı: $label")
+    }
+
     /** Uygulama ekranındaki sayaca dokunur. */
     fun tapRing() {
         val done = js(
