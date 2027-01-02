@@ -161,6 +161,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       title: 'Ayarlar',
       items: [
         { label: 'Konum', text: 'Şehrinizi arayabilir veya konum düğmesiyle bulunduğunuz yeri seçebilirsiniz.' },
+        { label: 'Yolculukta', text: 'Yerinizi konum düğmesiyle bulduysanız uygulamayı açtığınızda yeniden bakılır; başka bir yere gittiyseniz vakitler, widget’lar ve saatiniz ona göre değişir. Elle seçtiğiniz şehir değişmez.', only: 'app' },
         { label: 'Dil, tema ve yazı boyutu', text: 'Türkçe, İngilizce ve Almanca; aydınlık, karanlık ve otomatik tema; istediğiniz yazı boyutu.' },
         { label: 'Güncelleme', text: 'Siteden kurduysanız yeni sürüm çıkınca uygulama haber verir. Google Play’den kurduysanız güncelleme oradan gelir.', only: 'app' },
         { label: 'Telefona ekleme', text: 'Tarayıcı menüsündeki “Ana ekrana ekle” ile siteyi uygulama gibi kullanabilirsiniz.', only: 'web' },
@@ -302,6 +303,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       title: 'Settings',
       items: [
         { label: 'Location', text: 'Search for your city, or use the location button to choose where you are.' },
+        { label: 'When travelling', text: 'If you found your place with the location button, the app checks it again when you open it; if you have moved, the times, the widgets and your watch change with it. A city you chose by hand stays as it is.', only: 'app' },
         { label: 'Language, theme and text size', text: 'Turkish, English and German; light, dark and automatic themes; the text size you prefer.' },
         { label: 'Updates', text: 'If you installed from the website, the app tells you about new versions. If you installed from Google Play, updates come from there.', only: 'app' },
         { label: 'Adding to your phone', text: 'Use “Add to Home screen” in your browser menu to use the site like an app.', only: 'web' },
@@ -443,6 +445,7 @@ export const GUIDE: Record<Lang, GuideSection[]> = {
       title: 'Einstellungen',
       items: [
         { label: 'Ort', text: 'Suchen Sie Ihre Stadt oder wählen Sie mit der Standorttaste Ihren aktuellen Ort.' },
+        { label: 'Auf Reisen', text: 'Haben Sie Ihren Ort mit der Standorttaste gefunden, prüft die App ihn beim Öffnen erneut; sind Sie woanders, ändern sich Zeiten, Widgets und Ihre Uhr mit. Eine von Hand gewählte Stadt bleibt unverändert.', only: 'app' },
         { label: 'Sprache, Design und Schriftgröße', text: 'Türkisch, Englisch und Deutsch; helles, dunkles und automatisches Design; die Schriftgröße, die Ihnen angenehm ist.' },
         { label: 'Aktualisierung', text: 'Haben Sie die App von der Website, meldet sie neue Versionen. Aus Google Play kommen die Updates von dort.', only: 'app' },
         { label: 'Zum Handy hinzufügen', text: 'Über „Zum Startbildschirm hinzufügen“ im Browsermenü nutzen Sie die Seite wie eine App.', only: 'web' },

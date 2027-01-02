@@ -76,6 +76,9 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
         }
     }
 
+    /** Kullanıcı kilidi açıp başka yere geçti: ekran arkada beklemez. */
+    private val leave = Runnable { finish() }
+
     /** OLED ekranda iz kalmasın diye yazılar gözle fark edilmeyecek kadar yavaş gezinir. */
     private var driftStep = Random.nextInt(DRIFT_STARTS)
     private val drift = object : Runnable {
@@ -115,6 +118,7 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
 
     override fun onStart() {
         super.onStart()
+        handler.removeCallbacks(leave)
         if (stopped && !BlackScreen.mayOpen(this)) {
             // Son sayımın üstünden yarım saat geçmiş: karşıya zikir değil, kilit ekranı çıkar.
             finish()
@@ -140,10 +144,11 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
         isVisible = false
         lastVisibleAt = SystemClock.elapsedRealtime()
         stopped = true
-        // Kullanıcı kilidi açıp başka yere geçtiyse arkada beklemez; telefon uyuduysa dönüşte kaldığı yerden sürer.
-        val awake = (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive ?: true
-        if (awake) finish()
         handler.removeCallbacksAndMessages(null)
+        // Telefon uyuduysa dönüşte kaldığı yerden sürer. Uyanıksa kullanıcı gitmiş olabilir, ama kapalı ekranda açılırken de
+        // Android bizi uyanık hâlde bir an durdurup geri getirir: hemen kapanmak yerine dönüp dönmediğimize bakarız.
+        val awake = (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive ?: true
+        if (awake && !isFinishing) handler.postDelayed(leave, LEAVE_MS)
         ZikrSessionController.removeListener(this)
         (getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.unregisterListener(this)
         covered = false
@@ -156,6 +161,7 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
     }
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
         if (current === this) current = null
         super.onDestroy()
     }
@@ -314,6 +320,7 @@ class ZikrScreenActivity : Activity(), ZikrSessionController.Listener, SensorEve
     companion object {
         private const val EXTRA_WAKE = "wake"
         private const val DRIFT_MS = 3000L
+        private const val LEAVE_MS = 1000L
 
         /** Ekran her açılışta yolun başka bir yerinden başlar; kısa kullanımlarda da hep aynı pikseller yanmaz. */
         private const val DRIFT_STARTS = 10_000

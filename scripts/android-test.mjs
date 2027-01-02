@@ -13,6 +13,7 @@
 //   --hepsi            ilk ekranda hata olsa da öteki ekran boyutlarını dener
 //   --hizli            yalnızca telefonun kendi ekranıyla, diğer ekran boyutlarını atlar
 //   --test=h1,w3       yalnızca adı böyle başlayan testler, telefonun kendi ekranında
+//   --ekran=pixel-9    yalnızca bu ekran boyutları (SCREENS içindeki id'ler); yarım kalanı yinelemek için
 //   --derleme-hazir    APK'yı yeniden derlemez (Gradle görevi bunu kullanır)
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -378,7 +379,9 @@ async function testPhone(serial, label, emulator) {
   }
 
   const chosen = chosenTests();
-  const screens = has('hizli') || chosen || !emulator ? SCREENS.slice(0, 1) : SCREENS;
+  const wanted = emulator && !chosen ? value('ekran')?.split(',') : null;
+  const screens = wanted ? SCREENS.filter((s) => wanted.includes(s.id)) : has('hizli') || chosen || !emulator ? SCREENS.slice(0, 1) : SCREENS;
+  if (!screens.length) stop(`--ekran=${value('ekran')} diye bir ekran yok: ${SCREENS.map((s) => s.id).join(', ')}`);
   for (const screen of screens) {
     log(`   ${screen.name}`);
     const folder = join(results, label, screen.id);

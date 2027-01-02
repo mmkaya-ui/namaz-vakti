@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import app.namazvezikir.android.Phone.app
@@ -21,6 +22,7 @@ import app.namazvezikir.android.Phone.shot
 import app.namazvezikir.android.Phone.step
 import app.namazvezikir.android.Phone.ui
 import app.namazvezikir.android.Phone.waitUntil
+import app.namazvezikir.android.widget.WidgetStore
 import java.util.regex.Pattern
 import org.json.JSONArray
 import org.json.JSONObject
@@ -187,16 +189,22 @@ class ZikrPhoneTest {
         Phone.startNative(true, false, step(StepKind.STANDARD, "Salavat", 5000))
         val app = Phone.app
         val stop = java.util.concurrent.atomic.AtomicBoolean(false)
+        val writes = java.util.concurrent.atomic.AtomicInteger()
         val screen = kotlin.concurrent.thread {
             while (!stop.get()) {
                 val seen = ZikrSessionController.current(app) ?: continue
                 ZikrSessionController.syncFromApp(app, seen.rev) { seen }
+                writes.incrementAndGet()
             }
         }
         repeat(400) { ZikrSessionController.increment(app, ZikrEngine.Source.TOUCH) }
         stop.set(true)
         screen.join()
         assertEquals("Kaybolan basış var", 400, count)
+        // Ekran burada ara vermeden yazar; biriken haberler bitmeden servis durdurulamaz.
+        val end = SystemClock.elapsedRealtime()
+        Phone.onMain {}
+        note("yazarken_basis", "${writes.get()} ekran yazısı, birikenler ${SystemClock.elapsedRealtime() - end} ms sonra bitti")
     }
 
     @Test
@@ -429,6 +437,36 @@ class ZikrPhoneTest {
         }
     }
 
+    /**
+     * Ekran kapalıyken açılan siyah ekranı Android bir an durdurup hemen geri getirir ve telefon o an uyanık sayılır.
+     * Bu duraklama "kullanıcı gitti" sanılmamalı; gerçekten gidince ise ekran kapanmalı.
+     */
+    @Test
+    fun e4_siyah_ekran_acilirken_kapanmaz() {
+        Phone.startNative(true, false, step(StepKind.STANDARD, "Salavat", 100)) {
+            putString(ZikrSettings.KEY_SCREEN_MODE, ZikrSettings.SCREEN_BLACK)
+        }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val monitor = instrumentation.addMonitor(ZikrScreenActivity::class.java.name, null, false)
+        try {
+            app.startActivity(ZikrScreenActivity.intent(app, false))
+            val screen = checkNotNull(monitor.waitForActivityWithTimeout(10_000)) { "Siyah ekran açılmadı" }
+            waitUntil("Siyah ekranın görünmesi") { ZikrScreenActivity.isVisible }
+            Phone.onMain { instrumentation.callActivityOnStop(screen) }
+            SystemClock.sleep(50)
+            Phone.onMain {
+                instrumentation.callActivityOnRestart(screen)
+                instrumentation.callActivityOnStart(screen)
+            }
+            SystemClock.sleep(3000)
+            assertTrue("Kısa duraklamada siyah ekran kendini kapattı", !screen.isFinishing && ZikrScreenActivity.isVisible)
+            Phone.home()
+            waitUntil("Ana ekrana dönünce siyah ekranın kapanması") { screen.isFinishing }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+        }
+    }
+
     /** Planın ölçütü: karışık yüz basıştan sonra uygulama, yüzen sayaç ve bildirim aynı sayıda. */
     @Test
     fun f1_yuz_karisik_basis() {
@@ -566,6 +604,19 @@ class ZikrPhoneTest {
         } finally {
             Phone.shell("cmd location set-location-enabled true")
         }
+    }
+
+    /** Yolculuk: yeri telefon bulduysa açılışta yenilenir ve widget ile saatin okuduğu veriye geçer. */
+    @Test
+    fun i5_yer_degisince_acilista_yenilenir() {
+        val berlin = "{\"lat\":52.52,\"lng\":13.4"
+        Phone.resetApp("coords" to "$berlin}", "locName" to "\"Berlin\"")
+        SystemClock.sleep(8_000)
+        assertTrue("Elle seçilen şehir değişti: ${Phone.stored("coords")}", Phone.stored("coords").contains("52.52"))
+        Phone.resetApp("coords" to "$berlin,\"auto\":true}", "locName" to "\"Berlin\"")
+        waitUntil("Yeni yer", 40_000) { !Phone.stored("coords").contains("52.52") }
+        waitUntil("Saate giden yer", 10_000) { JSONObject(WidgetStore.raw(app) ?: "{}").optDouble("lat", 52.52) != 52.52 }
+        note("yolculuk_yeri", Phone.stored("coords"))
     }
 
     @Test

@@ -240,6 +240,13 @@ export function normalizeCoords(raw: unknown): Coords | null {
     : null;
 }
 
+/** Kayıtlı yer. auto: yeri telefon buldu; elle seçilen şehir kendiliğinden değiştirilmez. */
+export function savedPlace(): { coords: Coords; auto: boolean } | null {
+  const raw = StorageService.getNullable<{ auto?: unknown }>(STORAGE_KEYS.COORDS);
+  const coords = normalizeCoords(raw);
+  return coords && { coords, auto: raw?.auto === true };
+}
+
 /** Yalnızca gününde işe yarayan kayıtlar (kalan süreler, işaretler, gönderilen bildirimler) birikmesin. */
 const DAY_KEYS = /^(?:notif_sent_|checklist_|timer_|tasbeeh_read_page_)(?:.*_)?(\d{4}-\d{2}-\d{2})(?:_|$)/;
 

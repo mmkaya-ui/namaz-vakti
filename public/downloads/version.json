@@ -1,10 +1,10 @@
 {
-  "version": "3.6.4",
-  "versionCode": 17,
+  "version": "3.6.5",
+  "versionCode": 18,
   "apkUrl": "https://namazvezikir.app/downloads/namaz-ve-zikir.apk",
   "notes": {
-    "tr": "Kıble: telefonun eğik durması artık yönü kaydırmaz. Yeni su terazisi telefonun düz olup olmadığını gösterir, ampul düğmesi en doğru sonuç için ipuçları verir. Haritada seçtiğiniz yere kamerayla nişan alabilirsiniz. Eğik zeminde gölge de düzeltilir.",
-    "en": "Qibla: tilting the phone no longer shifts the direction. A new level meter shows whether the phone is flat, and the light bulb gives tips for the best result. On the map you can aim at your chosen place with the camera. The shadow is corrected on sloping surfaces too.",
-    "de": "Qibla: Ein schräg gehaltenes Telefon verschiebt die Richtung nicht mehr. Eine neue Wasserwaage zeigt, ob das Telefon gerade liegt, und die Glühbirne gibt Tipps für das beste Ergebnis. Auf der Karte können Sie den gewählten Ort mit der Kamera anvisieren. Auch der Schatten wird auf schrägen Flächen korrigiert."
+    "tr": "Yolculukta vakitler artık sizinle gelir: yerinizi konum düğmesiyle bulduysanız uygulamayı açtığınızda yeniden bakılır; başka bir yere gittiyseniz vakitler, widget’lar ve saatiniz kendiliğinden değişir. Açmak için Ayarlar’da konum düğmesine bir kez basın. Elle seçtiğiniz şehir değişmez. Siyah zikir ekranı bazen açılır açılmaz kapanıyordu, düzeltildi.",
+    "en": "Times now travel with you: if you found your place with the location button, the app checks it again when you open it; if you have moved, the times, the widgets and your watch change by themselves. To turn this on, tap the location button in Settings once. A city you chose by hand stays as it is. The black dhikr screen sometimes closed as soon as it opened; this is fixed.",
+    "de": "Die Zeiten reisen jetzt mit: Haben Sie Ihren Ort mit der Standorttaste gefunden, prüft die App ihn beim Öffnen erneut; sind Sie woanders, ändern sich Zeiten, Widgets und Ihre Uhr von selbst. Zum Einschalten tippen Sie in den Einstellungen einmal auf die Standorttaste. Eine von Hand gewählte Stadt bleibt unverändert. Der schwarze Dhikr-Bildschirm schloss sich manchmal sofort nach dem Öffnen; das ist behoben."
   }
 }

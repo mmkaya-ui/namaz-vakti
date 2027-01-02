@@ -2,16 +2,19 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const phone = vi.hoisted(() => ({ location: {} as Record<string, unknown>, calls: [] as string[] }));
+const phone = vi.hoisted(() => ({ location: {} as Record<string, unknown>, calls: [] as string[], asked: [] as unknown[] }));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' },
   registerPlugin: () =>
     new Proxy(
       {},
       {
-        get: (_, name: string) => async () => {
+        get: (_, name: string) => async (options: { ask?: boolean }) => {
           phone.calls.push(name);
-          if (name === 'getLocation') return phone.location;
+          if (name === 'getLocation') {
+            phone.asked.push(options.ask);
+            return phone.location;
+          }
           return name === 'addListener' ? { remove: async () => {} } : undefined;
         }
       }
@@ -36,6 +39,7 @@ beforeEach(() => {
   localStorage.setItem('appLang', '"tr"');
   localStorage.setItem('coords', '{"lat":41,"lng":29}');
   phone.calls = [];
+  phone.asked = [];
 });
 afterEach(() => {
   cleanup();
@@ -76,7 +80,7 @@ describe('Konum', () => {
     await show();
     await locate();
     expect(screen.getByRole('status').textContent).toBe('Konum: Bursa');
-    expect(read('coords')).toEqual({ lat: 40.19, lng: 29.06 });
+    expect(read('coords')).toEqual({ lat: 40.19, lng: 29.06, auto: true });
     expect(read('locName')).toBe('Bursa');
   });
 
@@ -114,6 +118,81 @@ describe('Konum', () => {
     // Yazarken bekleyen öneri isteği listeyi sonradan açmaz.
     await act(async () => void (await new Promise((r) => setTimeout(r, 600))));
     expect(screen.queryByRole('listitem')).toBeNull();
+  });
+
+  describe('uygulama açılınca yeniden bakılır', () => {
+    const bursa = { lat: 40.19, lng: 29.06 };
+    const saved = (coords: object, name = 'İstanbul') => {
+      localStorage.setItem('coords', JSON.stringify(coords));
+      localStorage.setItem('locName', JSON.stringify(name));
+      vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ display_name: 'x', address: { city: 'Bursa' } }) }));
+    };
+    const back = async () => {
+      fireEvent(document, new Event('visibilitychange'));
+      await settle();
+    };
+
+    it('başka yerdeyse izin sormadan ve yazı göstermeden değişir', async () => {
+      saved({ lat: 41, lng: 29, auto: true });
+      phone.location = bursa;
+      await show();
+      expect(phone.asked).toEqual([false]);
+      expect(read('coords')).toEqual({ ...bursa, auto: true });
+      expect(read('locName')).toBe('Bursa');
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it.each([
+      ['yakındaysa', { lat: 41.03, lng: 29 }],
+      ['hata payı uzaklığı kapsıyorsa', { ...bursa, accuracy: 100_000 }],
+      ['izin yoksa', { problem: 'denied' }]
+    ])('%s kayıt aynı kalır', async (_, location) => {
+      saved({ lat: 41, lng: 29, auto: true });
+      phone.location = location;
+      await show();
+      expect(phone.asked).toEqual([false]);
+      expect(read('coords')).toEqual({ lat: 41, lng: 29, auto: true });
+      expect(read('locName')).toBe('İstanbul');
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('elle seçilen şehirde konuma bakılmaz', async () => {
+      saved({ lat: 41, lng: 29, auto: true });
+      phone.location = { problem: 'timeout' };
+      await show();
+      vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => [{ lat: '52.5', lon: '13.4', display_name: 'Berlin, Almanya' }] }));
+      fireEvent.change(screen.getByPlaceholderText('Şehir...'), { target: { value: 'Berlin' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Ara' }));
+      await settle();
+      expect(read('coords')).toEqual({ lat: 52.5, lng: 13.4 });
+      phone.location = bursa;
+      phone.asked = [];
+      await back();
+      expect(phone.asked).toEqual([]);
+      expect(read('locName')).toBe('Berlin');
+    });
+
+    it('internetsiz bulunan yerin adı sonradan tamamlanır', async () => {
+      saved({ lat: 40.19, lng: 29.06, auto: true }, '40.19, 29.06');
+      phone.location = bursa;
+      await show();
+      expect(read('locName')).toBe('Bursa');
+    });
+
+    it('öne gelince bakar ama on dakikada bir', async () => {
+      saved({ lat: 41, lng: 29, auto: true });
+      phone.location = { lat: 41, lng: 29 };
+      await show();
+      await back();
+      expect(phone.asked).toHaveLength(1);
+      const now = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 11 * 60_000);
+      phone.location = bursa;
+      await back();
+      clock.mockRestore();
+      expect(phone.asked).toHaveLength(2);
+      expect(read('locName')).toBe('Bursa');
+    });
   });
 
   it('bozuk kayıtlı konum yerine varsayılan kullanılır', async () => {

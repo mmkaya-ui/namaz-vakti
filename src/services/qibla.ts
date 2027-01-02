@@ -38,12 +38,14 @@ export function qiblaBearing(coords: Coords): number {
   return sphereBearing(coords);
 }
 
-export function kaabaDistanceKm({ lat, lng }: Coords): number {
-  const dLat = (KAABA.lat - lat) * RAD;
-  const dLng = (KAABA.lng - lng) * RAD;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat * RAD) * Math.cos(KAABA.lat * RAD) * Math.sin(dLng / 2) ** 2;
+export function distanceKm(from: Coords, to: Coords): number {
+  const dLat = (to.lat - from.lat) * RAD;
+  const dLng = (to.lng - from.lng) * RAD;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(from.lat * RAD) * Math.cos(to.lat * RAD) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
+
+export const kaabaDistanceKm = (coords: Coords): number => distanceKm(coords, KAABA);
 
 /** Güneş bu yükseklikten aşağıdayken gölge ve kamera kullanılmaz. */
 export const LOW_SUN = 5;

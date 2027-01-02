@@ -99,10 +99,14 @@ class ZikrNativePlugin : Plugin() {
 
     // ---- Konum --------------------------------------------------------------
 
+    /** ask false ise izin penceresi açılmaz. */
     @PluginMethod
     fun getLocation(call: PluginCall) {
-        if (PhoneLocation.allowed(context)) findLocation(call)
-        else requestPermissionForAlias("location", call, "locationPermsCallback")
+        when {
+            PhoneLocation.allowed(context) -> findLocation(call)
+            call.getBoolean("ask", true) == true -> requestPermissionForAlias("location", call, "locationPermsCallback")
+            else -> call.resolve(JSObject().put("problem", "denied"))
+        }
     }
 
     @PermissionCallback
@@ -116,6 +120,7 @@ class ZikrNativePlugin : Plugin() {
             PhoneLocation.find(context) { found, problem ->
                 call.resolve(
                     if (found != null) JSObject().put("lat", found.latitude).put("lng", found.longitude)
+                        .apply { if (found.hasAccuracy()) put("accuracy", found.accuracy.toDouble()) }
                     else JSObject().put("problem", problem)
                 )
             }

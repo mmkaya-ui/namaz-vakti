@@ -10,8 +10,8 @@ import {
   type ReactNode
 } from 'react';
 import { TRANSLATIONS } from '@/data/translations';
-import { findLocation, type LocationProblem } from '@/services/location';
-import { setDarkTheme } from '@/services/nativeBridge';
+import { findLocation, hasMoved, type LocationProblem } from '@/services/location';
+import { isNativeAndroid, setDarkTheme } from '@/services/nativeBridge';
 import { computePrayerTimes, isDaytimeForAutoTheme } from '@/services/prayerTimes';
 import {
   cleanupLegacyStorageKeys,
@@ -20,6 +20,7 @@ import {
   normalizeCoords,
   normalizeStoredSettings,
   normalizeStoredTheme,
+  savedPlace,
   STORAGE_KEYS,
   StorageService
 } from '@/services/storage';
@@ -34,6 +35,12 @@ import type {
 import { getLocalDateKey } from '@/utils/date';
 
 const NOMINATIM_API = 'https://nominatim.openstreetmap.org';
+
+/** Uygulama sık sık açılınca konuma her seferinde bakılmaz. */
+const RECHECK_MS = 10 * 60_000;
+
+/** İnternet yokken yer adının yerine geçen yazı. */
+const coordsName = ({ lat, lng }: Coords): string => `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
 
 /** Konum aramasının sonucu; Ayarlar'da konum kutusunun altında yazar. */
 export interface LocationNotice {
@@ -295,32 +302,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const askedRef = useRef(false);
   /** Konum her değiştiğinde artar; geç gelen cevap, kullanıcının sonradan seçtiği yerin üzerine yazılmaz. */
   const placeRef = useRef(0);
-  const setPlace = useCallback((next: Coords, name: string) => {
+  const checkedAtRef = useRef(0);
+  const setPlace = useCallback((next: Coords, name: string, auto = false) => {
     placeRef.current++;
     setCoords(next);
     setLocationName(name);
-    StorageService.set(STORAGE_KEYS.COORDS, next);
+    StorageService.set(STORAGE_KEYS.COORDS, auto ? { ...next, auto } : next);
     StorageService.set(STORAGE_KEYS.LOC_NAME, name);
   }, []);
-  const getUserLocation = useCallback(async (isManual = false) => {
-    // Açılıştaki sessiz arama sürerken düğmeye basıldıysa onun sonucu da yazılır.
+  /** quiet: izin sormaz, hiçbir şey göstermez ve yer belirgin değişmediyse kaydı olduğu gibi bırakır. */
+  const getUserLocation = useCallback(async (isManual = false, quiet = false) => {
+    // Kendiliğinden başlayan arama sürerken düğmeye basıldıysa onun sonucu da yazılır.
     if (isManual) askedRef.current = true;
+    if (!quiet) {
+      setLocationLoading(true);
+      setLocationNotice(null);
+    }
     if (locatingRef.current) return;
     locatingRef.current = true;
     let place = placeRef.current;
-    setLocationLoading(true);
-    setLocationNotice(null);
     try {
-      const found = await findLocation();
+      const found = await findLocation(!quiet);
       if ('problem' in found) {
         if (askedRef.current) setLocationNotice({ kind: found.problem });
         return;
       }
+      checkedAtRef.current = Date.now();
       if (place !== placeRef.current) return;
       const nextCoords = found.coords;
-      let name = `${nextCoords.lat.toFixed(2)}, ${nextCoords.lng.toFixed(2)}`;
+      if (quiet && !askedRef.current) {
+        const saved = savedPlace()?.coords;
+        // Adı internet yokken bulunamamış yerin adı, yer aynı kalsa da tamamlanır.
+        const named = saved && StorageService.get<string>(STORAGE_KEYS.LOC_NAME, '') !== coordsName(saved);
+        if (named && !hasMoved(saved, found)) return;
+      }
+      let name = coordsName(nextCoords);
       // Vakitler yer adını beklemez.
-      setPlace(nextCoords, name);
+      setPlace(nextCoords, name, true);
       place = placeRef.current;
       try {
         const res = await fetch(
@@ -333,7 +351,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Keep coordinate fallback name when reverse geocode is offline
       }
       if (place !== placeRef.current) return;
-      setPlace(nextCoords, name);
+      setPlace(nextCoords, name, true);
       if (askedRef.current) setLocationNotice({ kind: 'found', place: name });
     } finally {
       locatingRef.current = false;
@@ -346,6 +364,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!hadSavedCoords.current && typeof navigator !== 'undefined' && navigator.onLine) {
       void getUserLocation(false);
     }
+  }, [getUserLocation]);
+
+  // Yeri telefon bulduysa uygulama her öne geldiğinde yeniden bakılır; widget'lar ve saat yeni yeri buradan alır.
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+    const check = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - checkedAtRef.current < RECHECK_MS) return;
+      if (savedPlace()?.auto) void getUserLocation(false, true);
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
   }, [getUserLocation]);
 
   /** Yazarken gelen önerilerden yalnızca son istenenler gösterilir; arama veya seçim bekleyenleri düşürür. */

@@ -19,7 +19,7 @@ Namaz vakitleri, tesbihat ve Kur'an-ı Kerim okuma uygulaması. Tarayıcıda, An
 
 ### Sitede ve uygulamada
 
-- **Namaz vakitleri:** Cihazda hesaplanır, internet gerekmez. Diyanet dâhil altı hesaplama yöntemi, Standart veya Hanefi ikindi seçimi ve vakit başına dakika düzeltmesi vardır. Güneşin doğmadığı veya batmadığı kutup günlerinde, vakitlerin oluştuğu en yakın enlem kullanılır.
+- **Namaz vakitleri:** Cihazda hesaplanır, internet gerekmez. Diyanet dâhil altı hesaplama yöntemi, Standart veya Hanefi ikindi seçimi ve vakit başına dakika düzeltmesi vardır. Konumla bulunan yer, Android uygulaması her açıldığında yenilenir; elle seçilen şehir değişmez. Güneşin doğmadığı veya batmadığı kutup günlerinde, vakitlerin oluştuğu en yakın enlem kullanılır.
 - **Takvim ve Ramazan:** Hicri ve miladi ay görünümü, mübarek günler ve aylık imsakiye. Ramazan'da iftara ve imsaka kalan süre gösterilir. 2026 ve 2027'nin hicri tarihleri Diyanet takvimindendir, sonrası hesapla bulunur.
 - **Kıble:** Pusula, güneş (gece ay), gölge ve harita ile dört yöntem. Yön, Dünya'nın gerçek şekline (WGS84) göre hesaplanır. Pusula manyetik sapmaya göre düzeltilir, yerinde bir tur dönülerek ayarlanır, yakındaki metal fark edilince uyarılır. Haritada pusula kullanılmaz: görülen bir yer seçilir, telefon elle ya da kamerayla oraya doğrultulur, uygulama kıbleye döndürür. Telefonun eğimi hesaptan çıkarılır, su terazisi düz tutmaya yardım eder. Kamera görüntüsü telefondan çıkmaz.
 - **Tesbihat:** Günün vaktine uyan liste kendiliğinden açılır. Sayılı, sınırsız veya süreli kişisel zikirler eklenebilir.

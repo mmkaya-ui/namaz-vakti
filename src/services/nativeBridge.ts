@@ -160,6 +160,8 @@ export interface NativeTasksState {
 export interface NativeLocation {
   lat?: number;
   lng?: number;
+  /** Hata payı (metre); bilinmiyorsa yok. */
+  accuracy?: number;
   problem?: 'denied' | 'off' | 'timeout';
 }
 
@@ -210,7 +212,7 @@ interface ZikrNativePluginInterface {
   checkOverlayPermission(): Promise<{ granted: boolean }>;
   requestOverlayPermission(): Promise<void>;
   openAppDetailsSettings(): Promise<void>;
-  getLocation(): Promise<NativeLocation>;
+  getLocation(options: { ask: boolean }): Promise<NativeLocation>;
   openLocationSettings(): Promise<void>;
   startOrientation(): Promise<{ compass: boolean; turn?: boolean; lens?: NativeLens }>;
   measureTurn(options: { on: boolean; horizontal?: number; down?: number }): Promise<void>;
@@ -343,8 +345,8 @@ async function quietly<T>(work: () => Promise<T>): Promise<T | null> {
 
 // ---- Konum ------------------------------------------------------------------
 
-/** Gerekirse izin ister. */
-export const getNativeLocation = () => quietly(() => ZikrNative.getLocation());
+/** ask: izin yoksa sorar; false ise sormadan "denied" döner. */
+export const getNativeLocation = (ask: boolean) => quietly(() => ZikrNative.getLocation({ ask }));
 
 /** Telefonun konumu açıp kapatma ekranı. */
 export const openLocationSettings = () => quietly(() => ZikrNative.openLocationSettings());
